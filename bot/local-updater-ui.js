@@ -299,6 +299,17 @@
     const verText = sys ? `ruaxbonz ${sys.version}` : "ruaxbonz Zalo PC v25.2.2";
     const engineText = sys ? `Electron ${sys.electron} · Chrome ${sys.chrome}` : "Electron / Chromium";
     const turboBadge = perf.turbo ? "Siêu mượt: Đang bật" : "Siêu mượt: Tắt";
+    const netArr = sys && Array.isArray(sys.networks) ? sys.networks : [];
+    const netHtml = netArr.length
+      ? netArr.map((n) => `<div>• <b>${esc(n.name)}</b>: ${esc(n.ip)}${n.mac ? " (" + esc(n.mac) + ")" : ""}</div>`).join("")
+      : `<div>${navigator.onLine ? "Đang kết nối mạng" : "Ngoại tuyến"}</div>`;
+    const diskArr = sys && Array.isArray(sys.disks) ? sys.disks : [];
+    const diskHtml = diskArr.length
+      ? diskArr.map((d) => {
+          const dp = Math.max(2, Math.min(100, Number(d.pct) || 0));
+          return '<div style="margin-top:4px"><div style="display:flex;justify-content:space-between;font-size:12px"><b>' + esc(d.id) + ' ' + esc(d.label) + '</b><span>' + esc(d.usedGb) + ' / ' + esc(d.totalGb) + ' GB (' + dp + '%)</span></div><div class="rb-sys-ram-track"><div class="rb-sys-ram-bar" style="width:' + dp + '%"></div></div></div>';
+        }).join("")
+      : "<div>Không đọc được danh sách ổ đĩa</div>";
 
     card.innerHTML =
       '<div class="rb-upd-head">' +
@@ -310,6 +321,8 @@
         '<div class="rb-sys-item full"><span>Bộ xử lý (CPU)</span><strong>' + esc(cpuText) + '</strong></div>' +
         '<div class="rb-sys-item full"><span>Bộ nhớ RAM</span><strong>' + esc(ramText) + '</strong><div class="rb-sys-ram-track"><div class="rb-sys-ram-bar" style="width:' + ramPct + '%"></div></div></div>' +
         '<div class="rb-sys-item full"><span>Card đồ họa (GPU)</span><strong>' + esc(gpu) + '</strong></div>' +
+        '<div class="rb-sys-item full"><span>Thông tin mạng (' + (navigator.onLine ? "Trực tuyến" : "Ngoại tuyến") + ')</span><div style="font-size:12px;line-height:1.5;color:#e2e8f0">' + netHtml + '</div></div>' +
+        '<div class="rb-sys-item full"><span>Tất cả ổ đĩa (' + diskArr.length + ' ổ)</span>' + diskHtml + '</div>' +
         '<div class="rb-sys-item"><span>Phiên bản</span><strong>' + esc(verText) + '</strong></div>' +
         '<div class="rb-sys-item"><span>Màn hình</span><strong>' + esc(screenInfo) + '</strong></div>' +
         '<div class="rb-sys-item"><span>JS Heap Zalo</span><strong>' + esc(heap) + '</strong></div>' +

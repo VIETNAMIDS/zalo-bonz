@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.10",
+  "version": "25.2.2-glass.11",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa nút Thông tin máy & Zalo trình bày dạng thẻ kính Apple Liquid Glass đầy đủ CPU, RAM, GPU, phiên bản",
-    "Nâng cấp chế độ Siêu mượt (Turbo): bật content-visibility, tắt bóng đổ/hiệu ứng nặng & tự dọn cache RAM Chromium",
-    "Thiết kế lại /menu dạng Trung tâm điều khiển Apple Glass gọn đẹp, đầy đủ tiếng Việt có dấu"
+    "Bổ sung thông tin mạng (IPv4, MAC, trạng thái kết nối) vào thẻ Thông tin máy & Zalo",
+    "Liệt kê đầy đủ tất cả ổ đĩa kèm dung lượng đã dùng / tổng dung lượng và thanh % trực quan",
+    "Giữ nguyên giao diện Apple Liquid Glass và tất cả tệp mã nguồn gọn dưới 500 dòng"
   ],
   "files": [
     "version.json",

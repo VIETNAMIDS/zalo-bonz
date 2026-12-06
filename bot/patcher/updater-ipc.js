@@ -95,6 +95,26 @@ try {
         const freeRam = _rbOs.freemem();
         const usedRam = totalRam - freeRam;
         const local = _rbReadLocalVer();
+        const netIfs = _rbOs.networkInterfaces() || {};
+        const networks = [];
+        for (const [name, list] of Object.entries(netIfs)) {
+          for (const item of (list || [])) {
+            if (item && item.family === "IPv4" && !item.internal) {
+              networks.push({ name, ip: item.address, mac: item.mac || "" });
+            }
+          }
+        }
+        const disks = [];
+        try {
+          const psDisk = "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3 OR DriveType=2' | ForEach-Object { $s=[double]$_.Size; $f=[double]$_.FreeSpace; $u=$s-$f; $p=if($s -gt 0){[math]::Round(($u/$s)*100)}else{0}; \\\"$($_.DeviceID)|$($_.VolumeName)|$([math]::Round($u/1GB,1))|$([math]::Round($s/1GB,1))|$p\\\" }";
+          const rawDisk = _rbCp.execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", psDisk], { encoding: "utf8", timeout: 3000, windowsHide: true }).trim();
+          for (const line of rawDisk.split(/\\r?\\n/)) {
+            const parts = line.trim().split("|");
+            if (parts.length >= 5 && parts[0]) {
+              disks.push({ id: parts[0], label: parts[1] || "Ổ đĩa", usedGb: parts[2], totalGb: parts[3], pct: Number(parts[4]) || 0 });
+            }
+          }
+        } catch {}
         return {
           ok: true,
           hostname: _rbOs.hostname(),
@@ -111,6 +131,8 @@ try {
           electron: process.versions.electron || "N/A",
           chrome: process.versions.chrome || "N/A",
           node: process.versions.node || "N/A",
+          networks,
+          disks,
         };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
