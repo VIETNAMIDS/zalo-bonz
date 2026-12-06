@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.30",
+  "version": "25.2.2-glass.31",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa lỗi bấm Cấp quyền Admin xong bị xung đột SingleInstanceLock khiến Zalo tắt cả hai tiến trình (thoát sạch tiến trình cũ trước rồi mới mở UAC RunAs đúng bản ruaxbonz)",
-    "Nếu hủy hộp thoại UAC sẽ tự mở lại Zalo bình thường thay vì bị tắt app",
+    "Sửa triệt để lỗi bấm Cấp quyền Admin bị tắt app do child_process.spawn bị kẹt Job Object khi Zalo thoát (dùng Start-Process -Verb RunAs tách tiến trình sạch rồi mới đóng bản cũ & mở lại Zalo Admin)",
+    "Nếu hủy UAC bản Zalo đang mở sẽ giữ nguyên không bị văng",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

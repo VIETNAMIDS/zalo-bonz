@@ -204,21 +204,21 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         const psFile = _cPath.join(_cOs.tmpdir(), "rb_uac_relaunch.ps1");
         const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
         const script = [
+          "Start-Sleep -Milliseconds 350",
           "for ($i = 0; $i -lt 30; $i++) {",
           "  $p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue",
           "  if (-not $p) { break }",
-          "  if ($i -ge 6) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }",
-          "  Start-Sleep -Milliseconds 250",
+          "  if ($i -ge 2) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }",
+          "  Start-Sleep -Milliseconds 200",
           "}",
           "Start-Sleep -Milliseconds 250",
-          "try { Start-Process -FilePath " + q(exe) + " -WorkingDirectory " + q(instDir) + " -Verb RunAs -ErrorAction Stop }",
-          "catch { Start-Process -FilePath " + q(exe) + " -WorkingDirectory " + q(instDir) + " }",
+          "Start-Process -FilePath " + q(exe) + " -WorkingDirectory " + q(instDir),
           "Remove-Item -LiteralPath " + q(psFile) + " -Force -ErrorAction SilentlyContinue"
         ].join("\r\n");
         _cFs.writeFileSync(psFile, "\uFEFF" + script, "utf8");
-        const ch = _cCp.spawn(_psExe, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", psFile], { detached: true, stdio: "ignore", windowsHide: true });
-        ch.unref();
-        setTimeout(() => { try { _cApp.exit(0); } catch {} }, 180);
+        const launch = "Start-Process -FilePath " + q(_psExe) + " -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File'," + q(psFile) + ") -Verb RunAs -ErrorAction Stop";
+        await _runPs(launch, 60000);
+        setTimeout(() => { try { _cApp.exit(0); } catch {} }, 150);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : "Đã hủy cấp quyền Admin (UAC)." };
