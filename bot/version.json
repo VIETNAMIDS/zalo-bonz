@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.21",
+  "version": "25.2.2-glass.22",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Xóa hoàn toàn mở web / iframe — lệnh speed chạy 100% trực tiếp ngay trong đoạn chat Zalo",
-    "Đo tốc độ Download 16MB & Upload 4MB theo thời gian thực (kim & biểu đồ đường chạy theo băng thông thật, không đè số)",
+    "Sửa lỗi Download HTTP 403 trên máy chủ Cloudflare (dùng header chuẩn trình duyệt + gói 10MB/2MB)",
+    "Đặt các vạch số 0 → 1000 ra ngoài vòng cung đồng hồ Speedtest để kim không chạm vào số",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

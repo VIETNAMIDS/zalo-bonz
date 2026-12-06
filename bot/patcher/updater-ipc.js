@@ -220,20 +220,25 @@ try {
         for (let i = 1; i < pings.length; i++) jit += Math.abs(pings[i] - pings[i - 1]);
         const jitterMs = pings.length > 1 ? Math.round(jit / (pings.length - 1)) : 0;
 
+        const _rbSpHdr = {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+          "Referer": "https://speed.cloudflare.com/",
+          "Origin": "https://speed.cloudflare.com",
+        };
         sendSp(28, "Đang đo tốc độ Tải xuống (Download)…", { pingMs, jitterMs });
         let downBytes = 0;
         const tDown = Date.now();
         let lastDownEmit = tDown;
         await new Promise((resolve, reject) => {
-          const req = _rbHttps.get("https://speed.cloudflare.com/__down?bytes=16000000&t=" + tDown, { headers: { "User-Agent": "ruaxbonz-speedtest" }, timeout: 25000 }, (res) => {
+          const req = _rbHttps.get("https://speed.cloudflare.com/__down?bytes=10000000&t=" + tDown, { headers: _rbSpHdr, timeout: 25000 }, (res) => {
             if (res.statusCode !== 200) { res.resume(); return reject(new Error("Download HTTP " + res.statusCode)); }
             res.on("data", (c) => {
               downBytes += c.length;
               const now = Date.now();
-              if (now - lastDownEmit >= 160) {
+              if (now - lastDownEmit >= 140) {
                 lastDownEmit = now;
                 const live = Number(((downBytes * 8) / (Math.max(0.05, (now - tDown) / 1000) * 1000000)).toFixed(2));
-                const p = 30 + Math.min(36, Math.round((downBytes / 16000000) * 36));
+                const p = 30 + Math.min(36, Math.round((downBytes / 10000000) * 36));
                 sendSp(p, "Đang đo tốc độ Tải xuống (Download)…", { pingMs, jitterMs, liveDown: live });
               }
             });
@@ -245,13 +250,13 @@ try {
         const downMbps = Number(((downBytes * 8) / (Math.max(0.05, (Date.now() - tDown) / 1000) * 1000000)).toFixed(2));
 
         sendSp(68, "Đang đo tốc độ Tải lên (Upload)…", { pingMs, jitterMs, downMbps });
-        const totalUp = 4 * 1024 * 1024;
+        const totalUp = 2 * 1024 * 1024;
         const chunkUp = Buffer.alloc(65536, 65);
         const tUp = Date.now();
         await new Promise((resolve, reject) => {
           const req = _rbHttps.request("https://speed.cloudflare.com/__up", {
             method: "POST",
-            headers: { "Content-Type": "application/octet-stream", "Content-Length": totalUp, "User-Agent": "ruaxbonz-speedtest" },
+            headers: Object.assign({}, _rbSpHdr, { "Content-Type": "application/octet-stream", "Content-Length": totalUp }),
             timeout: 25000,
           }, (res) => {
             res.resume();
@@ -266,7 +271,7 @@ try {
               const ok = req.write(chunkUp);
               sent += chunkUp.length;
               const now = Date.now();
-              if (now - lastEmit >= 160) {
+              if (now - lastEmit >= 140) {
                 lastEmit = now;
                 const live = Number(((sent * 8) / (Math.max(0.05, (now - tUp) / 1000) * 1000000)).toFixed(2));
                 const p = 68 + Math.min(24, Math.round((sent / totalUp) * 24));
