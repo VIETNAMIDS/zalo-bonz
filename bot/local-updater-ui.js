@@ -1,0 +1,307 @@
+(() => {
+  window.__rbInitUpdaterUi = function (ctx) {
+    const { addMessage, entries } = ctx;
+  let updating = false;
+  function 构建更新卡片() {
+    const b = addMessage("");
+    const card = document.createElement("div");
+    card.className = "rb-upd-card";
+    b.replaceChildren(card);
+    entries.scrollTop = entries.scrollHeight;
+    return card;
+  }
+
+  async function 执行在线更新(targetCard) {
+    if (updating) return;
+    const api = window.rbUpdater;
+    const card = targetCard || 构建更新卡片();
+    if (!api || typeof api.apply !== "function") {
+      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Trình cập nhật ruaxbonz</span></div><div class="rb-upd-ask">Không tìm thấy cầu nối cập nhật (rbUpdater). Hãy mở bản mới nhất.</div>';
+      entries.scrollTop = entries.scrollHeight;
+      return;
+    }
+    updating = true;
+    card.innerHTML =
+      '<div class="rb-upd-head"><span class="rb-upd-title">Đang cập nhật Zalo ruaxbonz</span><span class="rb-upd-badge" data-new="1"><i></i>Đang tải</span></div>' +
+      '<div class="rb-upd-prog-box">' +
+        '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-step>Đang kết nối GitHub…</span></div><span class="rb-upd-pct" data-pct>5%</span></div>' +
+        '<div class="rb-upd-track"><div class="rb-upd-bar" data-bar style="width:5%"></div></div>' +
+      '</div>';
+    entries.scrollTop = entries.scrollHeight;
+
+    const stepEl = card.querySelector("[data-step]");
+    const pctEl = card.querySelector("[data-pct]");
+    const barEl = card.querySelector("[data-bar]");
+    const unsub = typeof api.onProgress === "function"
+      ? api.onProgress((info) => {
+          const p = Math.max(0, Math.min(100, Number(info && info.pct) || 0));
+          if (pctEl) pctEl.textContent = p + "%";
+          if (barEl) barEl.style.width = p + "%";
+          if (stepEl && info && info.label) stepEl.textContent = info.label;
+          entries.scrollTop = entries.scrollHeight;
+        })
+      : () => {};
+
+    try {
+      const res = await api.apply();
+      if (!res || !res.ok) {
+        card.innerHTML =
+          '<div class="rb-upd-head"><span class="rb-upd-title">Cập nhật thất bại</span></div>' +
+          '<div class="rb-upd-ask">Lỗi: ' + String(res && res.error ? res.error : "Không rõ nguyên nhân").replace(/[<>&"]/g, "") + '</div>';
+      } else {
+        if (pctEl) pctEl.textContent = "100%";
+        if (barEl) barEl.style.width = "100%";
+        if (stepEl) stepEl.textContent = "Đã tải xong bản " + (res.version || "mới") + " (" + (res.count || 0) + " tệp). Đang tắt Zalo để áp dụng và tự khởi động lại…";
+      }
+    } catch (err) {
+      card.innerHTML =
+        '<div class="rb-upd-head"><span class="rb-upd-title">Cập nhật thất bại</span></div>' +
+        '<div class="rb-upd-ask">Lỗi: ' + String(err && err.message ? err.message : err).replace(/[<>&"]/g, "") + '</div>';
+    } finally {
+      try { unsub(); } catch {}
+      updating = false;
+      entries.scrollTop = entries.scrollHeight;
+    }
+  }
+
+  async function 检查在线更新() {
+    const api = window.rbUpdater;
+    const card = 构建更新卡片();
+    if (!api || typeof api.check !== "function") {
+      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Trình cập nhật ruaxbonz</span></div><div class="rb-upd-ask">Không tìm thấy cầu nối cập nhật (rbUpdater). Hãy khởi động lại Zalo sau khi vá.</div>';
+      entries.scrollTop = entries.scrollHeight;
+      return;
+    }
+    card.innerHTML =
+      '<div class="rb-upd-head"><span class="rb-upd-title">Trình cập nhật ruaxbonz</span><span class="rb-upd-badge" data-new="1"><i></i>GitHub</span></div>' +
+      '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step">Đang kiểm tra phiên bản trên GitHub…</span></div></div>';
+    entries.scrollTop = entries.scrollHeight;
+
+    try {
+      const res = await api.check();
+      if (!res || !res.ok) {
+        card.innerHTML =
+          '<div class="rb-upd-head"><span class="rb-upd-title">Không kiểm tra được GitHub</span></div>' +
+          '<div class="rb-upd-ask">' + String(res && res.error ? res.error : "Lỗi kết nối mạng").replace(/[<>&"]/g, "") + '</div>';
+        entries.scrollTop = entries.scrollHeight;
+        return;
+      }
+      const cur = String((res.local && res.local.version) || "25.2.2").replace(/[<>&"]/g, "");
+      const rem = String((res.remote && res.remote.version) || "latest").replace(/[<>&"]/g, "");
+      const notesArr = Array.isArray(res.remote && res.remote.changelog) ? res.remote.changelog : [];
+      const notesHtml = notesArr.length
+        ? '<div class="rb-upd-notes">' + notesArr.map((n) => "• " + String(n).replace(/[<>&"]/g, "")).join("<br>") + '</div>'
+        : "";
+      const hasNew = Boolean(res.hasUpdate);
+      const askText = hasNew
+        ? "Đã có phiên bản mới trên GitHub. Bạn có muốn tải và cập nhật Zalo ngay không?"
+        : "Bạn đang dùng phiên bản mới nhất. Bạn có muốn tải lại và cập nhật lại không?";
+
+      card.innerHTML =
+        '<div class="rb-upd-head">' +
+          '<span class="rb-upd-title">ruaxbonz.com · Cập nhật</span>' +
+          '<span class="rb-upd-badge" data-new="' + (hasNew ? "1" : "0") + '"><i></i>' + (hasNew ? "Có bản mới" : "Đã mới nhất") + '</span>' +
+        '</div>' +
+        '<div class="rb-upd-grid">' +
+          '<div class="rb-upd-cell"><span>Hiện tại</span><strong>' + cur + '</strong></div>' +
+          '<div class="rb-upd-cell"><span>GitHub</span><strong>' + rem + '</strong></div>' +
+        '</div>' +
+        notesHtml +
+        '<div class="rb-upd-ask">' + askText + '</div>' +
+        '<div class="rb-upd-actions">' +
+          '<button type="button" class="rb-upd-yes">' + (hasNew ? "Cập nhật ngay" : "Có, cập nhật lại") + '</button>' +
+          '<button type="button" class="rb-upd-no">' + (hasNew ? "Để sau" : "Không, hủy") + '</button>' +
+        '</div>';
+
+      const yesBtn = card.querySelector(".rb-upd-yes");
+      const noBtn = card.querySelector(".rb-upd-no");
+      if (yesBtn) yesBtn.onclick = () => { 执行在线更新(card); };
+      if (noBtn) {
+        noBtn.onclick = () => {
+          const act = card.querySelector(".rb-upd-actions");
+          if (act) act.remove();
+          const ask = card.querySelector(".rb-upd-ask");
+          if (ask) ask.textContent = "Đã hủy cập nhật. Gõ /capnhat bất cứ lúc nào để kiểm tra lại.";
+        };
+      }
+      entries.scrollTop = entries.scrollHeight;
+    } catch (err) {
+      card.innerHTML =
+        '<div class="rb-upd-head"><span class="rb-upd-title">Lỗi kiểm tra cập nhật</span></div>' +
+        '<div class="rb-upd-ask">' + String(err && err.message ? err.message : err).replace(/[<>&"]/g, "") + '</div>';
+      entries.scrollTop = entries.scrollHeight;
+    }
+  }
+
+  async function 显示更新完成提示() {
+    const api = window.rbUpdater;
+    if (!api || typeof api.consumeResult !== "function") return;
+    try {
+      const done = await api.consumeResult();
+      if (!done || !done.version) return;
+      const ver = String(done.version).replace(/[<>&"]/g, "");
+      const oldVer = String(done.oldVersion || "").replace(/[<>&"]/g, "");
+      const notes = Array.isArray(done.changelog) ? done.changelog : [];
+      const toast = document.createElement("div");
+      toast.className = "rb-upd-toast";
+      toast.innerHTML =
+        '<div class="rb-upd-toast-head"><strong>✓ Cập nhật Zalo thành công!</strong><button type="button" class="rb-upd-toast-close">Đóng</button></div>' +
+        '<div>Đã kích hoạt bản <b>' + ver + '</b>' + (oldVer && oldVer !== ver ? ' (từ ' + oldVer + ')' : '') + ' · Mọi thay đổi đã áp dụng vào Zalo.</div>' +
+        (notes.length ? '<div style="font-size:12px;color:rgba(203,213,225,0.86)">' + notes.map((n) => "• " + String(n).replace(/[<>&"]/g, "")).join("<br>") + '</div>' : '');
+      toast.querySelector(".rb-upd-toast-close").onclick = () => toast.remove();
+      document.body.appendChild(toast);
+      setTimeout(() => { if (toast.isConnected) toast.remove(); }, 12000);
+
+      const card = 构建更新卡片();
+      card.innerHTML =
+        '<div class="rb-upd-head"><span class="rb-upd-title">Cập nhật Zalo thành công</span><span class="rb-upd-badge" data-new="0"><i></i>Đã kích hoạt</span></div>' +
+        '<div class="rb-upd-ask">Zalo đã khởi động lại và áp dụng bản <b>' + ver + '</b> thành công.</div>' +
+        (notes.length ? '<div class="rb-upd-notes">' + notes.map((n) => "• " + String(n).replace(/[<>&"]/g, "")).join("<br>") + '</div>' : '');
+    } catch {}
+  }
+  setTimeout(显示更新完成提示, 1800);
+    return { 检查在线更新, 执行在线更新 };
+  };
+  window.__rbSysInfo = function ({ prefs, language }) {
+  function 获取系统与软件信息() {
+    const ua = navigator.userAgent || "";
+    const electronVer = (ua.match(/Electron\/([\d.]+)/i) || [])[1] || "N/A";
+    const chromeVer = (ua.match(/Chrome\/([\d.]+)/i) || [])[1] || "N/A";
+    const zaloVer = (ua.match(/Zalo(?:PC)?\/([\d.]+)/i) || [])[1] || window.$zapp?.appVersion || "25.2.2";
+    const platform = navigator.userAgentData?.platform || navigator.platform || "Windows";
+    const cores = navigator.hardwareConcurrency || "?";
+    const ram = navigator.deviceMemory ? `~${navigator.deviceMemory} GB+` : "N/A";
+    const heap = performance.memory
+      ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} / ${(performance.memory.jsHeapSizeLimit / 1048576).toFixed(0)} MB`
+      : "N/A";
+    const screenInfo = `${screen.width}x${screen.height} (${window.devicePixelRatio || 1}x)`;
+    const gpu = getGpuInfo();
+    const theme = document.documentElement.getAttribute("data-theme") || "default";
+    const perf = window.__rbLocalPerformanceState?.() || { turbo: prefs.lowPower === true, mediaDefer: prefs.lowPower === true || prefs.dataSaver === true };
+    if (language === "en") {
+      return [
+        "=== SYSTEM INFO ===",
+        `• OS / Platform: ${platform}`,
+        `• CPU threads: ${cores}`,
+        `• Device RAM: ${ram}`,
+        `• GPU: ${gpu}`,
+        `• Screen: ${screenInfo}`,
+        `• JS Heap: ${heap}`,
+        "=== ZALO PC INFO ===",
+        `• App: ruaxbonz Zalo PC v${zaloVer}`,
+        `• Engine: Electron ${electronVer} · Chromium ${chromeVer}`,
+        `• Theme: ${theme}`,
+        `• Turbo: ${perf.turbo ? "On" : "Off"} · Data saver: ${perf.mediaDefer ? "On" : "Off"}`,
+      ].join("\n");
+    }
+    return [
+      "=== THÔNG TIN MÁY ===",
+      `• Hệ điều hành: ${platform}`,
+      `• CPU: ${cores} luồng`,
+      `• RAM máy: ${ram}`,
+      `• GPU: ${gpu}`,
+      `• Màn hình: ${screenInfo}`,
+      `• JS Heap: ${heap}`,
+      "=== THÔNG TIN ZALO PC ===",
+      `• Ứng dụng: ruaxbonz Zalo PC v${zaloVer}`,
+      `• Nhân chạy: Electron ${electronVer} · Chromium ${chromeVer}`,
+      `• Giao diện: ${theme}`,
+      `• Siêu mượt: ${perf.turbo ? "Bật" : "Tắt"} · Tiết kiệm mạng: ${perf.mediaDefer ? "Bật" : "Tắt"}`,
+    ].join("\n");
+  }
+    return 获取系统与软件信息();
+  };
+  window.__rbInitScanner = function ({ prefs, getSidebar, 播放提示音, getAudioCtx, setAudioCtx }) {
+  let scanTimer;
+  let initialized = false;
+  let lastChime = 0;
+  const signatures = new Map();
+  const fresh = /^(?:vài giây|vừa xong|just now|a few seconds|now|[0-9]{1,2}\s*(?:giây|seconds?(?: ago)?))$/i;
+  function 扫描新消息() {
+    if (document.hidden) return;
+    const search = document.getElementById("contact-search");
+    if (!search) { initialized = false; return; }
+    const searchBounds = search.getBoundingClientRect();
+    let incoming = null;
+    let sawList = false;
+    for (const item of document.querySelectorAll(".conv-item")) {
+      const title = item.querySelector(".conv-item-title__name")?.textContent.trim();
+      const preview = item.querySelector(".conv-message");
+      if (!title || !preview) continue;
+      const text = preview.textContent.trim();
+      const unread = preview.classList.contains("unread");
+      const signature = text + "\n" + String(unread);
+      const id = item.dataset.convId || item.dataset.threadId || title;
+      const previous = signatures.get(id);
+      if (previous === signature) continue;
+      const bounds = item.getBoundingClientRect();
+      if (!bounds.width || bounds.right <= searchBounds.left || bounds.left >= searchBounds.right) {
+        signatures.set(id, signature);
+        continue;
+      }
+      sawList = true;
+      signatures.set(id, signature);
+      if (!initialized || !unread || !text || incoming) continue;
+      if (/^(?:Bạn|You)\s*:/i.test(text) ||
+          item.querySelector(".conv__mute, .rb-mute-badge")) continue;
+      const time = item.querySelector(".conv-item-title__more")?.textContent.trim() || "";
+      if (previous === undefined && !fresh.test(time)) continue;
+      const avatar = item.querySelector(".conv-item__avatar img")?.src || "";
+      incoming = {
+        sender: title,
+        preview: text,
+        unread: "",
+        avatar: /^(?:https?:|blob:|data:image\/)/i.test(avatar) && !/["<>]/.test(avatar) ? avatar : "",
+        open() {
+          const matches = Array.from(document.querySelectorAll(".conv-item")).filter((candidate) => {
+            const candidateTitle = candidate.querySelector(".conv-item-title__name")?.textContent.trim();
+            return (candidate.dataset.convId || candidate.dataset.threadId || candidateTitle) === id;
+          });
+          if (matches.includes(item)) item.click();
+          else if (matches.length === 1) matches[0].click();
+        },
+      };
+    }
+    if (signatures.size > 1200) signatures.delete(signatures.keys().next().value);
+    if (sawList) initialized = true;
+    if (incoming) {
+      window.__rbIslandIncoming = incoming;
+      window.dispatchEvent(new Event("rb-island-incoming"));
+    }
+    if (incoming && Date.now() - lastChime > 550) {
+      lastChime = Date.now();
+      播放提示音();
+    }
+  }
+  function 唤醒提示音() {
+    if (getAudioCtx()?.state === "running") return;
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    try {
+      if (!getAudioCtx()) setAudioCtx(new Audio());
+      getAudioCtx().resume().catch(() => {});
+    } catch {}
+  }
+  document.addEventListener("pointerdown", 唤醒提示音, { capture: true, passive: true });
+  document.addEventListener("keydown", 唤醒提示音, true);
+  扫描新消息();
+  new MutationObserver((changes) => {
+    if (document.hidden || scanTimer) return;
+    const hasSidebar = Boolean(getSidebar()?.isConnected);
+    const relevant = changes.some((change) => {
+      const target = change.target.nodeType === 1 ? change.target : change.target.parentElement;
+      if (!target) return false;
+      if (hasSidebar && !getSidebar().contains(target)) return false;
+      if (target.closest(".conv-item")) return true;
+      for (let i = 0; i < change.addedNodes.length; i++) {
+        const node = change.addedNodes[i];
+        if (node.nodeType === 1 && (node.matches(".conv-item") || node.querySelector(".conv-item"))) return true;
+      }
+      return false;
+    });
+    if (!relevant) return;
+    scanTimer = setTimeout(() => { scanTimer = 0; 扫描新消息(); }, prefs.lowPower ? 1200 : 180);
+  }).observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) 扫描新消息(); });
+  };
+})();

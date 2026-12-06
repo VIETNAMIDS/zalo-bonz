@@ -1,16 +1,25 @@
 {
-  "version": "25.2.2-glass.3",
+  "version": "25.2.2-glass.4",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Khung cap nhat Apple Liquid Glass trong Bot local voi nut xac nhan Co/Khong",
-    "Thanh tien trinh tai theo thoi gian thuc 0% -> 100% ngay trong doan chat",
-    "Tu tat Zalo, ap dung ban moi va hien thong bao kich hoat thanh cong khi mo lai"
+    "Sua loi khong tu khoi dong lai Zalo sau khi cap nhat (Join-Path & try/finally)",
+    "Tach gon toan bo ma nguon thanh cac module <= 500 dong, giu nguyen giao dien Apple Liquid Glass"
   ],
   "files": [
     "version.json",
+    "bot/patcher/asar.js",
+    "bot/patcher/sysinfo.js",
+    "bot/patcher/updater-ipc.js",
+    "bot/patcher/main-glass-css-a.js",
+    "bot/patcher/main-glass-css-b.js",
+    "bot/patcher/main-glass.js",
+    "bot/patcher/login-glass-css-a.js",
+    "bot/patcher/login-glass-css-b.js",
+    "bot/patcher/login-glass.js",
     "bot/patcher/cli.js",
+    "bot/local-updater-ui.js",
     "bot/local-chat.js",
     "bot/local-chat.css",
     "bot/local-performance.js",

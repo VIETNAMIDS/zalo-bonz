@@ -1,0 +1,221 @@
+const GPU_SWITCH_MARKER = "/* rb-turbo-gpu */";
+const GPU_SWITCH_SNIPPET = GPU_SWITCH_MARKER + "\ntry { const _rbApp = require('electron').app; _rbApp.commandLine.appendSwitch('enable-gpu-rasterization'); _rbApp.commandLine.appendSwitch('enable-zero-copy'); _rbApp.commandLine.appendSwitch('ignore-gpu-blocklist'); } catch {}\n";
+
+function 修补主进程脚本(source) {
+
+  return source
+    .replace(
+      /DEFAULT_LOGIN_WIDTH:\d+,DEFAULT_LOGIN_HEIGHT:\d+,MIN_LOGIN_WIDTH:\d+,MIN_LOGIN_HEIGHT:\d+/,
+      "DEFAULT_LOGIN_WIDTH:1040,DEFAULT_LOGIN_HEIGHT:660,MIN_LOGIN_WIDTH:820,MIN_LOGIN_HEIGHT:560",
+    )
+    .replace(
+      /minHeight:_e\.MIN_LOGIN_HEIGHT,frame:!1,transparent:![01],thickFrame:![01],hasShadow:![01](?:,backgroundColor:"#0d1117")?(?:,icon:require\("path"\)\.join\(process\.resourcesPath,"ruaxbonz\.(?:ico|png)"\))?,resizable:![01]/,
+      'minHeight:_e.MIN_LOGIN_HEIGHT,frame:!1,transparent:!1,thickFrame:!0,hasShadow:!0,backgroundColor:"#0d1117",resizable:!0',
+    )
+    .replace('setAppUserModelId("com.vng.zalo")', 'setAppUserModelId("com.ruaxbonz.zalo")');
+}
+
+
+const UPDATER_PRELOAD_MARKER = "/* rb-updater-preload */";
+const UPDATER_PRELOAD_SNIPPET = `\n${UPDATER_PRELOAD_MARKER}
+try {
+  const _rbElec = require("electron");
+  if (_rbElec && _rbElec.contextBridge && _rbElec.ipcRenderer) {
+    _rbElec.contextBridge.exposeInMainWorld("rbUpdater", {
+      getVersion: () => _rbElec.ipcRenderer.invoke("rb-get-version"),
+      check: () => _rbElec.ipcRenderer.invoke("rb-check-update"),
+      apply: () => _rbElec.ipcRenderer.invoke("rb-apply-update"),
+      consumeResult: () => _rbElec.ipcRenderer.invoke("rb-consume-update-result"),
+      onProgress: (cb) => {
+        if (typeof cb !== "function") return () => {};
+        const fn = (_ev, data) => { try { cb(data); } catch {} };
+        _rbElec.ipcRenderer.on("rb-update-progress", fn);
+        return () => _rbElec.ipcRenderer.removeListener("rb-update-progress", fn);
+      },
+    });
+  }
+} catch {}\n`;
+
+const UPDATER_MAIN_MARKER = "/* rb-updater-main */";
+const UPDATER_MAIN_SNIPPET = `${UPDATER_MAIN_MARKER}
+try {
+  const { app: _rbUApp, ipcMain: _rbUIpc } = require("electron");
+  const _rbFs = require("fs");
+  const _rbPath = require("path");
+  const _rbHttps = require("https");
+  const _rbCp = require("child_process");
+  const _RB_REPO = "VIETNAMIDS/zalo-bonz";
+  const _RB_BRANCH = "main";
+  const _RB_RAW = "https://raw.githubusercontent.com/" + _RB_REPO + "/" + _RB_BRANCH + "/";
+  const _RB_DEFAULT_FILES = [
+    "version.json",
+    "bot/patcher/cli.js",
+    "bot/local-chat.js",
+    "bot/local-chat.css",
+    "bot/local-performance.js",
+    "bot/installer/avatar.png",
+    "bot/installer/app-full.ico"
+  ];
+  const _rbInstallDir = () => _rbPath.resolve(_rbPath.dirname(process.execPath), "..");
+  const _rbReadLocalVer = () => {
+    const p = _rbPath.join(_rbInstallDir(), "bot", "version.json");
+    try {
+      if (_rbFs.existsSync(p)) return JSON.parse(_rbFs.readFileSync(p, "utf8"));
+    } catch {}
+    return { version: "25.2.2-glass.1", repo: _RB_REPO, branch: _RB_BRANCH };
+  };
+  const _rbFetchBuf = (url, depth = 0) => new Promise((resolve, reject) => {
+    if (depth > 5) return reject(new Error("Too many redirects"));
+    const req = _rbHttps.get(url, { headers: { "User-Agent": "ruaxbonz-updater" }, timeout: 25000 }, (res) => {
+      if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location) {
+        res.resume();
+        return resolve(_rbFetchBuf(res.headers.location, depth + 1));
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error("HTTP " + res.statusCode + " (" + url + ")"));
+      }
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve(Buffer.concat(chunks)));
+    });
+    req.on("error", reject);
+    req.on("timeout", () => { req.destroy(new Error("Request timeout")); });
+  });
+
+  if (_rbUIpc && typeof _rbUIpc.handle === "function") {
+    _rbUIpc.handle("rb-get-version", async () => ({ ok: true, local: _rbReadLocalVer(), repo: _RB_REPO }));
+    _rbUIpc.handle("rb-check-update", async () => {
+      try {
+        const local = _rbReadLocalVer();
+        const raw = await _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now());
+        const remote = JSON.parse(raw.toString("utf8"));
+        const hasUpdate = Boolean(remote && remote.version && remote.version !== local.version);
+        return { ok: true, local, remote, hasUpdate, repo: _RB_REPO };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    });
+    _rbUIpc.handle("rb-consume-update-result", async () => {
+      try {
+        const flagPath = _rbPath.join(_rbInstallDir(), "bot", "_update_done.json");
+        if (!_rbFs.existsSync(flagPath)) return null;
+        const data = JSON.parse(_rbFs.readFileSync(flagPath, "utf8"));
+        try { _rbFs.unlinkSync(flagPath); } catch {}
+        return data;
+      } catch {
+        return null;
+      }
+    });
+    _rbUIpc.handle("rb-apply-update", async (ev) => {
+      const sendProg = (pct, label) => {
+        try { ev && ev.sender && ev.sender.send("rb-update-progress", { pct, label }); } catch {}
+      };
+      try {
+        const installDir = _rbInstallDir();
+        const botDir = _rbPath.join(installDir, "bot");
+        const stageDir = _rbPath.join(botDir, "_update_staging");
+        const asarPath = _rbPath.join(_rbPath.dirname(process.execPath), "resources", "app.asar");
+        const origAsar = asarPath + ".before-local-bot";
+        const launcherExe = _rbFs.existsSync(_rbPath.join(installDir, "Zalo.exe"))
+          ? _rbPath.join(installDir, "Zalo.exe")
+          : process.execPath;
+        const localInfo = _rbReadLocalVer();
+
+        sendProg(8, "Đang tải thông tin phiên bản từ GitHub…");
+        const verRaw = await _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now());
+        const remote = JSON.parse(verRaw.toString("utf8"));
+        const files = Array.isArray(remote.files) && remote.files.length ? remote.files : _RB_DEFAULT_FILES;
+        const validFiles = files.filter((rel) => typeof rel === "string" && !rel.includes("..") && !rel.startsWith("/"));
+
+        _rbFs.rmSync(stageDir, { recursive: true, force: true });
+        _rbFs.mkdirSync(stageDir, { recursive: true });
+        let count = 0;
+        for (let i = 0; i < validFiles.length; i++) {
+          const rel = validFiles[i];
+          const pctStart = 12 + Math.round((i / Math.max(1, validFiles.length)) * 72);
+          sendProg(pctStart, "Đang tải " + rel + " (" + (i + 1) + "/" + validFiles.length + ")…");
+          const data = rel === "version.json" ? verRaw : await _rbFetchBuf(_RB_RAW + rel + "?t=" + Date.now());
+          if (!data || !data.length) throw new Error("Empty file: " + rel);
+          const outRel = rel === "version.json" ? "bot/version.json" : rel;
+          const dest = _rbPath.join(stageDir, outRel);
+          _rbFs.mkdirSync(_rbPath.dirname(dest), { recursive: true });
+          _rbFs.writeFileSync(dest, data);
+          count++;
+        }
+
+        sendProg(92, "Đang chuẩn bị áp dụng thay đổi vào Zalo…");
+        const donePayload = JSON.stringify({
+          oldVersion: localInfo.version || "25.2.2",
+          version: remote.version || "latest",
+          changelog: Array.isArray(remote.changelog) ? remote.changelog : [],
+          count,
+          at: new Date().toISOString()
+        });
+        const doneStage = _rbPath.join(stageDir, "bot", "_update_done.json");
+        _rbFs.mkdirSync(_rbPath.dirname(doneStage), { recursive: true });
+        _rbFs.writeFileSync(doneStage, donePayload, "utf8");
+
+        const psPath = _rbPath.join(botDir, "_apply_update.ps1");
+        const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+        const psScript = [
+          "$ErrorActionPreference = 'Stop'",
+          "Start-Sleep -Milliseconds 1200",
+          "for ($i = 0; $i -lt 15; $i++) {",
+          "  $p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue",
+          "  if (-not $p) { break }",
+          "  if ($i -ge 4) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }",
+          "  Start-Sleep -Milliseconds 400",
+          "}",
+          "$installDir = " + q(installDir),
+          "$stageBot = Join-Path " + q(stageDir) + " 'bot'",
+          "$targetBot = " + q(botDir),
+          "if (Test-Path $stageBot) { Copy-Item -Path (Join-Path $stageBot '*') -Destination $targetBot -Recurse -Force }",
+          "$asar = " + q(asarPath),
+          "$orig = " + q(origAsar),
+          "if (Test-Path $orig) { Copy-Item -Path $orig -Destination $asar -Force }",
+          "$env:ELECTRON_RUN_AS_NODE = '1'",
+          "$cliFile = Join-Path (Join-Path $targetBot 'patcher') 'cli.js'",
+          "try {",
+          "  $env:ELECTRON_RUN_AS_NODE = '1'",
+          "  $proc = Start-Process -FilePath " + q(process.execPath) + " -ArgumentList @($cliFile, '--no-pause', $asar) -WindowStyle Hidden -PassThru -Wait",
+          "} catch {} finally {",
+          "  Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue",
+          "  Remove-Item -Path " + q(stageDir) + " -Recurse -Force -ErrorAction SilentlyContinue",
+          "  Start-Sleep -Milliseconds 300",
+          "  Start-Process -FilePath " + q(launcherExe),
+          "  Remove-Item -Path " + q(psPath) + " -Force -ErrorAction SilentlyContinue",
+          "}"
+        ].join("\\r\\n");
+        _rbFs.writeFileSync(psPath, psScript, "utf8");
+
+        sendProg(100, "Hoàn tất tải! Đang tắt Zalo để cập nhật & khởi động lại…");
+        const child = _rbCp.spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", psPath], {
+          detached: true,
+          stdio: "ignore",
+          windowsHide: true,
+        });
+        child.unref();
+        setTimeout(() => { try { _rbUApp.quit(); } catch {} }, 1100);
+        return { ok: true, version: remote.version || "latest", count, restarting: true };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    });
+  }
+} catch {}\n`;
+
+function 修补预加载脚本(source) {
+  if (source.includes(UPDATER_PRELOAD_MARKER)) return source;
+  return source + UPDATER_PRELOAD_SNIPPET;
+}
+
+function 修补引导脚本(source) {
+  let out = source;
+  if (!out.includes(GPU_SWITCH_MARKER)) out = GPU_SWITCH_SNIPPET + out;
+  if (!out.includes(UPDATER_MAIN_MARKER)) out = UPDATER_MAIN_SNIPPET + out;
+  return out;
+}
+
+
+module.exports = { 修补主进程脚本, 修补预加载脚本, 修补引导脚本 };
