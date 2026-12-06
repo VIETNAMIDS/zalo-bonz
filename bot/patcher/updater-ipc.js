@@ -29,6 +29,7 @@ try {
       getSysInfo: () => _rbElec.ipcRenderer.invoke("rb-sys-info"),
       trimRam: () => _rbElec.ipcRenderer.invoke("rb-trim-ram"),
       runSpeedtest: () => _rbElec.ipcRenderer.invoke("rb-speedtest"),
+      openSpeedWeb: (url) => _rbElec.ipcRenderer.invoke("rb-open-speedtest-web", url),
       onSpeedProgress: (cb) => {
         if (typeof cb !== "function") return () => {};
         const fn = (_ev, data) => { try { cb(data); } catch {} };
@@ -48,7 +49,7 @@ try {
 const UPDATER_MAIN_MARKER = "/* rb-updater-main */";
 const UPDATER_MAIN_SNIPPET = `${UPDATER_MAIN_MARKER}
 try {
-  const { app: _rbUApp, ipcMain: _rbUIpc, session: _rbUSess } = require("electron");
+  const { app: _rbUApp, ipcMain: _rbUIpc, session: _rbUSess, BrowserWindow: _rbUWin } = require("electron");
   const _rbOs = require("os");
   const _rbFs = require("fs");
   const _rbPath = require("path");
@@ -186,6 +187,35 @@ try {
           releases,
           disks,
         };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    });
+    let _rbSpeedWin = null;
+    _rbUIpc.handle("rb-open-speedtest-web", async (_ev, rawUrl) => {
+      try {
+        const allow = ["https://www.speedtest.net/", "https://speed.cloudflare.com/", "https://fast.com/"];
+        const targetUrl = allow.includes(rawUrl) ? rawUrl : allow[0];
+        if (_rbSpeedWin && !_rbSpeedWin.isDestroyed()) {
+          _rbSpeedWin.loadURL(targetUrl);
+          _rbSpeedWin.show();
+          _rbSpeedWin.focus();
+          return { ok: true };
+        }
+        _rbSpeedWin = new _rbUWin({
+          width: 1020,
+          height: 700,
+          minWidth: 820,
+          minHeight: 560,
+          title: "ruaxbonz · Speedtest",
+          backgroundColor: "#141526",
+          autoHideMenuBar: true,
+          webPreferences: { nodeIntegration: false, contextIsolation: true },
+        });
+        _rbSpeedWin.setMenuBarVisibility(false);
+        _rbSpeedWin.on("closed", () => { _rbSpeedWin = null; });
+        _rbSpeedWin.loadURL(targetUrl);
+        return { ok: true };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }

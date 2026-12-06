@@ -184,6 +184,36 @@
       }
     }
 
-    return { 运行测速 };
+    function 打开测速网页(url) {
+      const api = window.rbUpdater;
+      if (api && typeof api.openSpeedWeb === "function") {
+        api.openSpeedWeb(url || "https://www.speedtest.net/");
+      }
+    }
+
+    function 显示测速入口() {
+      const b = addMessage("");
+      const card = document.createElement("div");
+      card.className = "rb-sys-card";
+      b.replaceChildren(card);
+      card.innerHTML =
+        '<div class="rb-upd-head"><span class="rb-upd-title">ruaxbonz · Speedtest Web</span><span class="rb-upd-badge" data-new="0"><i></i>Trực tiếp</span></div>' +
+        '<div class="rb-upd-ask">Đã mở trực tiếp trang <b>Speedtest.net</b> trong cửa sổ Zalo. Bạn có thể chuyển nhanh nguồn đo bên dưới:</div>' +
+        '<div class="rb-menu-row">' +
+          '<button type="button" class="rb-upd-yes" data-w="https://www.speedtest.net/">Speedtest.net (Ookla)</button>' +
+          '<button type="button" data-w="https://speed.cloudflare.com/">Cloudflare Speed</button>' +
+          '<button type="button" data-w="https://fast.com/">Fast.com (Netflix)</button>' +
+          '<button type="button" data-inline>Đo ngay trong chat</button>' +
+        '</div>';
+      card.querySelectorAll("[data-w]").forEach((btn) => {
+        btn.onclick = () => 打开测速网页(btn.dataset.w);
+      });
+      const inBtn = card.querySelector("[data-inline]");
+      if (inBtn) inBtn.onclick = () => 运行测速();
+      entries.scrollTop = entries.scrollHeight;
+      打开测速网页("https://www.speedtest.net/");
+    }
+
+    return { 运行测速: 显示测速入口, 内联测速: 运行测速, 打开测速网页 };
   };
 })();
