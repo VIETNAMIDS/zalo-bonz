@@ -83,8 +83,6 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
               pushIf("sticker", _cPath.join(d, "sticker"));
               pushIf("cache", _cPath.join(dl, "Cache"));
               pushIf("cache", _cPath.join(dl, ".rescache"));
-              pushIf("cache", _cPath.join(dl, "video"));
-              pushIf("cache", _cPath.join(dl, "file"));
             } else if (["qos", "action", "update"].includes(entry.name)) {
               pushIf("cache", d);
             }
@@ -150,49 +148,61 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       return { bytes, count };
     };
 
-    const _wipeTarget = (target) => {
-      let removed = 0, freed = 0;
-      try {
-        const rootSt = _cFs.statSync(target);
-        if (!rootSt.isDirectory()) {
-          _cFs.unlinkSync(target);
-          return { removed: 1, freed: rootSt.size || 0 };
-        }
-      } catch { return { removed: 0, freed: 0 }; }
-      const walkDel = (cur, removeSelf) => {
-        let ents;
-        try { ents = _cFs.readdirSync(cur, { withFileTypes: true }); } catch { return; }
-        for (const e of ents) {
-          const full = _cPath.join(cur, e.name);
-          if (e.isDirectory()) {
-            walkDel(full, true);
-            try { _cFs.rmdirSync(full); } catch {}
-          } else {
-            try {
-              const sz = _cFs.statSync(full).size || 0;
-              _cFs.unlinkSync(full);
-              removed++;
-              freed += sz;
-            } catch {}
+    const _wipeSlow = async (ev, targets, startPct, endPct, labelPrefix) => {
+      const files = [];
+      const dirs = [];
+      for (const t of targets) {
+        if (!t || !_cFs.existsSync(t)) continue;
+        try {
+          const st = _cFs.statSync(t);
+          if (!st.isDirectory()) { files.push({ full: t, size: st.size || 0 }); continue; }
+        } catch { continue; }
+        const walk = (cur, d) => {
+          if (d > 6) return;
+          let ents;
+          try { ents = _cFs.readdirSync(cur, { withFileTypes: true }); } catch { return; }
+          for (const e of ents) {
+            const full = _cPath.join(cur, e.name);
+            if (e.isDirectory()) { walk(full, d + 1); dirs.push(full); }
+            else {
+              let sz = 0;
+              try { sz = _cFs.statSync(full).size || 0; } catch {}
+              files.push({ full, size: sz });
+            }
           }
+        };
+        walk(t, 0);
+      }
+      if (!files.length && !dirs.length) return { removed: 0, freed: 0 };
+      let removed = 0, freed = 0;
+      const stepWait = files.length <= 25 ? 85 : files.length <= 80 ? 35 : 0;
+      const logEvery = Math.max(1, Math.floor(files.length / 18));
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        try {
+          _cFs.unlinkSync(f.full);
+          removed++; freed += f.size;
+        } catch {}
+        if (i % logEvery === 0 || i === files.length - 1) {
+          const pct = Math.round(startPct + ((i + 1) / Math.max(1, files.length)) * (endPct - startPct));
+          _sendCleanProg(ev, pct, labelPrefix + " (" + (i + 1) + "/" + files.length + ")", f.full);
+          if (stepWait) await new Promise((r) => setTimeout(r, stepWait));
         }
-        if (removeSelf) {
-          try { _cFs.rmSync(cur, { recursive: true, force: true }); } catch {}
-        }
-      };
-      walkDel(target, false);
+      }
+      for (const d of dirs) { try { _cFs.rmdirSync(d); } catch {} }
       return { removed, freed };
     };
 
-    const _safeAppDir = (p) => {
+    const _safeAppDir = (p, appName, pub) => {
       if (!p || typeof p !== "string") return false;
       const clean = _cPath.resolve(p.replace(/^"+|"+$/g, "").trim());
-      if (clean.length < 10) return false;
-      const low = clean.toLowerCase();
-      if (low.includes("ruaxbonz") || low.includes("zalopc")) return false;
+      if (clean.length < 12) return false;
+      if (/(?:^|\\)(appdata|local|roaming|locallow|programs|program files|program files \(x86\)|common|common files|windows|system32|users|desktop|documents|downloads|pictures|videos|music|temp|programdata|ruaxbonz|zalopc|zalodata)$/i.test(clean)) return false;
       const parts = clean.split(/[\\/]+/).filter(Boolean);
-      if (parts.length < 3) return false;
-      if (/^[a-z]:\\(windows|program files|program files \(x86\)|users|programdata|system volume information)$/i.test(clean)) return false;
+      if (parts.length < 4) return false;
+      const base = _cPath.basename(clean).toLowerCase();
+      const tokens = String((appName || "") + " " + (pub || "")).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+      if (!tokens.some((t) => base.includes(t))) return false;
       return _cFs.existsSync(clean);
     };
 
@@ -255,25 +265,23 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         if (!sel.length) return { ok: false, error: "Chưa chọn mục nào để xóa." };
         const cats = _collectTargets();
         let totalRemoved = 0, totalFreed = 0;
-        const stepSize = 85 / Math.max(1, sel.length);
+        const span = 82 / Math.max(1, sel.length);
         for (let i = 0; i < sel.length; i++) {
           const k = sel[i];
-          const dirs = cats[k] || [];
-          _sendCleanProg(ev, Math.round(5 + i * stepSize), "Đang dọn mục [" + k + "] (" + dirs.length + " thư mục)…", dirs[0] || "Không có thư mục");
-          for (const dir of dirs) {
-            const r = _wipeTarget(dir);
-            totalRemoved += r.removed;
-            totalFreed += r.freed;
-            _sendCleanProg(ev, Math.round(5 + (i + 0.6) * stepSize), (r.removed > 0 ? "Đã xóa " + r.removed + " tệp" : "Đã kiểm tra sạch") + " tại:", dir);
-          }
-          await new Promise((r) => setTimeout(r, 90));
+          const sP = Math.round(6 + i * span);
+          const eP = Math.round(6 + (i + 1) * span);
+          _sendCleanProg(ev, sP, "Đang quét chính xác mục [" + k + "]…", (cats[k] || [])[0] || "Trống");
+          await new Promise((r) => setTimeout(r, 180));
+          const r = await _wipeSlow(ev, cats[k] || [], sP, eP, "Đang xóa [" + k + "]");
+          totalRemoved += r.removed; totalFreed += r.freed;
         }
         if (sel.includes("cache") || sel.includes("link")) {
-          _sendCleanProg(ev, 93, "Đang xả Cache phiên Chromium…", "Default Session & persist:zalo");
+          _sendCleanProg(ev, 92, "Đang xả Cache phiên Chromium…", "Default Session & persist:zalo");
+          await new Promise((r) => setTimeout(r, 180));
           try { if (_cSess && _cSess.defaultSession) await _cSess.defaultSession.clearCache(); } catch {}
           try { if (_cSess && typeof _cSess.fromPartition === "function") await _cSess.fromPartition("persist:zalo").clearCache(); } catch {}
         }
-        _sendCleanProg(ev, 100, "Đã dọn sạch 100% dữ liệu Zalo!", totalRemoved + " tệp");
+        _sendCleanProg(ev, 100, "Đã dọn sạch chính xác 100%!", totalRemoved + " tệp");
         return { ok: true, removed: totalRemoved, freed: totalFreed };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
@@ -386,21 +394,28 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
             await _runPs(ps, 120000);
           }
         }
-        _sendCleanProg(ev, 64, "Đang rà soát & xóa tàn dư thư mục cài đặt…", appInfo.loc || "Không có InstallLocation");
+        _sendCleanProg(ev, 56, "Kiểm tra chính xác thư mục riêng của app…", appInfo.loc || "Không có InstallLocation");
+        await new Promise((r) => setTimeout(r, 200));
         let freed = 0, removed = 0;
-        if (_safeAppDir(appInfo.loc)) {
-          const r = _wipeTarget(appInfo.loc);
+        if (_safeAppDir(appInfo.loc, appInfo.name, appInfo.pub)) {
+          const r = await _wipeSlow(ev, [appInfo.loc], 58, 78, "Đang xóa tàn dư");
           removed += r.removed; freed += r.freed;
           try { _cFs.rmSync(appInfo.loc, { recursive: true, force: true }); } catch {}
-          _sendCleanProg(ev, 78, "Đã xóa thư mục cài đặt còn sót (" + r.removed + " tệp)", appInfo.loc);
+        } else if (appInfo.loc) {
+          _sendCleanProg(ev, 72, "Giữ nguyên thư mục dùng chung (tránh xóa nhầm)", appInfo.loc);
         }
-        const shortReg = String(appInfo.reg || "").replace(/^Microsoft\.PowerShell\.Core\\Registry::/i, "");
-        _sendCleanProg(ev, 88, "Đang dọn khóa Registry Uninstall…", shortReg || "HKLM/HKCU Uninstall");
+        const shortReg = String(appInfo.reg || "").replace(/^Microsoft\.PowerShell\.Core\\Registry::/i, "").replace(/^HKEY_CURRENT_USER\\/i, "HKCU\\").replace(/^HKEY_LOCAL_MACHINE\\/i, "HKLM\\");
+        _sendCleanProg(ev, 84, "Đang dọn khóa Registry Uninstall…", shortReg || "Uninstall Key");
+        await new Promise((r) => setTimeout(r, 180));
         if (appInfo.reg) {
           try { await _runPs("if (Test-Path '" + String(appInfo.reg).replace(/'/g, "''") + "') { Remove-Item -LiteralPath '" + String(appInfo.reg).replace(/'/g, "''") + "' -Recurse -Force -ErrorAction SilentlyContinue }", 10000); } catch {}
         }
+        _sendCleanProg(ev, 92, "Đang dọn Cache hệ thống & Zalo sau khi gỡ…", _cOs.tmpdir());
+        const tc = await _wipeSlow(ev, [_cOs.tmpdir()], 92, 98, "Dọn Cache");
+        removed += tc.removed; freed += tc.freed;
+        try { if (_cSess && _cSess.defaultSession) await _cSess.defaultSession.clearCache(); } catch {}
         const appBytes = Math.round((Number(appInfo.sizeMb) || 0) * 1048576);
-        _sendCleanProg(ev, 100, "Đã gỡ hoàn toàn " + appInfo.name + " & sạch 100%!", shortReg);
+        _sendCleanProg(ev, 100, "Đã gỡ sạch chính xác " + appInfo.name + " & dọn Cache!", shortReg);
         return { ok: true, removed, freed, appBytes, appName: appInfo.name };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
@@ -415,30 +430,30 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         const catKeys = Object.keys(cats);
         for (let i = 0; i < catKeys.length; i++) {
           const k = catKeys[i];
-          const dirs = cats[k] || [];
-          _sendCleanProg(ev, 10 + i * 9, "Đang dọn dữ liệu Zalo [" + k + "]…", dirs[0] || "");
-          for (const d of dirs) {
-            const r = _wipeTarget(d);
-            totalRemoved += r.removed; totalFreed += r.freed;
-            if (r.removed > 0) _sendCleanProg(ev, 12 + i * 9, "Đã dọn " + r.removed + " tệp tại:", d);
-          }
+          const sP = 6 + i * 10;
+          _sendCleanProg(ev, sP, "Đang quét mục Zalo [" + k + "]…", (cats[k] || [])[0] || "Trống");
+          await new Promise((r) => setTimeout(r, 160));
+          const r = await _wipeSlow(ev, cats[k] || [], sP, sP + 9, "Dọn [" + k + "]");
+          totalRemoved += r.removed; totalFreed += r.freed;
         }
-        _sendCleanProg(ev, 62, "Đang xả Cache trình duyệt Zalo…", "Default Session & persist:zalo");
+        _sendCleanProg(ev, 60, "Đang xả Cache trình duyệt Zalo…", "Default Session & persist:zalo");
+        await new Promise((r) => setTimeout(r, 160));
         try { if (_cSess && _cSess.defaultSession) await _cSess.defaultSession.clearCache(); } catch {}
         try { if (_cSess && typeof _cSess.fromPartition === "function") await _cSess.fromPartition("persist:zalo").clearCache(); } catch {}
 
-        const sysDirs = [_cOs.tmpdir(), "C:\\Windows\\Temp", _cPath.join(process.env.LOCALAPPDATA || "", "CrashDumps"), "C:\\Windows\\Prefetch"];
+        const sysDirs = [_cOs.tmpdir(), "C:\\Windows\\Temp", _cPath.join(process.env.LOCALAPPDATA || "", "CrashDumps")];
         for (let j = 0; j < sysDirs.length; j++) {
-          _sendCleanProg(ev, 70 + j * 6, "Đang dọn rác Windows…", sysDirs[j]);
+          const sP = 65 + j * 9;
+          _sendCleanProg(ev, sP, "Đang dọn Cache / Temp hệ thống…", sysDirs[j]);
+          await new Promise((r) => setTimeout(r, 160));
           if (sysDirs[j] && _cFs.existsSync(sysDirs[j])) {
-            const r = _wipeTarget(sysDirs[j]);
+            const r = await _wipeSlow(ev, [sysDirs[j]], sP, sP + 8, "Dọn Cache");
             totalRemoved += r.removed; totalFreed += r.freed;
-            _sendCleanProg(ev, 73 + j * 6, "Đã xóa " + r.removed + " tệp rác tại:", sysDirs[j]);
           }
         }
-        _sendCleanProg(ev, 94, "Đang làm trống Thùng rác (Recycle Bin)…", "Clear-RecycleBin");
+        _sendCleanProg(ev, 95, "Đang làm trống Thùng rác (Recycle Bin)…", "Clear-RecycleBin");
         try { await _runPs("Clear-RecycleBin -Force -ErrorAction SilentlyContinue", 15000); } catch {}
-        _sendCleanProg(ev, 100, "Hoàn tất Auto Clean sạch 100%!", totalRemoved + " tệp đã dọn");
+        _sendCleanProg(ev, 100, "Hoàn tất Dọn Cache & Clean 100%!", totalRemoved + " tệp đã dọn");
         return { ok: true, removed: totalRemoved, freed: totalFreed };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };

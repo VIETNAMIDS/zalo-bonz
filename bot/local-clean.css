@@ -120,10 +120,12 @@
   font-size: 12.5px;
 }
 .rb-cln-apps {
-  max-height: 268px;
+  max-height: 256px;
   overflow-y: auto;
-  display: grid;
-  gap: 7px;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding-right: 3px;
 }
 .rb-cln-app {
@@ -131,11 +133,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+  padding: 7px 10px;
+  min-width: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
   border: 1px solid rgba(255, 255, 255, 0.09);
-  transition: background .16s ease, border-color .16s ease, transform .14s ease;
+  transition: background .16s ease, border-color .16s ease;
 }
 .rb-cln-app:hover {
   background: rgba(56, 189, 248, 0.09);

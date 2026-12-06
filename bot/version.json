@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.33",
+  "version": "25.2.2-glass.34",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Hiển thị log thời gian thực [00:01] chi tiết từng đường dẫn thư mục, tệp và khóa Registry đang xóa trong /clean",
-    "Thêm thẻ tổng kết Hoàn tất 100% xanh ngọc kèm số tệp đã xóa, tổng dung lượng giải phóng & thời gian thực thi",
+    "Siết chặt _safeAppDir chống xâm chiếm thư mục dùng chung (chỉ xóa chính xác thư mục khớp tên app) & tách video/file khỏi Cache",
+    "Xóa tuần tự từng tệp/mục từ từ kèm tiến trình % thật, sửa lỗi HTML escape mất ký tự &, ép hiển thị avatar app 34x34 rõ nét & dọn Cache sau khi gỡ",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

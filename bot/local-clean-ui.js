@@ -1,7 +1,7 @@
 (() => {
   window.__rbInitCleanUi = function ({ addMessage, entries, onBack, getLang }) {
     let busy = false;
-    const esc = (v) => String(v ?? "").replace(/[<>&"]/g, "");
+    const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const fmtSize = (b) => {
       const n = Number(b) || 0;
       if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
@@ -90,18 +90,19 @@
         const sec = Math.max(0, Math.floor((Date.now() - t0) / 1000));
         const ts = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
         const r = document.createElement("div");
-        r.innerHTML = "<b>[" + ts + "]</b> " + esc(msg) + (det ? ' <span style="color:#7dd3fc">' + esc(det) + "</span>" : "");
+        const cleanDet = String(det || "").replace(/^HKEY_CURRENT_USER\\/i, "HKCU\\").replace(/^HKEY_LOCAL_MACHINE\\/i, "HKLM\\");
+        r.innerHTML = "<b>[" + ts + "]</b> " + esc(msg) + (cleanDet ? ' <span style="color:#7dd3fc;opacity:.92">' + esc(cleanDet) + "</span>" : "");
         logEl.appendChild(r);
         logEl.scrollTop = logEl.scrollHeight;
       };
-      addLog("Bắt đầu quy trình làm sạch…");
+      addLog("Bắt đầu quét & làm sạch từ từ…");
       const unsub = api.onProgress((info) => {
         if (!info) return;
         const pct = Math.max(0, Math.min(100, Number(info.pct) || 0));
         if (pEl) pEl.textContent = pct + "%";
         if (bEl) bEl.style.width = pct + "%";
         if (stEl && info.label) stEl.textContent = info.label;
-        if (dEl) dEl.textContent = info.detail ? "Đường dẫn: " + info.detail : "";
+        if (dEl) dEl.textContent = info.detail ? info.detail : "";
         addLog(info.label, info.detail);
         entries.scrollTop = entries.scrollHeight;
       });
@@ -322,11 +323,12 @@
           const ico = document.createElement("div");
           ico.className = "rb-cln-app-ico";
           ico.dataset.appIco = app.name;
-          ico.style.background = hashBg(app.name);
+          ico.style.cssText = "width:34px;min-width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-size:12px;font-weight:800;color:#fff;background:" + hashBg(app.name);
           ico.textContent = mono(app.name);
           if (iconMap[app.name]) {
             const img = document.createElement("img");
             img.src = iconMap[app.name]; img.alt = "";
+            img.style.cssText = "position:absolute;inset:2px;width:30px;height:30px;border-radius:7px;object-fit:contain";
             ico.appendChild(img);
           }
           row.appendChild(ico);
