@@ -106,12 +106,19 @@ try {
         }
         const disks = [];
         try {
-          const psDisk = "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3 OR DriveType=2' | ForEach-Object { $s=[double]$_.Size; $f=[double]$_.FreeSpace; $u=$s-$f; $p=if($s -gt 0){[math]::Round(($u/$s)*100)}else{0}; \\\"$($_.DeviceID)|$($_.VolumeName)|$([math]::Round($u/1GB,1))|$([math]::Round($s/1GB,1))|$p\\\" }";
-          const rawDisk = _rbCp.execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", psDisk], { encoding: "utf8", timeout: 3000, windowsHide: true }).trim();
+          const rawDisk = _rbCp.execFileSync("wmic", ["logicaldisk", "get", "DeviceID,FreeSpace,Size,VolumeName", "/format:csv"], { encoding: "utf8", timeout: 4000, windowsHide: true });
           for (const line of rawDisk.split(/\\r?\\n/)) {
-            const parts = line.trim().split("|");
-            if (parts.length >= 5 && parts[0]) {
-              disks.push({ id: parts[0], label: parts[1] || "Ổ đĩa", usedGb: parts[2], totalGb: parts[3], pct: Number(parts[4]) || 0 });
+            const cols = line.trim().split(",");
+            if (cols.length >= 5 && /^[A-Z]:$/i.test(cols[1])) {
+              const id = cols[1];
+              const free = Number(cols[2]) || 0;
+              const size = Number(cols[3]) || 0;
+              const rawLbl = (cols[4] || "").trim();
+              const label = rawLbl && !rawLbl.includes("?") ? rawLbl : "";
+              if (size > 0) {
+                const used = Math.max(0, size - free);
+                disks.push({ id, label, usedGb: (used / 1073741824).toFixed(1), totalGb: (size / 1073741824).toFixed(1), pct: Math.round((used / size) * 100) });
+              }
             }
           }
         } catch {}
