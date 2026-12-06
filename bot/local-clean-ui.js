@@ -31,7 +31,7 @@
       if (typeof onBack === "function") {
         const mb = document.createElement("button");
         mb.type = "button"; mb.className = "rb-back-btn";
-        mb.textContent = getLang && getLang() === "en" ? "← Back to Menu" : "← Quay trở về";
+        mb.textContent = "← Quay trở về";
         mb.onclick = () => onBack();
         w.appendChild(mb);
       }

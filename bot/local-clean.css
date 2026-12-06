@@ -8,6 +8,7 @@
   white-space: normal;
 }
 .rb-cln-card {
+  box-sizing: border-box;
   width: 100%;
   padding: 15px 16px;
   border-radius: 18px;
@@ -107,6 +108,7 @@
   line-height: 1.5;
 }
 .rb-cln-search {
+  box-sizing: border-box;
   width: 100%;
   margin: 6px 0 8px;
   padding: 7px 12px !important;

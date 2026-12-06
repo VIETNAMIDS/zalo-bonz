@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.27",
+  "version": "25.2.2-glass.28",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thêm lệnh /clean với 3 lựa chọn Clean List: (1) Liệt kê & xóa riêng Ảnh/Voice/Link/Sticker/Cache Zalo, (2) Liệt kê All App trên PC + nút Xóa kế bên, (3) Auto Clean sạch 100% có thanh tiến trình",
-    "Khóa bảo vệ bắt buộc cấp quyền Administrator (UAC) cho ruaxbonz mới cho phép xóa",
+    "Sửa lỗi chuỗi backslash PowerShell khiến danh sách All App trả về 0 app và bổ sung quét link IndexedDB / .rescache / video trong /clean",
+    "Sửa tràn viền ô tìm kiếm trong /clean và đồng bộ nút ← Quay trở về tiếng Việt",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

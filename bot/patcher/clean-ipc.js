@@ -1,6 +1,5 @@
 const CLEAN_PRELOAD_MARKER = "/* rb-clean-preload */";
-const CLEAN_PRELOAD_SNIPPET = `\n${CLEAN_PRELOAD_MARKER}
-try {
+const CLEAN_PRELOAD_SNIPPET = "\n" + CLEAN_PRELOAD_MARKER + "\n" + String.raw`try {
   const _rbCE = require("electron");
   if (_rbCE && _rbCE.contextBridge && _rbCE.ipcRenderer) {
     _rbCE.contextBridge.exposeInMainWorld("rbClean", {
@@ -19,11 +18,11 @@ try {
       },
     });
   }
-} catch {}\n`;
+} catch {}
+`;
 
 const CLEAN_MAIN_MARKER = "/* rb-clean-main */";
-const CLEAN_MAIN_SNIPPET = `${CLEAN_MAIN_MARKER}
-try {
+const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
   const { app: _cApp, ipcMain: _cIpc, session: _cSess } = require("electron");
   const _cFs = require("fs");
   const _cPath = require("path");
@@ -31,7 +30,7 @@ try {
   const _cOs = require("os");
 
   if (_cIpc && typeof _cIpc.handle === "function") {
-    const _psExe = "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe";
+    const _psExe = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
     const _runPs = (script, timeout = 30000) => new Promise((resolve, reject) => {
       const fullPs = "[Console]::OutputEncoding=[Text.Encoding]::UTF8;$OutputEncoding=[Text.Encoding]::UTF8; " + script;
       const enc = Buffer.from(fullPs, "utf16le").toString("base64");
@@ -70,7 +69,7 @@ try {
           for (const entry of _cFs.readdirSync(zaloLocal, { withFileTypes: true })) {
             if (!entry.isDirectory()) continue;
             const d = _cPath.join(zaloLocal, entry.name);
-            if (/^\\d+$/.test(entry.name)) {
+            if (/^\d+$/.test(entry.name)) {
               const dl = _cPath.join(d, "ZaloDownloads");
               pushIf("images", _cPath.join(dl, "picture"));
               pushIf("images", _cPath.join(dl, "fileThumb"));
@@ -81,6 +80,8 @@ try {
               pushIf("sticker", _cPath.join(d, "sticker"));
               pushIf("cache", _cPath.join(dl, "Cache"));
               pushIf("cache", _cPath.join(dl, ".rescache"));
+              pushIf("cache", _cPath.join(dl, "video"));
+              pushIf("cache", _cPath.join(dl, "file"));
             } else if (["qos", "action", "update"].includes(entry.name)) {
               pushIf("cache", d);
             }
@@ -91,16 +92,22 @@ try {
       try {
         if (_cFs.existsSync(zaloRoam)) {
           pushIf("sticker", _cPath.join(zaloRoam, "tf-models", "stk_sug"));
-          pushIf("link", _cPath.join(zaloRoam, "Service Worker", "CacheStorage"));
+          pushIf("link", _cPath.join(zaloRoam, "Service Worker"));
           pushIf("link", _cPath.join(zaloRoam, "Partitions", "zalo", "Service Worker"));
-          for (const sub of ["Cache", "Code Cache", "DawnCache", "GPUCache", "logs", "Service Worker\\\\ScriptCache"]) {
+          for (const idbDir of [_cPath.join(zaloRoam, "IndexedDB"), _cPath.join(zaloRoam, "Partitions", "zalo", "IndexedDB")]) {
+            if (_cFs.existsSync(idbDir)) {
+              for (const e of _cFs.readdirSync(idbDir, { withFileTypes: true })) {
+                if (e.isDirectory() && /^https_/i.test(e.name)) pushIf("link", _cPath.join(idbDir, e.name));
+              }
+            }
+          }
+          for (const sub of ["Cache", "Code Cache", "DawnCache", "GPUCache", "logs"]) {
             pushIf("cache", _cPath.join(zaloRoam, sub));
           }
           const pz = _cPath.join(zaloRoam, "Partitions", "zalo");
           if (_cFs.existsSync(pz)) {
             for (const e of _cFs.readdirSync(pz, { withFileTypes: true })) {
-              if (!e.isDirectory()) continue;
-              if (/^(Cache|Code Cache|DawnCache|GPUCache|old_DawnCache_|old_GPUCache_)/i.test(e.name)) {
+              if (e.isDirectory() && /^(Cache|Code Cache|DawnCache|GPUCache|old_DawnCache_|old_GPUCache_)/i.test(e.name)) {
                 pushIf("cache", _cPath.join(pz, e.name));
               }
             }
@@ -110,17 +117,23 @@ try {
       return cats;
     };
 
-    const _statDir = (dirPath, outItems) => {
+    const _statTarget = (target, outItems) => {
       let bytes = 0, count = 0;
+      try {
+        const rootSt = _cFs.statSync(target);
+        if (!rootSt.isDirectory()) {
+          if (outItems.length < 30) outItems.push({ name: _cPath.basename(target), path: target, size: rootSt.size });
+          return { bytes: rootSt.size, count: 1 };
+        }
+      } catch { return { bytes: 0, count: 0 }; }
       const walk = (cur, depth) => {
         if (depth > 6) return;
         let ents;
         try { ents = _cFs.readdirSync(cur, { withFileTypes: true }); } catch { return; }
         for (const e of ents) {
           const full = _cPath.join(cur, e.name);
-          if (e.isDirectory()) {
-            walk(full, depth + 1);
-          } else {
+          if (e.isDirectory()) walk(full, depth + 1);
+          else {
             try {
               const st = _cFs.statSync(full);
               bytes += st.size;
@@ -130,12 +143,19 @@ try {
           }
         }
       };
-      walk(dirPath, 0);
+      walk(target, 0);
       return { bytes, count };
     };
 
-    const _wipeDir = (target) => {
+    const _wipeTarget = (target) => {
       let removed = 0, freed = 0;
+      try {
+        const rootSt = _cFs.statSync(target);
+        if (!rootSt.isDirectory()) {
+          _cFs.unlinkSync(target);
+          return { removed: 1, freed: rootSt.size || 0 };
+        }
+      } catch { return { removed: 0, freed: 0 }; }
       const walkDel = (cur, removeSelf) => {
         let ents;
         try { ents = _cFs.readdirSync(cur, { withFileTypes: true }); } catch { return; }
@@ -167,9 +187,9 @@ try {
       if (clean.length < 10) return false;
       const low = clean.toLowerCase();
       if (low.includes("ruaxbonz") || low.includes("zalopc")) return false;
-      const parts = clean.split(/[\\\\/]+/).filter(Boolean);
+      const parts = clean.split(/[\\/]+/).filter(Boolean);
       if (parts.length < 3) return false;
-      if (/^[a-z]:\\\\(windows|program files|program files \\(x86\\)|users|programdata|system volume information)$/i.test(clean)) return false;
+      if (/^[a-z]:\\(windows|program files|program files \(x86\)|users|programdata|system volume information)$/i.test(clean)) return false;
       return _cFs.existsSync(clean);
     };
 
@@ -179,7 +199,7 @@ try {
       try {
         const instDir = _cPath.resolve(_cPath.dirname(process.execPath), "..");
         const exe = _cFs.existsSync(_cPath.join(instDir, "Zalo.exe")) ? _cPath.join(instDir, "Zalo.exe") : process.execPath;
-        const ps = "Start-Process -FilePath '" + exe.replace(/'/g, "''") + "' -WorkingDirectory '" + instDir.replace(/'/g, "''") + "' -Verb RunAs";
+        const ps = "Start-Process -FilePath '" + exe.replace(/'/g, "''") + "' -WorkingDirectory '" + instDir.replace(/'/g, "''") + "' -Verb RunAs -ErrorAction Stop";
         await _runPs(ps, 15000);
         setTimeout(() => { try { _cApp.quit(); } catch {} }, 600);
         return { ok: true };
@@ -196,8 +216,8 @@ try {
         for (const k of Object.keys(cats)) {
           let bytes = 0, count = 0;
           const items = [];
-          for (const dir of cats[k]) {
-            const st = _statDir(dir, items);
+          for (const t of cats[k]) {
+            const st = _statTarget(t, items);
             bytes += st.bytes;
             count += st.count;
           }
@@ -223,7 +243,7 @@ try {
           const dirs = cats[k] || [];
           _sendCleanProg(ev, Math.round(5 + i * stepSize), "Đang xóa mục " + k + "…", dirs[0] || "");
           for (const dir of dirs) {
-            const r = _wipeDir(dir);
+            const r = _wipeTarget(dir);
             totalRemoved += r.removed;
             totalFreed += r.freed;
           }
@@ -250,7 +270,7 @@ try {
           "  [PSCustomObject]@{ name=$_.DisplayName; ver=$_.DisplayVersion; pub=$_.Publisher; sizeMb=[math]::Round(([double]($_.EstimatedSize))/1024,1); uninst=$_.UninstallString; quiet=$_.QuietUninstallString; loc=$_.InstallLocation; reg=$_.PSPath }",
           "} | Sort-Object name -Unique",
           "$list | ConvertTo-Json -Depth 2 -Compress"
-        ].join("\\n");
+        ].join("\n");
         const raw = await _runPs(ps, 20000);
         const parsed = raw && raw.trim() ? JSON.parse(raw.trim()) : [];
         const apps = Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
@@ -266,15 +286,15 @@ try {
         if (!appInfo || (!appInfo.uninst && !appInfo.quiet)) return { ok: false, error: "Không tìm thấy lệnh gỡ của ứng dụng." };
         _sendCleanProg(ev, 18, "Đang chạy trình gỡ cài đặt: " + appInfo.name, "");
         const cmdStr = String(appInfo.quiet || appInfo.uninst || "").trim();
-        const msiMatch = cmdStr.match(/(\\{[0-9A-Fa-f-]+\\})/);
+        const msiMatch = cmdStr.match(/(\{[0-9A-Fa-f-]+\})/);
         if (/msiexec/i.test(cmdStr) && msiMatch) {
           await _runPs("Start-Process msiexec.exe -ArgumentList '/x','" + msiMatch[1] + "','/qn','/norestart' -Wait -WindowStyle Hidden", 120000);
         } else {
-          const m = cmdStr.match(/^"([^"]+)"(.*)$/) || cmdStr.match(/^(\\S+)(.*)$/);
+          const m = cmdStr.match(/^"([^"]+)"(.*)$/) || cmdStr.match(/^(\S+)(.*)$/);
           if (m) {
             const exePath = m[1].trim();
             let args = (m[2] || "").trim();
-            if (!appInfo.quiet && !/\\/S\\b|\\/VERYSILENT|\\/SILENT|--uninstall|-s\\b/i.test(args) && /unins/i.test(exePath)) {
+            if (!appInfo.quiet && !/\/S\b|\/VERYSILENT|\/SILENT|--uninstall|-s\b/i.test(args) && /unins/i.test(exePath)) {
               args = (args ? args + " " : "") + "/SILENT /NORESTART";
             }
             const ps = args
@@ -286,7 +306,7 @@ try {
         _sendCleanProg(ev, 68, "Đang quét & xóa sạch 100% tàn dư còn sót…", appInfo.loc || "");
         let freed = 0, removed = 0;
         if (_safeAppDir(appInfo.loc)) {
-          const r = _wipeDir(appInfo.loc);
+          const r = _wipeTarget(appInfo.loc);
           removed += r.removed; freed += r.freed;
           try { _cFs.rmSync(appInfo.loc, { recursive: true, force: true }); } catch {}
         }
@@ -311,7 +331,7 @@ try {
           const k = catKeys[i];
           _sendCleanProg(ev, 10 + i * 9, "Đang dọn dữ liệu Zalo (" + k + ")…", "");
           for (const d of cats[k]) {
-            const r = _wipeDir(d);
+            const r = _wipeTarget(d);
             totalRemoved += r.removed; totalFreed += r.freed;
           }
         }
@@ -319,11 +339,11 @@ try {
         try { if (_cSess && _cSess.defaultSession) await _cSess.defaultSession.clearCache(); } catch {}
         try { if (_cSess && typeof _cSess.fromPartition === "function") await _cSess.fromPartition("persist:zalo").clearCache(); } catch {}
 
-        const sysDirs = [_cOs.tmpdir(), "C:\\\\Windows\\\\Temp", _cPath.join(process.env.LOCALAPPDATA || "", "CrashDumps"), "C:\\\\Windows\\\\Prefetch"];
+        const sysDirs = [_cOs.tmpdir(), "C:\\Windows\\Temp", _cPath.join(process.env.LOCALAPPDATA || "", "CrashDumps"), "C:\\Windows\\Prefetch"];
         for (let j = 0; j < sysDirs.length; j++) {
           _sendCleanProg(ev, 70 + j * 6, "Đang làm sạch rác hệ thống…", sysDirs[j]);
           if (sysDirs[j] && _cFs.existsSync(sysDirs[j])) {
-            const r = _wipeDir(sysDirs[j]);
+            const r = _wipeTarget(sysDirs[j]);
             totalRemoved += r.removed; totalFreed += r.freed;
           }
         }
@@ -336,7 +356,8 @@ try {
       }
     });
   }
-} catch {}\n`;
+} catch {}
+`;
 
 function 注入清理预加载(source) {
   if (source.includes(CLEAN_PRELOAD_MARKER)) return source;
