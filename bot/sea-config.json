@@ -1,0 +1,12 @@
+{
+  "main": "patcher/cli.js",
+  "output": "dist/ruaxbonz-turbo.exe",
+  "disableExperimentalSEAWarning": true,
+  "useSnapshot": false,
+  "useCodeCache": false,
+  "assets": {
+    "local-chat.css": "local-chat.css",
+    "local-chat.js": "local-chat.js",
+    "local-performance.js": "local-performance.js"
+  }
+}

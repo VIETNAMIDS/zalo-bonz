@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.22",
+  "version": "25.2.2-glass.23",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa lỗi Download HTTP 403 trên máy chủ Cloudflare (dùng header chuẩn trình duyệt + gói 10MB/2MB)",
-    "Đặt các vạch số 0 → 1000 ra ngoài vòng cung đồng hồ Speedtest để kim không chạm vào số",
+    "Bê trực tiếp logo SPEEDTEST by Ookla, icon nhà mạng/server, bảng màu #141526/#1cbfff/#bf71ff, font gauge-mono & vòng tròn GO từ Speedtest.net gắn thẳng vào đoạn chat Bot local",
+    "Đo băng thông thật theo thời gian thực trực tiếp trên Zalo (không mở trình duyệt hay iframe)",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

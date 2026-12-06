@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ruaxbonz Bot</title>
+<style>
+  * { box-sizing: border-box }
+  body { min-height: 100svh; margin: 0; display: grid; place-items: center; padding: 18px; color: #eff6ff; background: radial-gradient(ellipse at top,#254b70,#101827 65%); font: 15px/1.5 system-ui,sans-serif }
+  main { width: min(100%, 420px); padding: 24px; border: 1px solid #41536b; border-radius: 22px; background: #172437; box-shadow: 0 14px 38px #080f1c70 }
+  h1 { margin: 0; font-size: 24px }
+  h2 { margin: 18px 0 8px; font-size: 15px }
+  p { margin: 6px 0; color: #c2d2e5 }
+  button { border: 1px solid #506882; border-radius: 11px; background: #23364d; color: inherit; min-height: 42px; padding: 6px 12px; font: inherit; cursor: pointer }
+  button[aria-pressed=true] { background: #a0d1ff; color: #132a40; border-color: #a0d1ff; font-weight: 700 }
+  button:disabled { opacity: .65 }
+  #toggle { width: 100%; margin-top: 9px }
+  code { color: #b0e2ff }
+</style>
+<main>
+  <h1>ruaxbonz Bot</h1>
+  <p id="status" role="status">Đang tải…</p>
+  <button id="toggle" aria-pressed="false" disabled>Bật bot</button>
+  <h2>Ngôn ngữ mặc định</h2>
+  <div role="group" aria-label="Ngôn ngữ mặc định">
+    <button data-lang="vi" disabled>Tiếng Việt</button>
+    <button data-lang="en" disabled>English</button>
+  </div>
+  <h2>Lệnh trong chat riêng</h2>
+  <p><code>/menu</code> hoặc <code>/lang</code> để xem lựa chọn.</p>
+  <p><code>/lang vi</code> · Tiếng Việt<br><code>/lang en</code> · English</p>
+</main>
+<script src="/dashboard.js" defer></script>
