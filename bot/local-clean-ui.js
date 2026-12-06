@@ -148,8 +148,8 @@
             cong.style.marginTop = "8px";
             cong.dataset.progWrap = "1";
             cong.innerHTML =
-              '<div class="rb-mv-row"><span class="rb-mv-k">Trạng thái</span><span class="rb-mv-v"><span class="rb-mv-dot"></span>' + (res.removed > 0 ? ("Đã dọn " + res.removed + " tệp") : "Đã sạch") + '</span></div>' +
-              '<div class="rb-mv-row"><span class="rb-mv-k">Dung lượng giải phóng</span><span class="rb-mv-v">' + esc(fmtSize(totalBytes)) + '</span></div>' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Kết quả</span><span class="rb-mv-v"><span class="rb-mv-dot"></span>' + esc(title) + '</span></div>' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Giải phóng</span><span class="rb-mv-v">' + esc(fmtSize(totalBytes)) + (res.removed > 0 ? (' · ' + res.removed + ' tệp') : '') + '</span></div>' +
               '<div class="rb-mv-row"><span class="rb-mv-k">Thời gian</span><span class="rb-mv-v">' + elapsedSec + 's</span></div>';
             prog.replaceWith(cong);
             entries.scrollTop = entries.scrollHeight;
@@ -350,19 +350,19 @@
 
           const del = document.createElement("button");
           del.type = "button"; del.className = "rb-cln-del-sm";
-          del.textContent = "Xóa";
+          del.textContent = "Gỡ bỏ";
           del.onclick = () => {
             if (busy) return;
             if (res.admin && del.dataset.confirm !== "1") {
               del.dataset.confirm = "1"; del.textContent = "Xác nhận?";
-              setTimeout(() => { if (del.isConnected) { del.dataset.confirm = ""; del.textContent = "Xóa"; } }, 3500);
+              setTimeout(() => { if (del.isConnected) { del.dataset.confirm = ""; del.textContent = "Gỡ bỏ"; } }, 3500);
               return;
             }
-            del.dataset.confirm = ""; del.textContent = "Xóa";
+            del.dataset.confirm = ""; del.textContent = "Gỡ bỏ";
             runWithProg(card, () => api.uninstallApp(app), () => {
               allApps = allApps.filter((x) => x !== app);
               drawList();
-            }, (r) => "Đã gỡ sạch " + app.name + (r.freed > 0 ? " · Dọn " + fmtSize(r.freed) + " tàn dư" : " · Sạch 100%!"));
+            }, (r) => "Đã gỡ " + app.name + (r.freed > 0 ? " · Dọn " + fmtSize(r.freed) : ""));
           };
           row.appendChild(del);
           listBox.appendChild(row);
@@ -377,21 +377,24 @@
 
     async function renderDeepView(card) {
       const api = window.rbClean;
-      const stopScan = showScanning(card, "Auto Clean Sạch 100%", "Đang quét quyền Admin & dung lượng rác hệ thống…");
+      const stopScan = showScanning(card, "Dọn nhanh toàn máy", "Đang kiểm tra quyền hệ thống & bộ nhớ đệm…");
       const admRes = await api.isAdmin();
       stopScan();
       const admin = !!(admRes && admRes.admin);
-      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Auto Clean Sạch 100%</span><span class="rb-upd-badge" data-new="1"><i></i>Dọn sâu</span></div>';
+      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Dọn nhanh toàn máy</span><span class="rb-upd-badge" data-new="0"><i></i>Toàn diện</span></div>';
       card.appendChild(renderAdminBanner(card, admin));
-      const ask = document.createElement("div");
-      ask.className = "rb-upd-ask";
-      ask.textContent = "Tự động quét & dọn sạch 100% toàn bộ Ảnh/Voice/Link/Sticker/Cache Zalo, Windows Temp, CrashDumps & Thùng rác.";
-      card.appendChild(ask);
+      const scope = document.createElement("div");
+      scope.className = "rb-cln-mv-paths";
+      scope.innerHTML =
+        '<div class="rb-mv-row"><span class="rb-mv-k">Dữ liệu Zalo</span><span class="rb-mv-v">Ảnh, Voice, Link, Sticker &amp; Cache</span></div>' +
+        '<div class="rb-mv-row"><span class="rb-mv-k">Hệ thống Windows</span><span class="rb-mv-v">Temp &amp; CrashDumps</span></div>' +
+        '<div class="rb-mv-row"><span class="rb-mv-k">Thùng rác</span><span class="rb-mv-v">Dọn sạch toàn bộ ổ đĩa</span></div>';
+      card.appendChild(scope);
       const acts = document.createElement("div");
       acts.className = "rb-cln-actions";
       const go = document.createElement("button");
       go.type = "button"; go.className = "rb-cln-go-del";
-      go.textContent = "Bắt đầu Auto Clean Sạch 100%";
+      go.textContent = "Bắt đầu dọn nhanh";
       go.onclick = () => runWithProg(card, () => api.deepClean());
       acts.appendChild(go);
       card.appendChild(acts);
