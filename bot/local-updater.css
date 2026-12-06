@@ -269,3 +269,90 @@ html.rb-low-power body .u452-glow {
   transition: none !important;
   animation: none !important;
 }
+.rb-spd-top {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.rb-spd-metric {
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  text-align: center;
+}
+.rb-spd-metric span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: rgba(148, 163, 184, 0.9);
+}
+.rb-spd-metric strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.rb-spd-gauge-wrap {
+  position: relative;
+  width: 240px;
+  height: 186px;
+  margin: 2px auto 0;
+  display: grid;
+  place-items: center;
+}
+.rb-spd-gauge-wrap svg {
+  width: 240px;
+  height: 186px;
+  overflow: visible;
+}
+.rb-spd-center {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+.rb-spd-val {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #ffffff 0%, #7dd3fc 60%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.rb-spd-unit {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(148, 163, 184, 0.92);
+  margin-top: 3px;
+}
+.rb-spd-phase {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #38bdf8;
+  margin-top: 2px;
+}
+.rb-spd-go {
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px !important;
+  margin: 4px auto 0;
+  border-radius: 50% !important;
+  border: 2px solid rgba(56, 189, 248, 0.72) !important;
+  background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.28), rgba(15, 23, 42, 0.85)) !important;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  color: #f8fafc !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1px;
+}
+.rb-spd-go:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 32px rgba(139, 92, 246, 0.55);
+}
