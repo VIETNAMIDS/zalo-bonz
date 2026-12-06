@@ -392,7 +392,7 @@
       card.appendChild(renderAdminBanner(card, admin));
       const ask = document.createElement("div");
       ask.className = "rb-upd-ask";
-      ask.textContent = "Tự động quét & dọn sạch 100% toàn bộ Ảnh/Voice/Link/Sticker/Cache Zalo, Windows Temp, CrashDumps, Prefetch & Thùng rác.";
+      ask.textContent = "Tự động quét & dọn sạch 100% toàn bộ Ảnh/Voice/Link/Sticker/Cache Zalo, Windows Temp, CrashDumps & Thùng rác.";
       card.appendChild(ask);
       const acts = document.createElement("div");
       acts.className = "rb-cln-actions";
@@ -423,15 +423,17 @@
       const stopScan = showScanning(card, "ruaxbonz · Clean List", "Đang quét quyền Admin & chuẩn bị Clean List…");
       const admRes = await api.isAdmin().catch(() => ({ admin: false }));
       stopScan();
-      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">ruaxbonz · Clean List (3 Lựa chọn)</span><span class="rb-upd-badge" data-new="0"><i></i>System Clean</span></div>';
+      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">ruaxbonz · Clean List (4 Lựa chọn)</span><span class="rb-upd-badge" data-new="0"><i></i>System Clean</span></div>';
       card.appendChild(renderAdminBanner(card, !!(admRes && admRes.admin)));
 
       const list = document.createElement("div");
       list.className = "rb-cln-list";
+      const mvUi = window.__rbInitMoveUi ? window.__rbInitMoveUi({ entries, onNotify }) : null;
       const opts = [
         ["1. Liệt kê & Clean Zalo riêng từng mục", "Ảnh · Voice · Link · Sticker · Cache (xem chi tiết & xóa riêng)", "linear-gradient(135deg,#0ea5e9,#2563eb)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></svg>', () => renderZaloView(card)],
         ["2. Liệt kê All App trên PC & Xóa kế bên", "Hiển thị toàn bộ phần mềm + Avatar thật & nút Xóa tàn dư", "linear-gradient(135deg,#8b5cf6,#ec4899)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', () => renderAppsView(card)],
         ["3. Auto Clean Sạch 100%", "Tự động làm sạch toàn diện Zalo + rác Windows + Thùng rác", "linear-gradient(135deg,#10b981,#14b8a6)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8L4.3 10.7l5.8 1.9L12 18.4l1.9-5.8 5.8-1.9-5.8-1.9z"/></svg>', () => renderDeepView(card)],
+        ["4. Chuyển đổi ổ Ứng dụng (Move App)", "Chọn app + thư mục đích -> tự chuyển & setup chạy bình thường", "linear-gradient(135deg,#f59e0b,#f97316)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14m-4-4 4 4-4 4M4 6v12"/></svg>', () => { if (mvUi) mvUi.renderMoveView(card, { renderAdminBanner, attachFoot, showScanning, backToMenu: () => renderCleanMenu(card) }); }],
       ];
       for (const [t, s, bg, ico, fn] of opts) {
         const btn = document.createElement("button");

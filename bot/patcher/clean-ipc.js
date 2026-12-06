@@ -1,3 +1,4 @@
+const { 注入迁移预加载, 注入迁移引导 } = require("./move-ipc");
 const CLEAN_PRELOAD_MARKER = "/* rb-clean-preload */";
 const CLEAN_PRELOAD_SNIPPET = "\n" + CLEAN_PRELOAD_MARKER + "\n" + String.raw`try {
   const _rbCE = require("electron");
@@ -483,13 +484,13 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
 `;
 
 function 注入清理预加载(source) {
-  if (source.includes(CLEAN_PRELOAD_MARKER)) return source;
-  return source + CLEAN_PRELOAD_SNIPPET;
+  const out = source.includes(CLEAN_PRELOAD_MARKER) ? source : source + CLEAN_PRELOAD_SNIPPET;
+  return 注入迁移预加载(out);
 }
 
 function 注入清理引导(source) {
-  if (source.includes(CLEAN_MAIN_MARKER)) return source;
-  return CLEAN_MAIN_SNIPPET + source;
+  const out = source.includes(CLEAN_MAIN_MARKER) ? source : CLEAN_MAIN_SNIPPET + source;
+  return 注入迁移引导(out);
 }
 
 module.exports = { 注入清理预加载, 注入清理引导 };

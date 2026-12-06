@@ -1,17 +1,18 @@
 {
-  "version": "25.2.2-glass.39",
+  "version": "25.2.2-glass.40",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Tạo đầy đủ 5 thư mục con (anh, voice, link, sticker, cache) trong D:\\zalopc\\ruaxbonz\\cache và tự động liên kết Junction từ ZaloPC sang để Zalo lưu trực tiếp ảnh/voice/link/sticker/cache vào đó",
-    "Lệnh /clean tự quét & dọn trực tiếp các mục trong thư mục cache kết hợp hệ thống mà không làm gãy liên kết",
+    "Thêm mục 4 trong /clean: Chuyển đổi ổ Ứng dụng (Move App) — chọn app + chọn ổ/thư mục đích, tự động chép an toàn toàn bộ dữ liệu sang ổ mới, tạo cầu nối NTFS Junction & setup chạy bình thường",
+    "Tự động tạo 5 thư mục cache (anh, voice, link, sticker, cache) trong D:\\zalopc\\ruaxbonz\\cache và liên kết dữ liệu ZaloPC",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
     "version.json",
     "bot/patcher/asar.js",
     "bot/patcher/sysinfo.js",
+    "bot/patcher/move-ipc.js",
     "bot/patcher/clean-ipc.js",
     "bot/patcher/updater-ipc.js",
     "bot/patcher/main-glass-css-a.js",
@@ -26,6 +27,7 @@
     "bot/local-speed-ui.js",
     "bot/local-clean-ui.js",
     "bot/local-clean.css",
+    "bot/local-move-ui.js",
     "bot/local-chat.js",
     "bot/local-chat.css",
     "bot/local-performance.js",
