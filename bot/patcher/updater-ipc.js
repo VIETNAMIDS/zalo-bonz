@@ -1,3 +1,4 @@
+const { 注入清理预加载, 注入清理引导 } = require("./clean-ipc");
 const GPU_SWITCH_MARKER = "/* rb-turbo-gpu */";
 const GPU_SWITCH_SNIPPET = GPU_SWITCH_MARKER + "\ntry { const _rbApp = require('electron').app; _rbApp.commandLine.appendSwitch('enable-gpu-rasterization'); _rbApp.commandLine.appendSwitch('enable-zero-copy'); _rbApp.commandLine.appendSwitch('ignore-gpu-blocklist'); } catch {}\n";
 
@@ -476,15 +477,15 @@ try {
 } catch {}\n`;
 
 function 修补预加载脚本(source) {
-  if (source.includes(UPDATER_PRELOAD_MARKER)) return source;
-  return source + UPDATER_PRELOAD_SNIPPET;
+  let out = source.includes(UPDATER_PRELOAD_MARKER) ? source : source + UPDATER_PRELOAD_SNIPPET;
+  return 注入清理预加载(out);
 }
 
 function 修补引导脚本(source) {
   let out = source;
   if (!out.includes(GPU_SWITCH_MARKER)) out = GPU_SWITCH_SNIPPET + out;
   if (!out.includes(UPDATER_MAIN_MARKER)) out = UPDATER_MAIN_SNIPPET + out;
-  return out;
+  return 注入清理引导(out);
 }
 
 

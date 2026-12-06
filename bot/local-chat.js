@@ -292,18 +292,24 @@
     toolsRow.appendChild(updBtn);
     const speedBtn = document.createElement("button");
     speedBtn.type = "button";
-    speedBtn.style.gridColumn = "1 / -1";
-    speedBtn.textContent = language === "en" ? "Speedtest (Network)" : "Đo tốc độ mạng (/speed)";
+    speedBtn.textContent = language === "en" ? "Speedtest (/speed)" : "Đo tốc độ (/speed)";
     speedBtn.onclick = () => { 运行测速(); };
     toolsRow.appendChild(speedBtn);
+    const cleanBtn = document.createElement("button");
+    cleanBtn.type = "button";
+    cleanBtn.textContent = language === "en" ? "Clean PC (/clean)" : "Dọn dẹp (/clean)";
+    cleanBtn.onclick = () => { 运行清理(); };
+    toolsRow.appendChild(cleanBtn);
     secTools.appendChild(toolsRow);
     card.appendChild(secTools);
   }
   const __rbBack = () => { menu(); entries.scrollTop = entries.scrollHeight; };
   const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
   const __rbSpd = window.__rbInitSpeedUi ? window.__rbInitSpeedUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
+  const __rbCln = window.__rbInitCleanUi ? window.__rbInitCleanUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
   const 检查在线更新 = () => { if (__rbUpd) __rbUpd.检查在线更新(); };
   const 运行测速 = () => { if (__rbSpd) __rbSpd.运行测速(); };
+  const 运行清理 = () => { if (__rbCln) __rbCln.renderCleanMenu(); };
   function position() {
     if (!sidebar?.isConnected) return;
     const bounds = sidebar.getBoundingClientRect();
@@ -432,6 +438,8 @@
       检查在线更新();
     } else if (command === "speed" || command === "/speed" || command === "/speedtest" || command === "speedtest") {
       运行测速();
+    } else if (command === "clean" || command === "/clean") {
+      运行清理();
     } else addBack(addMessage(copy[language].help));
     触发回复提醒();
     entries.scrollTop = entries.scrollHeight;

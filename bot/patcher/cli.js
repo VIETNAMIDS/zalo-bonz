@@ -29,10 +29,11 @@ function assets() {
   const performance = 读取资源("local-performance.js");
   const updaterUi = 读取资源("local-updater-ui.js");
   const speedUi = 读取资源("local-speed-ui.js");
+  const cleanUi = 读取资源("local-clean-ui.js");
   const chat = 读取资源("local-chat.js");
   return {
-    css: 读取资源("local-chat.css") + "\n" + 读取资源("local-updater.css"),
-    js: performance + "\n" + updaterUi + "\n" + speedUi + "\n" + chat,
+    css: 读取资源("local-chat.css") + "\n" + 读取资源("local-updater.css") + "\n" + 读取资源("local-clean.css"),
+    js: performance + "\n" + updaterUi + "\n" + speedUi + "\n" + cleanUi + "\n" + chat,
   };
 }
 
