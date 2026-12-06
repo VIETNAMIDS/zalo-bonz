@@ -255,12 +255,12 @@ try {
         _rbFs.writeFileSync(psPath, "\\uFEFF" + psScript, "utf8");
 
         sendProg(100, "Hoàn tất tải! Đang tắt Zalo để cập nhật & khởi động lại…");
-        const child = _rbCp.spawn("cmd.exe", ["/c", "start", "", "/b", "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-STA", "-WindowStyle", "Hidden", "-File", psPath], {
-          detached: true,
-          stdio: "ignore",
+        const psExe = "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe";
+        const launchCmd = "Start-Process -FilePath " + q(psExe) + " -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-WindowStyle','Hidden','-File'," + q(psPath) + ") -WindowStyle Hidden";
+        _rbCp.execFileSync(psExe, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", launchCmd], {
           windowsHide: true,
+          timeout: 10000,
         });
-        child.unref();
         setTimeout(() => { try { _rbUApp.quit(); } catch {} }, 1100);
         return { ok: true, version: remote.version || "latest", count, restarting: true };
       } catch (err) {
