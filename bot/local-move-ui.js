@@ -9,13 +9,8 @@
       if (n >= 1024) return (n / 1024).toFixed(1) + " KB";
       return n + " B";
     };
-    const GRADS = [
-      "linear-gradient(135deg,#0ea5e9,#6366f1)", "linear-gradient(135deg,#10b981,#06b6d4)",
-      "linear-gradient(135deg,#8b5cf6,#ec4899)", "linear-gradient(135deg,#f59e0b,#ef4444)",
-      "linear-gradient(135deg,#3b82f6,#14b8a6)",
-    ];
-    const hashBg = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return GRADS[Math.abs(h) % GRADS.length]; };
     const mono = (s) => String(s || "AP").replace(/[^a-zA-Z0-9\s]/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "AP";
+    const FOLDER_ICO = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>';
 
     async function renderMoveView(card, { renderAdminBanner, attachFoot, showScanning, backToMenu }) {
       const cApi = window.rbClean;
@@ -25,7 +20,7 @@
         attachFoot(card, backToMenu);
         return;
       }
-      const stopScan = showScanning(card, "Chuyển đổi ổ Ứng dụng", "Đang quét danh sách phần mềm & ổ đĩa trên PC…");
+      const stopScan = showScanning(card, "Chuyển ổ Ứng dụng", "Đang kiểm tra danh sách phần mềm & ổ đĩa…");
       const [appsRes, drvRes] = await Promise.all([cApi.listApps(), mApi.getDrives()]);
       stopScan();
 
@@ -42,17 +37,16 @@
       let query = "";
 
       const showAppPicker = () => {
-        card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Chuyển đổi ổ Ứng dụng</span><span class="rb-upd-badge" data-new="0"><i></i>Auto Setup</span></div>';
+        card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Chuyển ổ Ứng dụng</span><span class="rb-upd-badge" data-new="0"><i></i>' + apps.length + ' app</span></div>';
         card.appendChild(renderAdminBanner(card, appsRes.admin));
         const sub = document.createElement("div");
         sub.className = "rb-upd-ask";
-        sub.textContent = "Bước 1: Chọn ứng dụng muốn chuyển sang ổ đĩa/thư mục khác (giữ nguyên Shortcut & chạy bình thường).";
+        sub.textContent = "Chọn phần mềm hoặc thư mục cài đặt muốn di chuyển sang ổ đĩa khác.";
         card.appendChild(sub);
 
         const pickSrcBtn = document.createElement("button");
-        pickSrcBtn.type = "button"; pickSrcBtn.className = "rb-cln-act";
-        pickSrcBtn.style.marginBottom = "8px";
-        pickSrcBtn.textContent = "📂 Tự chọn thư mục ứng dụng/game bất kỳ trên máy…";
+        pickSrcBtn.type = "button"; pickSrcBtn.className = "rb-mv-pick";
+        pickSrcBtn.innerHTML = FOLDER_ICO + '<span>Chọn thư mục trực tiếp trên máy</span>';
         pickSrcBtn.onclick = async () => {
           const pk = await mApi.pickDir();
           if (!pk || !pk.ok || !pk.path) return;
@@ -63,7 +57,7 @@
 
         const search = document.createElement("input");
         search.type = "text"; search.className = "rb-cln-search";
-        search.placeholder = "Tìm ứng dụng muốn chuyển ổ…";
+        search.placeholder = "Tìm ứng dụng…";
         search.value = query;
         card.appendChild(search);
 
@@ -82,7 +76,7 @@
             row.className = "rb-cln-app";
             const ico = document.createElement("div");
             ico.className = "rb-cln-app-ico"; ico.dataset.mvIco = app.name;
-            ico.style.cssText = "width:34px;min-width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-size:12px;font-weight:800;color:#fff;background:" + hashBg(app.name);
+            ico.style.cssText = "width:34px;min-width:34px;height:34px;flex:0 0 34px;border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-size:11px;font-weight:700;color:#cbd5e1;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.10)";
             ico.textContent = mono(app.name);
             if (iconMap[app.name]) {
               const img = document.createElement("img");
@@ -145,13 +139,13 @@
 
         const drawDest = () => {
           const folder = srcRes.src.split(/[\\/]+/).pop();
-          card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Chuyển: ' + esc(app.name) + '</span><span class="rb-upd-badge" data-new="0"><i></i>' + fmtSize(srcRes.bytes) + '</span></div>';
+          card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">' + esc(app.name) + '</span><span class="rb-upd-badge" data-new="0"><i></i>' + fmtSize(srcRes.bytes) + '</span></div>';
           card.appendChild(renderAdminBanner(card, appsRes.admin));
           const infoBox = document.createElement("div");
           infoBox.className = "rb-cln-mv-paths";
           infoBox.innerHTML =
-            '<div><span>Nguồn hiện tại (' + srcRes.count + ' tệp):</span><b>' + esc(srcRes.realSrc) + '</b></div>' +
-            '<div><span>Thư mục đích mới:</span><b style="color:#6ee7b7" data-mv-dst>' + esc(destParent + "\\" + folder) + '</b></div>';
+            '<div class="rb-mv-row"><span class="rb-mv-k">Thư mục hiện tại (' + srcRes.count.toLocaleString("en-US") + ' tệp)</span><span class="rb-mv-v">' + esc(srcRes.realSrc) + '</span></div>' +
+            '<div class="rb-mv-row"><span class="rb-mv-k">Đích chuyển mới</span><span class="rb-mv-v" style="color:#93c5fd" data-mv-dst>' + esc(destParent + "\\" + folder) + '</span></div>';
           card.appendChild(infoBox);
 
           const drvRow = document.createElement("div");
@@ -161,13 +155,13 @@
             b.type = "button";
             const p = d.id + "\\Apps";
             b.className = "rb-cln-drv" + (destParent.toUpperCase() === p.toUpperCase() ? " on" : "");
-            b.innerHTML = '<b>' + esc(d.id) + '\\Apps</b><span>Trống ' + d.freeGb + ' GB</span>';
+            b.innerHTML = '<b>' + esc(d.id) + '\\Apps</b><span>Còn ' + d.freeGb + ' GB</span>';
             b.onclick = () => { destParent = p; drawDest(); };
             drvRow.appendChild(b);
           });
           const pickBtn = document.createElement("button");
           pickBtn.type = "button"; pickBtn.className = "rb-cln-drv";
-          pickBtn.innerHTML = '<b>📁 Chọn thư mục…</b><span>Tự chọn đường dẫn</span>';
+          pickBtn.innerHTML = '<b>Thư mục khác…</b><span>Tự chọn vị trí</span>';
           pickBtn.onclick = async () => {
             const pk = await mApi.pickDir();
             if (pk && pk.ok && pk.path) { destParent = pk.path; drawDest(); }
@@ -180,7 +174,7 @@
           const go = document.createElement("button");
           go.type = "button"; go.className = "rb-cln-go-all";
           go.style.flex = "1";
-          go.textContent = "Bắt đầu chuyển ổ & Setup Full";
+          go.textContent = "Chuyển sang vị trí mới";
           go.onclick = () => runMove(app, destParent);
           acts.appendChild(go);
           card.appendChild(acts);
@@ -195,7 +189,7 @@
         moving = true;
         const t0 = Date.now();
         card.innerHTML =
-          '<div class="rb-upd-head"><span class="rb-upd-title">Đang chuyển ' + esc(app.name) + '</span><span class="rb-upd-badge" data-new="1"><i></i>Đang chạy</span></div>' +
+          '<div class="rb-upd-head"><span class="rb-upd-title" data-mtitle>Đang chuyển ' + esc(app.name) + '</span><span class="rb-upd-badge" data-new="1" data-mbadge><i></i>Đang xử lý</span></div>' +
           '<div class="rb-upd-prog-box rb-cln-prog-card">' +
             '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-mstep>Đang chuẩn bị…</span></div><span class="rb-upd-pct" data-mpct>0%</span></div>' +
             '<div class="rb-upd-track"><div class="rb-upd-bar" data-mbar style="width:0%"></div></div>' +
@@ -203,6 +197,8 @@
             '<div class="rb-upd-log" data-mlog style="max-height:105px;margin-top:6px"></div>' +
           '</div>';
         attachFoot(card, showAppPicker);
+        const titleEl = card.querySelector("[data-mtitle]");
+        const badgeEl = card.querySelector("[data-mbadge]");
         const stEl = card.querySelector("[data-mstep]");
         const pEl = card.querySelector("[data-mpct]");
         const bEl = card.querySelector("[data-mbar]");
@@ -213,7 +209,7 @@
           const s = Math.max(0, Math.floor((Date.now() - t0) / 1000));
           const ts = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
           const r = document.createElement("div");
-          r.innerHTML = "<b>[" + ts + "]</b> " + esc(m) + (det ? ' <span style="color:#7dd3fc">' + esc(det) + "</span>" : "");
+          r.innerHTML = "<b>[" + ts + "]</b> " + esc(m) + (det ? ' <span style="color:#94a3b8">' + esc(det) + "</span>" : "");
           logEl.appendChild(r);
           while (logEl.childElementCount > 24) logEl.firstElementChild.remove();
           logEl.scrollTop = logEl.scrollHeight;
@@ -234,10 +230,14 @@
           if (sp) sp.remove();
           if (res && res.needAdmin) {
             card.querySelector(".rb-cln-prog-card")?.remove();
+            if (titleEl) titleEl.textContent = "Cần quyền Administrator";
+            if (badgeEl) { badgeEl.setAttribute("data-new", "0"); badgeEl.innerHTML = "<i></i>Bị chặn"; }
             card.insertBefore(renderAdminBanner(card, false, res.error), card.querySelector(".rb-back-row"));
             return;
           }
           if (!res || !res.ok) {
+            if (titleEl) titleEl.textContent = "Không thể chuyển " + app.name;
+            if (badgeEl) { badgeEl.setAttribute("data-new", "0"); badgeEl.innerHTML = "<i></i>Lỗi"; }
             if (stEl) stEl.textContent = "Lỗi: " + (res && res.error || "Không thể chuyển");
             addLog("Lỗi: " + (res && res.error));
             return;
@@ -245,25 +245,23 @@
           const sec = ((Date.now() - t0) / 1000).toFixed(1);
           if (pEl) pEl.textContent = "100%";
           if (bEl) bEl.style.width = "100%";
-          if (typeof onNotify === "function") onNotify("Chúc mừng! Đã chuyển " + app.name + " sang " + res.dst);
+          if (typeof onNotify === "function") onNotify("Đã chuyển " + app.name + " sang " + res.dst);
           setTimeout(() => {
             const pBox = card.querySelector(".rb-cln-prog-card");
             if (!pBox || !pBox.isConnected) return;
-            const cong = document.createElement("div");
-            cong.className = "rb-cln-congrats";
-            cong.innerHTML =
-              '<div class="rb-cln-cong-head">' +
-                '<div class="rb-cln-cong-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>' +
-                '<div style="flex:1;min-width:0"><b>Chúc mừng! Đã chuyển &amp; Setup ' + esc(app.name) + ' thành công!</b><small>Đích mới: ' + esc(res.dst) + '</small></div>' +
-              '</div>' +
-              '<div class="rb-cln-done-stats">' +
-                '<span class="rb-cln-stat">Đã chuyển: <b>' + res.files + ' tệp</b></span>' +
-                '<span class="rb-cln-stat">Dung lượng: <b>' + esc(fmtSize(res.bytes)) + '</b></span>' +
-                '<span class="rb-cln-stat">Junction: <b>Hoạt động bth (' + sec + 's)</b></span>' +
-              '</div>';
-            pBox.replaceWith(cong);
+            if (titleEl) titleEl.textContent = "Đã chuyển " + app.name;
+            if (badgeEl) { badgeEl.setAttribute("data-new", "0"); badgeEl.innerHTML = "<i></i>Hoàn tất · " + sec + "s"; }
+            const box = document.createElement("div");
+            box.className = "rb-cln-mv-paths";
+            box.style.marginTop = "8px";
+            box.innerHTML =
+              '<div class="rb-mv-row"><span class="rb-mv-k">Thư mục cũ</span><span class="rb-mv-v" style="color:#94a3b8">' + esc(res.src) + '</span></div>' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Vị trí mới</span><span class="rb-mv-v">' + esc(res.dst) + '</span></div>' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Dữ liệu</span><span class="rb-mv-v">' + Number(res.files || 0).toLocaleString("en-US") + ' tệp · ' + esc(fmtSize(res.bytes)) + '</span></div>' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Liên kết</span><span class="rb-mv-v"><span class="rb-mv-dot"></span>NTFS Junction đang hoạt động</span></div>';
+            pBox.replaceWith(box);
             entries.scrollTop = entries.scrollHeight;
-          }, 900);
+          }, 360);
         } finally {
           try { unsub(); } catch {}
           moving = false;

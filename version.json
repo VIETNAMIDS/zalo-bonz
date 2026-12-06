@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.43",
+  "version": "25.2.2-glass.44",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Dùng original-fs cho Move App để bỏ qua hook .asar ảo của Electron (sửa dứt điểm lỗi ENOENT node_modules.asar khi chuyển Kiro, Devin, VS Code)",
-    "Dùng Robocopy /MT:8 đa luồng bất đồng bộ + dọn nền không làm đơ Zalo",
-    "Thêm nút Tự chọn thư mục ứng dụng/game bất kỳ trên máy & sửa nhận diện app cài sát gốc ổ đĩa"
+    "Thiết kế lại giao diện Chuyển ổ Ứng dụng & thẻ Hoàn tất theo phong cách bảng thông số macOS Glass gọn gàng, cập nhật đúng tiêu đề/trạng thái sau khi hoàn tất",
+    "Dùng original-fs + Robocopy /MT:8 bất đồng bộ bỏ qua hook .asar ảo của Electron",
+    "Sửa nhận diện app cài sát gốc ổ đĩa & thêm nút chọn thư mục trực tiếp"
   ],
   "files": [
     "version.json",
