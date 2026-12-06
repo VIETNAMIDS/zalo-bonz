@@ -199,25 +199,61 @@
       if (!done || !done.version) return;
       const ver = String(done.version).replace(/[<>&"]/g, "");
       const oldVer = String(done.oldVersion || "").replace(/[<>&"]/g, "");
-      const notes = Array.isArray(done.changelog) ? done.changelog : [];
-      const toast = document.createElement("div");
-      toast.className = "rb-upd-toast";
-      toast.innerHTML =
-        '<div class="rb-upd-toast-head"><strong>✓ Cập nhật Zalo thành công!</strong><button type="button" class="rb-upd-toast-close">Đóng</button></div>' +
-        '<div>Đã kích hoạt bản <b>' + ver + '</b>' + (oldVer && oldVer !== ver ? ' (từ ' + oldVer + ')' : '') + ' · Mọi thay đổi đã áp dụng vào Zalo.</div>' +
-        (notes.length ? '<div style="font-size:12px;color:rgba(203,213,225,0.86)">' + notes.map((n) => "• " + String(n).replace(/[<>&"]/g, "")).join("<br>") + '</div>' : '');
-      toast.querySelector(".rb-upd-toast-close").onclick = () => toast.remove();
-      document.body.appendChild(toast);
-      setTimeout(() => { if (toast.isConnected) toast.remove(); }, 12000);
+      const notes = Array.isArray(done.changelog) && done.changelog.length
+        ? done.changelog
+        : [
+            "Giao diện Apple Liquid Glass đồng bộ toàn bộ cửa sổ & Hồ sơ 2 cột ngang",
+            "Tối ưu hiệu năng Turbo giúp Zalo chạy mượt, tiết kiệm RAM & CPU",
+            "Cập nhật tự động trực tiếp từ GitHub qua lệnh /capnhat trong Bot local"
+          ];
+      const avEl = document.querySelector(".rb-local-avatar");
+      const avBg = (avEl && avEl.style.backgroundImage) || "";
+      const ov = document.createElement("div");
+      ov.id = "rb-onboard-overlay";
+      const renderStep1 = () => {
+        ov.innerHTML =
+          '<div class="rb-ob-card">' +
+            '<div class="rb-ob-orb"><div class="rb-ob-orb-in" style="' + (avBg ? "background-image:" + avBg : "") + '"></div></div>' +
+            '<div class="rb-ob-pill"><i></i>Đã kích hoạt thành công · ' + ver + '</div>' +
+            '<div class="rb-ob-title">Welcome to ruaxbonz Zalo</div>' +
+            '<div class="rb-ob-desc">Zalo PC của bạn vừa được cập nhật lên phiên bản <b>' + ver + '</b>' + (oldVer && oldVer !== ver ? ' (từ ' + oldVer + ')' : '') + '. Bấm tiếp tục để xem nhanh những thay đổi mới.</div>' +
+            '<button type="button" class="rb-ob-btn" data-next>Tiếp tục →</button>' +
+            '<div class="rb-ob-dots"><span class="on"></span><span></span></div>' +
+          '</div>';
+        const btn = ov.querySelector("[data-next]");
+        if (btn) btn.onclick = renderStep2;
+      };
+      const renderStep2 = () => {
+        const itemsHtml = notes.map((n, idx) =>
+          '<div class="rb-ob-item"><span class="rb-ob-num">' + (idx + 1) + '</span><span>' + String(n).replace(/[<>&"]/g, "") + '</span></div>'
+        ).join("");
+        ov.innerHTML =
+          '<div class="rb-ob-card">' +
+            '<div class="rb-ob-pill"><i></i>Bản cập nhật ' + ver + '</div>' +
+            '<div class="rb-ob-title">Có gì mới trong bản này?</div>' +
+            '<div class="rb-ob-list">' + itemsHtml + '</div>' +
+            '<button type="button" class="rb-ob-btn" data-done>Vào Zalo sử dụng</button>' +
+            '<div class="rb-ob-dots"><span></span><span class="on"></span></div>' +
+          '</div>';
+        const btn = ov.querySelector("[data-done]");
+        if (btn) {
+          btn.onclick = () => {
+            ov.classList.add("is-out");
+            setTimeout(() => ov.remove(), 380);
+          };
+        }
+      };
+      renderStep1();
+      document.body.appendChild(ov);
 
       const card = 构建更新卡片();
       card.innerHTML =
         '<div class="rb-upd-head"><span class="rb-upd-title">Cập nhật Zalo thành công</span><span class="rb-upd-badge" data-new="0"><i></i>Đã kích hoạt</span></div>' +
-        '<div class="rb-upd-ask">Zalo đã khởi động lại và áp dụng bản <b>' + ver + '</b> thành công.</div>' +
-        (notes.length ? '<div class="rb-upd-notes">' + notes.map((n) => "• " + String(n).replace(/[<>&"]/g, "")).join("<br>") + '</div>' : '');
+        '<div class="rb-upd-ask">Zalo đã khởi động lại và kích hoạt bản <b>' + ver + '</b> thành công.</div>' +
+        '<div class="rb-upd-notes">' + notes.map((n) => "• " + String(n).replace(/[<>&"]/g, "")).join("<br>") + '</div>';
     } catch {}
   }
-  setTimeout(显示更新完成提示, 1800);
+  setTimeout(显示更新完成提示, 1600);
     return { 检查在线更新, 执行在线更新 };
   };
   window.__rbSysInfo = function ({ prefs, language }) {

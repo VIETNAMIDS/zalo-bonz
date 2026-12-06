@@ -1,11 +1,12 @@
 {
-  "version": "25.2.2-glass.5",
+  "version": "25.2.2-glass.6",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Kiem tra ban cap nhat ~1 phut va tai cap nhat ~2 phut co khung log truc tiep trong Bot local",
-    "Giu nguyen toan bo file <= 500 dong va giao dien Apple Liquid Glass"
+    "Sua loi tu khoi dong lai Zalo voi cua so con hien trang thai dang khoi dong Zalo",
+    "Man hinh Welcome to ruaxbonz Zalo sau khi cap nhat -> bam Tiep tuc -> gioi thieu ban cap nhat -> Vao Zalo su dung",
+    "Giao dien Apple Liquid Glass dong bo & ma nguon tach gon <= 500 dong moi file"
   ],
   "files": [
     "version.json",
@@ -20,6 +21,7 @@
     "bot/patcher/login-glass.js",
     "bot/patcher/cli.js",
     "bot/local-updater-ui.js",
+    "bot/local-updater.css",
     "bot/local-chat.js",
     "bot/local-chat.css",
     "bot/local-performance.js",
