@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.45",
+  "version": "25.2.2-glass.46",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thêm icon ổ đĩa MacBook SSD 3D & sơ đồ trực quan Nguồn → Đích cho mục Chuyển ổ Ứng dụng, hiển thị tên phân vùng & thanh dung lượng từng ổ",
-    "Thiết kế lại thẻ hoàn tất gọn gàng, cập nhật đúng tiêu đề & trạng thái sau khi chuyển",
+    "Thiết kế lại menu Lưu trữ & Dọn dẹp (/clean) theo bảng kính macOS gọn gàng, icon ổ SSD 3D & icon nét mảnh đồng bộ, bỏ các hộp màu loè loẹt và banner Admin thừa",
+    "Thêm icon ổ đĩa MacBook SSD 3D & sơ đồ Nguồn → Đích cho mục Chuyển ổ Ứng dụng",
     "Dùng original-fs + Robocopy /MT:8 bất đồng bộ bỏ qua hook .asar ảo của Electron"
   ],
   "files": [

@@ -39,17 +39,22 @@
     }
 
     function renderAdminBanner(card, admin, errText) {
+      if (admin && !errText) {
+        const empty = document.createElement("div");
+        empty.style.display = "none";
+        return empty;
+      }
       const box = document.createElement("div");
       box.className = "rb-cln-adm" + (admin ? " is-ok" : "");
       if (admin) {
-        box.innerHTML = '<span>● Đang chạy quyền <b>Administrator</b> · Được phép Clean 100%</span>';
+        box.innerHTML = '<span>' + esc(errText) + '</span>';
       } else {
-        box.innerHTML = '<span>' + esc(errText || "⚠ Chưa có quyền Admin · Phải cấp quyền ruaxbonz Admin mới xóa được") + '</span><button type="button" class="rb-cln-uac">Cấp quyền Admin</button>';
+        box.innerHTML = '<span>' + esc(errText || "Cần quyền Administrator để dọn hệ thống & chuyển ổ ứng dụng.") + '</span><button type="button" class="rb-cln-uac">Cấp quyền</button>';
         const btn = box.querySelector(".rb-cln-uac");
         if (btn) btn.onclick = async () => {
           btn.disabled = true; btn.textContent = "Đang mở UAC…";
           const r = await window.rbClean.relaunchAdmin();
-          if (!r || !r.ok) { btn.disabled = false; btn.textContent = "Cấp quyền Admin"; }
+          if (!r || !r.ok) { btn.disabled = false; btn.textContent = "Cấp quyền"; }
         };
       }
       return box;
@@ -420,25 +425,37 @@
         attachFoot(card);
         return;
       }
-      const stopScan = showScanning(card, "ruaxbonz · Clean List", "Đang quét quyền Admin & chuẩn bị Clean List…");
+      const stopScan = showScanning(card, "Lưu trữ & Dọn dẹp", "Đang kiểm tra quyền hệ thống…");
       const admRes = await api.isAdmin().catch(() => ({ admin: false }));
       stopScan();
-      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">ruaxbonz · Clean List (4 Lựa chọn)</span><span class="rb-upd-badge" data-new="0"><i></i>System Clean</span></div>';
-      card.appendChild(renderAdminBanner(card, !!(admRes && admRes.admin)));
+      const isAdm = !!(admRes && admRes.admin);
+      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Lưu trữ &amp; Dọn dẹp</span><span class="rb-upd-badge" data-new="' + (isAdm ? "0" : "1") + '"><i></i>' + (isAdm ? "Administrator" : "Giới hạn quyền") + '</span></div>';
+      card.appendChild(renderAdminBanner(card, isAdm));
+
+      const diskMini =
+        '<svg viewBox="0 0 36 36"><defs>' +
+          '<linearGradient id="rbClnDT" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f8fafc"/><stop offset="50%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>' +
+          '<linearGradient id="rbClnDF" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>' +
+        '</defs>' +
+        '<path d="M7.5 6.5Q8 4.5 10.5 4.5H25.5Q28 4.5 28.5 6.5L32.4 22.8Q32.7 24.2 31 24.2H5Q3.3 24.2 3.6 22.8Z" fill="url(#rbClnDT)" stroke="rgba(255,255,255,0.6)" stroke-width="0.6"/>' +
+        '<rect x="3.5" y="22.4" width="29" height="8.2" rx="2.5" fill="url(#rbClnDF)"/>' +
+        '<rect x="6.5" y="26.1" width="15" height="1.4" rx="0.7" fill="#0f172a" opacity="0.7"/>' +
+        '<circle cx="28" cy="26.8" r="1.4" fill="#30d158"/></svg>';
+      const chev = '<svg class="rb-cln-chev" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
 
       const list = document.createElement("div");
       list.className = "rb-cln-list";
       const mvUi = window.__rbInitMoveUi ? window.__rbInitMoveUi({ entries, onNotify }) : null;
       const opts = [
-        ["1. Liệt kê & Clean Zalo riêng từng mục", "Ảnh · Voice · Link · Sticker · Cache (xem chi tiết & xóa riêng)", "linear-gradient(135deg,#0ea5e9,#2563eb)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></svg>', () => renderZaloView(card)],
-        ["2. Liệt kê All App trên PC & Xóa kế bên", "Hiển thị toàn bộ phần mềm + Avatar thật & nút Xóa tàn dư", "linear-gradient(135deg,#8b5cf6,#ec4899)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', () => renderAppsView(card)],
-        ["3. Auto Clean Sạch 100%", "Tự động làm sạch toàn diện Zalo + rác Windows + Thùng rác", "linear-gradient(135deg,#10b981,#14b8a6)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8L4.3 10.7l5.8 1.9L12 18.4l1.9-5.8 5.8-1.9-5.8-1.9z"/></svg>', () => renderDeepView(card)],
-        ["4. Chuyển đổi ổ Ứng dụng (Move App)", "Chọn app + thư mục đích -> tự chuyển & setup chạy bình thường", "linear-gradient(135deg,#f59e0b,#f97316)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14m-4-4 4 4-4 4M4 6v12"/></svg>', () => { if (mvUi) mvUi.renderMoveView(card, { renderAdminBanner, attachFoot, showScanning, backToMenu: () => renderCleanMenu(card) }); }],
+        ["Dọn dữ liệu Zalo", "Ảnh, Voice, Link, Sticker & Bộ nhớ đệm", "background:rgba(56,189,248,0.13);border:1px solid rgba(56,189,248,0.28);color:#38bdf8", '<svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></svg>', () => renderZaloView(card), false],
+        ["Quản lý ứng dụng", "Xem phần mềm đang cài & gỡ tệp dư thừa", "background:rgba(167,139,250,0.13);border:1px solid rgba(167,139,250,0.28);color:#c4b5fd", '<svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', () => renderAppsView(card), false],
+        ["Dọn nhanh toàn máy", "Zalo Cache, tệp tạm Windows & Thùng rác", "background:rgba(52,211,153,0.13);border:1px solid rgba(52,211,153,0.28);color:#6ee7b7", '<svg fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="m12 3-1.8 5.2L5 10l5.2 1.8L12 17l1.8-5.2L19 10l-5.2-1.8z"/></svg>', () => renderDeepView(card), false],
+        ["Chuyển ổ ứng dụng", "Di chuyển sang ổ đĩa khác, giữ nguyên lối tắt", "background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12)", diskMini, () => { if (mvUi) mvUi.renderMoveView(card, { renderAdminBanner, attachFoot, showScanning, backToMenu: () => renderCleanMenu(card) }); }, true],
       ];
-      for (const [t, s, bg, ico, fn] of opts) {
+      for (const [t, s, st, ico, fn, isDisk] of opts) {
         const btn = document.createElement("button");
         btn.type = "button"; btn.className = "rb-cln-opt";
-        btn.innerHTML = '<div style="display:flex;align-items:center;gap:11px;min-width:0"><div class="rb-cln-opt-ico" style="background:' + bg + '">' + ico + '</div><div><strong>' + t + '</strong><small>' + s + '</small></div></div><span>›</span>';
+        btn.innerHTML = '<div style="display:flex;align-items:center;gap:11px;min-width:0"><div class="rb-cln-opt-ico' + (isDisk ? " is-disk" : "") + '" style="' + st + '">' + ico + '</div><div><strong>' + t + '</strong><small>' + s + '</small></div></div>' + chev;
         btn.onclick = fn;
         list.appendChild(btn);
       }
