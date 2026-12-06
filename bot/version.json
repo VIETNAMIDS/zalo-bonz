@@ -1,12 +1,11 @@
 {
-  "version": "25.2.2-glass.15",
+  "version": "25.2.2-glass.16",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Nâng cấp giao diện Speedtest giống Speedtest.net với đồng hồ kim SVG phát sáng, số Mbps lớn & nút GO tròn",
-    "Hiển thị trực tiếp Ping, Download, Upload, Jitter, nhà mạng (ISP) & IP Public trong thẻ kính Apple Glass",
-    "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
+    "Chỉnh kim đồng hồ Speedtest dạng mũi tên thuôn phát sáng và hạ số Mbps xuống khoảng trống dưới (không còn đè lên nhau)",
+    "Giữ toàn bộ giao diện Apple Liquid Glass & mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
     "version.json",

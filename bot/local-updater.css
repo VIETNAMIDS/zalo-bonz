@@ -298,26 +298,26 @@ html.rb-low-power body .u452-glow {
 .rb-spd-gauge-wrap {
   position: relative;
   width: 240px;
-  height: 186px;
+  height: 208px;
   margin: 2px auto 0;
   display: grid;
   place-items: center;
 }
 .rb-spd-gauge-wrap svg {
   width: 240px;
-  height: 186px;
+  height: 208px;
   overflow: visible;
 }
 .rb-spd-center {
   position: absolute;
-  bottom: 18px;
+  bottom: 4px;
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
 }
 .rb-spd-val {
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.5px;

@@ -25,7 +25,7 @@
     }
 
     function 构建仪表盘SVG() {
-      const cx = 120, cy = 118, r = 88;
+      const cx = 120, cy = 112, r = 86;
       let tickHtml = "";
       TICKS.forEach((val, idx) => {
         const ang = (-220 + (idx / (TICKS.length - 1)) * 260) * Math.PI / 180;
@@ -34,16 +34,17 @@
         tickHtml += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="rgba(203,213,225,0.72)" font-size="9.5" font-weight="600">${val}</text>`;
       });
       return (
-        `<svg viewBox="0 0 240 186">` +
+        `<svg viewBox="0 0 240 206">` +
           `<defs>` +
             `<linearGradient id="rbSpdGradD" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="60%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#30d158"/></linearGradient>` +
             `<linearGradient id="rbSpdGradU" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#6366f1"/><stop offset="60%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#e879f9"/></linearGradient>` +
+            `<linearGradient id="rbNeedleG" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="rgba(56,189,248,0.0)"/><stop offset="45%" stop-color="rgba(125,211,252,0.55)"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>` +
           `</defs>` +
-          `<path d="M 52.6 174.6 A 88 88 0 1 1 187.4 174.6" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="11" stroke-linecap="round"/>` +
-          `<path data-arc d="M 52.6 174.6 A 88 88 0 1 1 187.4 174.6" fill="none" stroke="url(#rbSpdGradD)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${ARC_LEN}" stroke-dashoffset="${ARC_LEN}" style="transition:stroke-dashoffset .32s ease;filter:drop-shadow(0 0 8px rgba(56,189,248,0.6))"/>` +
-          `<g data-needle transform="rotate(-130 120 118)" style="transition:transform .32s cubic-bezier(.2,.8,.2,1)">` +
-            `<line x1="120" y1="118" x2="120" y2="44" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>` +
-            `<circle cx="120" cy="118" r="6" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>` +
+          `<path d="M 54.1 167.3 A 86 86 0 1 1 185.9 167.3" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="11" stroke-linecap="round"/>` +
+          `<path data-arc d="M 54.1 167.3 A 86 86 0 1 1 185.9 167.3" fill="none" stroke="url(#rbSpdGradD)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${ARC_LEN}" stroke-dashoffset="${ARC_LEN}" style="transition:stroke-dashoffset .32s ease;filter:drop-shadow(0 0 8px rgba(56,189,248,0.6))"/>` +
+          `<g data-needle transform="rotate(-130 120 112)" style="transition:transform .32s cubic-bezier(.2,.8,.2,1)">` +
+            `<polygon points="116.5,112 120,34 123.5,112" fill="url(#rbNeedleG)" style="filter:drop-shadow(0 0 6px rgba(125,211,252,0.75))"/>` +
+            `<circle cx="120" cy="112" r="5" fill="#0f172a" stroke="#7dd3fc" stroke-width="2"/>` +
           `</g>` +
           tickHtml +
         `</svg>`
@@ -62,7 +63,7 @@
       }
       if (needle) {
         const deg = -130 + ratio * 260;
-        needle.setAttribute("transform", `rotate(${deg.toFixed(1)} 120 118)`);
+        needle.setAttribute("transform", `rotate(${deg.toFixed(1)} 120 112)`);
       }
       if (valEl) valEl.textContent = Number(mbps || 0).toFixed(2);
       if (phEl && phaseText) {
