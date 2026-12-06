@@ -201,12 +201,14 @@
     if (!bubble || bubble.querySelector(".rb-back-row")) return bubble;
     const w = document.createElement("div"); w.className = "rb-back-row";
     const btn = document.createElement("button"); btn.type = "button"; btn.className = "rb-back-btn";
-    btn.textContent = language === "en" ? "← Back to Menu" : "← Quay trở về";
-    btn.onclick = () => { menu(); entries.scrollTop = entries.scrollHeight; };
+    btn.textContent = "← Quay trở về";
+    btn.onclick = () => { __rbBack(); };
     w.appendChild(btn); bubble.appendChild(w);
     return bubble;
   }
+  const 清屏 = () => { entries.replaceChildren(); };
   function choose(next, controls) {
+    while (entries.children.length > 1) entries.lastElementChild.remove();
     let changed = false;
     try { changed = applyZaloLanguage(next); } catch {}
     if (!changed) {
@@ -223,6 +225,7 @@
     entries.scrollTop = entries.scrollHeight;
   }
   function menu() {
+    清屏();
     const bubble = addMessage("");
     const card = document.createElement("div");
     card.className = "rb-menu-card";
@@ -261,6 +264,7 @@
       button.dataset.perfMenu = field;
       paintPerfButton(button);
       button.onclick = () => {
+        while (entries.children.length > 1) entries.lastElementChild.remove();
         const next = prefs[field] !== true;
         if (!customize({ [field]: next })) {
           addBack(addMessage(extra[language].error));
@@ -283,22 +287,22 @@
     const infoBtn = document.createElement("button");
     infoBtn.type = "button";
     infoBtn.textContent = perfLabels[language].info;
-    infoBtn.onclick = () => { if (__rbUpd) __rbUpd.渲染系统信息卡片({ prefs, language }); };
+    infoBtn.onclick = () => { 清屏(); if (__rbUpd) __rbUpd.渲染系统信息卡片({ prefs, language }); };
     toolsRow.appendChild(infoBtn);
     const updBtn = document.createElement("button");
     updBtn.type = "button";
     updBtn.textContent = language === "en" ? "Update (GitHub)" : "Cập nhật (GitHub)";
-    updBtn.onclick = () => { 检查在线更新(); };
+    updBtn.onclick = () => { 清屏(); 检查在线更新(); };
     toolsRow.appendChild(updBtn);
     const speedBtn = document.createElement("button");
     speedBtn.type = "button";
     speedBtn.textContent = language === "en" ? "Speedtest (/speed)" : "Đo tốc độ (/speed)";
-    speedBtn.onclick = () => { 运行测速(); };
+    speedBtn.onclick = () => { 清屏(); 运行测速(); };
     toolsRow.appendChild(speedBtn);
     const cleanBtn = document.createElement("button");
     cleanBtn.type = "button";
     cleanBtn.textContent = language === "en" ? "Clean PC (/clean)" : "Dọn dẹp (/clean)";
-    cleanBtn.onclick = () => { 运行清理(); };
+    cleanBtn.onclick = () => { 清屏(); 运行清理(); };
     toolsRow.appendChild(cleanBtn);
     secTools.appendChild(toolsRow);
     card.appendChild(secTools);
@@ -418,6 +422,7 @@
     const text = input.value.trim();
     if (!text) return;
     input.value = "";
+    清屏();
     addMessage(text, "self");
     const command = text.toLowerCase();
     if (command === "/menu") menu();

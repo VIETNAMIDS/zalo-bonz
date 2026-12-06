@@ -1,10 +1,10 @@
 {
-  "version": "25.2.2-glass.35",
+  "version": "25.2.2-glass.36",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Khi dọn sạch 100% xong tự động thu gọn xóa khung log/tiến trình rườm rà và bật thẻ Chúc mừng! Clean sạch 100% kèm chuông & thông báo Dynamic Island",
+    "Tự động xóa sạch tin nhắn cũ mỗi khi bấm ← Quay trở về, đổi lệnh trong /menu hoặc nhập lệnh mới giúp giao diện Bot local luôn gọn sạch",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
