@@ -214,7 +214,9 @@
           const ts = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
           const r = document.createElement("div");
           r.innerHTML = "<b>[" + ts + "]</b> " + esc(m) + (det ? ' <span style="color:#7dd3fc">' + esc(det) + "</span>" : "");
-          logEl.appendChild(r); logEl.scrollTop = logEl.scrollHeight;
+          logEl.appendChild(r);
+          while (logEl.childElementCount > 24) logEl.firstElementChild.remove();
+          logEl.scrollTop = logEl.scrollHeight;
         };
         const unsub = mApi.onProgress((info) => {
           if (!info) return;
@@ -223,7 +225,7 @@
           if (bEl) bEl.style.width = pct + "%";
           if (stEl && info.label) stEl.textContent = info.label;
           if (dEl) dEl.textContent = info.detail || "";
-          addLog(info.label, info.detail);
+          if (info.log !== false) addLog(info.label, info.detail);
           entries.scrollTop = entries.scrollHeight;
         });
         try {

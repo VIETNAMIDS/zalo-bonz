@@ -46,8 +46,8 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
       }
     };
 
-    const _sendMp = (ev, pct, label, detail) => {
-      try { ev && ev.sender && ev.sender.send("rb-move-progress", { pct, label, detail: detail || "" }); } catch {}
+    const _sendMp = (ev, pct, label, detail, log = true) => {
+      try { ev && ev.sender && ev.sender.send("rb-move-progress", { pct, label, detail: detail || "", log }); } catch {}
     };
 
     const _safeSrc = (p) => {
@@ -79,27 +79,69 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
       return "";
     };
 
-    const _scanFiles = (rootDir) => {
-      const files = [], dirs = [];
-      let totalBytes = 0;
-      const walk = (cur, d) => {
-        if (d > 14) return;
+    const _mExec = (cmd, args, timeout = 180000) => new Promise((resolve, reject) => {
+      _mCp.execFile(cmd, args, { windowsHide: true, timeout, maxBuffer: 4 * 1024 * 1024 }, (e, out, err) => {
+        if (e) return reject(new Error((err || out || e.message || "").trim() || cmd + " failed"));
+        resolve(String(out || ""));
+      });
+    });
+
+    const _scanStatsAsync = async (rootDir) => {
+      let count = 0, totalBytes = 0;
+      const qDirs = [{ dir: rootDir, d: 0 }];
+      while (qDirs.length) {
+        const cur = qDirs.shift();
+        if (cur.d > 14) continue;
         let ents;
-        try { ents = _mFs.readdirSync(cur, { withFileTypes: true }); } catch { return; }
+        try { ents = await _mFs.promises.readdir(cur.dir, { withFileTypes: true }); } catch { continue; }
         for (const e of ents) {
-          const full = _mPath.join(cur, e.name);
-          if (e.isDirectory()) { dirs.push(_mPath.relative(rootDir, full)); walk(full, d + 1); }
+          const full = _mPath.join(cur.dir, e.name);
+          if (e.isDirectory()) qDirs.push({ dir: full, d: cur.d + 1 });
           else {
-            let sz = 0;
-            try { sz = _mFs.statSync(full).size || 0; } catch {}
-            totalBytes += sz;
-            files.push({ rel: _mPath.relative(rootDir, full), size: sz });
+            count++;
+            try { totalBytes += (await _mFs.promises.stat(full)).size || 0; } catch {}
           }
         }
-      };
-      walk(rootDir, 0);
-      return { files, dirs, totalBytes };
+        await new Promise((r) => setImmediate(r));
+      }
+      return { count, totalBytes };
     };
+
+    const _robocopyAsync = (ev, realSrc, dst, totalCount) => new Promise((resolve, reject) => {
+      const args = [realSrc, dst, "/E", "/COPY:DAT", "/DCOPY:DAT", "/R:1", "/W:1", "/MT:8", "/NJH", "/NJS", "/NP", "/NC", "/NS", "/NDL"];
+      const ch = _mCp.spawn("robocopy", args, { windowsHide: true });
+      let copied = 0, buf = "", lastFile = "", lastPct = 20;
+      const errLines = [];
+      const pushLines = (chunk) => {
+        buf += chunk.toString("utf8");
+        const lines = buf.split(/\r?\n/);
+        buf = lines.pop() || "";
+        for (const raw of lines) {
+          const t = raw.trim();
+          if (!t) continue;
+          if (/^ERROR\b/i.test(t)) { errLines.push(t); continue; }
+          copied++;
+          lastFile = t;
+        }
+      };
+      ch.stdout.on("data", pushLines);
+      ch.stderr.on("data", (d) => { const s = d.toString("utf8").trim(); if (s) errLines.push(s); });
+      const tick = setInterval(() => {
+        const est = totalCount > 0 ? Math.min(1, copied / totalCount) : 0.5;
+        const pct = Math.max(lastPct, Math.min(75, 22 + Math.round(est * 53)));
+        const log = pct >= lastPct + 8;
+        if (log) lastPct = pct;
+        _sendMp(ev, pct, "Đang sao chép dữ liệu (" + Math.min(copied, Math.max(copied, totalCount)) + "/" + Math.max(1, totalCount) + ")", lastFile || dst, log);
+      }, 260);
+      ch.on("error", (err) => { clearInterval(tick); reject(err); });
+      ch.on("close", (code) => {
+        clearInterval(tick);
+        if (buf.trim()) copied++;
+        if (code !== null && code < 8) return resolve(Math.max(copied, totalCount));
+        const reason = errLines.find((x) => /ERROR/i.test(x)) || errLines[0] || ("Mã robocopy " + code);
+        reject(new Error("Sao chép dữ liệu thất bại (" + reason + ")"));
+      });
+    });
 
     _mIpc.handle("rb-move-drives", async () => {
       try {
@@ -126,9 +168,9 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
       try {
         const src = _findSrcDir(app);
         if (!src) return { ok: false, error: "Ứng dụng này không có thư mục cài đặt riêng an toàn để chuyển." };
-        const realSrc = _mFs.realpathSync(src);
-        const st = _scanFiles(realSrc);
-        return { ok: true, src, realSrc, isJunction: src.toLowerCase() !== realSrc.toLowerCase(), count: st.files.length, bytes: st.totalBytes };
+        const realSrc = await _mFs.promises.realpath(src);
+        const st = await _scanStatsAsync(realSrc);
+        return { ok: true, src, realSrc, isJunction: src.toLowerCase() !== realSrc.toLowerCase(), count: st.count, bytes: st.totalBytes };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }
@@ -142,14 +184,14 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
         if (!targetParent) return { ok: false, error: "Chưa chọn thư mục đích." };
         const src = _findSrcDir(appInfo);
         if (!src) return { ok: false, error: "Không xác định được thư mục nguồn an toàn của ứng dụng." };
-        const realSrc = _mFs.realpathSync(src);
+        const realSrc = await _mFs.promises.realpath(src);
         const folderName = _mPath.basename(src);
         const dst = _mPath.join(targetParent, folderName);
         if (dst.toLowerCase() === realSrc.toLowerCase() || dst.toLowerCase() === src.toLowerCase()) return { ok: false, error: "Thư mục đích trùng với vị trí hiện tại!" };
         if (dst.toLowerCase().startsWith(realSrc.toLowerCase() + "\\")) return { ok: false, error: "Không thể chuyển thư mục vào chính bên trong nó!" };
 
-        _sendMp(ev, 8, "Đang kiểm tra dung lượng trống ở ổ đích…", dst);
-        const { files, dirs, totalBytes } = _scanFiles(realSrc);
+        _sendMp(ev, 8, "Đang quét dung lượng & tệp nguồn…", realSrc);
+        const { count: fileCount, totalBytes } = await _scanStatsAsync(realSrc);
         const drvLetter = dst.slice(0, 1).toUpperCase();
         const freeRaw = await _mRunPs("(Get-PSDrive -Name '" + drvLetter + "').Free", 6000).catch(() => "0");
         const freeBytes = Number(freeRaw.trim()) || 0;
@@ -162,47 +204,34 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
         await _mRunPs("Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ($_.Path -like (" + q(realSrc + "\\*") + ") -or $_.Path -like (" + q(src + "\\*") + ")) } | Stop-Process -Force -ErrorAction SilentlyContinue", 12000).catch(() => {});
         await new Promise((r) => setTimeout(r, 350));
 
-        _sendMp(ev, 20, "Đang tạo cấu trúc thư mục tại đích…", dst);
-        _mFs.mkdirSync(dst, { recursive: true });
-        for (const d of dirs) _mFs.mkdirSync(_mPath.join(dst, d), { recursive: true });
+        _sendMp(ev, 20, "Đang tạo thư mục đích & khởi chạy Robocopy đa luồng…", dst);
+        await _mFs.promises.mkdir(dst, { recursive: true });
+        const copiedFiles = await _robocopyAsync(ev, realSrc, dst, fileCount);
 
-        let copiedBytes = 0, copiedFiles = 0;
-        const logEvery = Math.max(1, Math.floor(files.length / 22));
-        for (let i = 0; i < files.length; i++) {
-          const f = files[i];
-          const sf = _mPath.join(realSrc, f.rel), df = _mPath.join(dst, f.rel);
-          _mFs.mkdirSync(_mPath.dirname(df), { recursive: true });
-          _mFs.copyFileSync(sf, df);
-          copiedFiles++; copiedBytes += f.size;
-          if (i % logEvery === 0 || i === files.length - 1) {
-            const pct = 20 + Math.round(((i + 1) / Math.max(1, files.length)) * 52);
-            _sendMp(ev, pct, "Đang chuyển dữ liệu (" + copiedFiles + "/" + files.length + ")", df);
-            if (files.length <= 40) await new Promise((r) => setTimeout(r, 25));
-          }
-        }
-
-        _sendMp(ev, 76, "Đang xác minh toàn vẹn & tạo cầu nối NTFS Junction…", src + " -> " + dst);
+        _sendMp(ev, 78, "Đang xác minh toàn vẹn & tạo cầu nối NTFS Junction…", src + " -> " + dst);
         let bakDir = "";
-        if (_mFs.lstatSync(src).isSymbolicLink()) {
-          _mCp.execFileSync("cmd", ["/c", "rmdir", src], { windowsHide: true, timeout: 6000 });
+        const srcStat = await _mFs.promises.lstat(src);
+        if (srcStat.isSymbolicLink()) {
+          await _mExec("cmd", ["/c", "rmdir", src], 8000);
         } else {
           bakDir = src + ".rb_bak_" + Date.now();
-          try { _mFs.renameSync(src, bakDir); } catch (renErr) {
-            try { _mFs.rmSync(dst, { recursive: true, force: true }); } catch {}
-            throw new Error("Thư mục nguồn đang bị tiến trình hệ thống giữ khóa (" + (renErr.code || "BUSY") + "). Bản gốc vẫn nguyên vẹn.");
+          try { await _mFs.promises.rename(src, bakDir); } catch (renErr) {
+            throw new Error("Thư mục nguồn đang bị tiến trình khác giữ khóa (" + (renErr.code || "BUSY") + "). Bản gốc vẫn nguyên vẹn.");
           }
         }
         try {
-          _mCp.execFileSync("cmd", ["/c", "mklink", "/J", src, dst], { windowsHide: true, timeout: 6000 });
+          await _mExec("cmd", ["/c", "mklink", "/J", src, dst], 8000);
         } catch (err) {
-          if (bakDir && _mFs.existsSync(bakDir) && !_mFs.existsSync(src)) { try { _mFs.renameSync(bakDir, src); } catch {} }
+          if (bakDir && _mFs.existsSync(bakDir) && !_mFs.existsSync(src)) { try { await _mFs.promises.rename(bakDir, src); } catch {} }
           throw new Error("Tạo Junction thất bại (đã khôi phục nguyên trạng): " + err.message);
         }
 
-        _sendMp(ev, 88, "Đang Setup đường dẫn & xóa bản tạm cũ ở ổ nguồn…", bakDir || realSrc);
-        if (bakDir && _mFs.existsSync(bakDir)) { try { _mFs.rmSync(bakDir, { recursive: true, force: true }); } catch {} }
+        _sendMp(ev, 90, "Đang Setup đường dẫn & dọn bản cũ ở ổ nguồn…", bakDir || realSrc);
+        if (bakDir && _mFs.existsSync(bakDir)) {
+          await _mExec("cmd", ["/c", "rd", "/s", "/q", bakDir], 180000).catch(() => _mFs.promises.rm(bakDir, { recursive: true, force: true }).catch(() => {}));
+        }
         if (realSrc.toLowerCase() !== src.toLowerCase() && _mFs.existsSync(realSrc)) {
-          try { _mFs.rmSync(realSrc, { recursive: true, force: true }); } catch {}
+          await _mExec("cmd", ["/c", "rd", "/s", "/q", realSrc], 180000).catch(() => _mFs.promises.rm(realSrc, { recursive: true, force: true }).catch(() => {}));
         }
         try {
           if (appInfo && appInfo.reg && _mFs.existsSync(src)) {
@@ -211,7 +240,7 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
         } catch {}
 
         _sendMp(ev, 100, "Chuyển ổ & Setup Full hoàn tất 100%!", dst);
-        return { ok: true, src, dst, files: copiedFiles, bytes: copiedBytes };
+        return { ok: true, src, dst, files: copiedFiles, bytes: totalBytes };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }
