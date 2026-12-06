@@ -1,0 +1,269 @@
+.rb-local-thread {
+  display: flex; flex: none; align-items: center; gap: 12px; width: calc(100% - 16px);
+  min-width: 0; min-height: 62px; margin: 6px 8px; padding: 8px 12px; text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 15px;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.16) 0%, rgba(14, 165, 233, 0.10) 100%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+  color: #f8fafc; font: 14px/1.35 "Segoe UI Variable", system-ui, sans-serif; cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.rb-local-thread:hover, .rb-local-thread[aria-expanded="true"] {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.26) 0%, rgba(14, 165, 233, 0.18) 100%);
+  border-color: rgba(167, 139, 250, 0.44);
+}
+.rb-local-avatar {
+  display: grid; place-items: center; flex: none; width: 42px; height: 42px;
+  border-radius: 50%; background: linear-gradient(135deg, #6366f1, #0ea5e9);
+  border: 1.5px solid rgba(220, 200, 255, 0.45);
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+  color: #f8fafc; font-weight: 750;
+}
+.rb-local-thread-text { display: grid; gap: 3px; min-width: 0; }
+.rb-local-thread-text strong { font-weight: 650; letter-spacing: 0.1px; }
+.rb-local-thread-text small { overflow: hidden; color: rgba(203, 213, 225, 0.82); text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.rb-local-chat-pane {
+  position: fixed; inset: 25px 0 0 35%; z-index: 400; display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 18% 12%, rgba(139, 92, 246, 0.18), transparent 45%),
+              radial-gradient(circle at 86% 88%, rgba(14, 165, 233, 0.16), transparent 48%),
+              linear-gradient(160deg, #0d1426 0%, #070b14 100%);
+  color: #f8fafc;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  font: 14px/1.45 "Segoe UI Variable", system-ui, sans-serif;
+}
+.rb-local-chat-pane[hidden] { display: none; }
+.rb-local-chat-pane header {
+  display: flex; flex: none; align-items: center; gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 22, 38, 0.72);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+.rb-local-chat-pane h2, .rb-local-chat-pane header p { margin: 0; color: inherit; }
+.rb-local-chat-pane h2 { font-size: 15.5px; font-weight: 700; }
+.rb-local-chat-pane header p { color: rgba(203, 213, 225, 0.78); font-size: 12px; }
+.rb-local-chat-pane [data-close] { margin-left: auto; }
+.rb-local-entries {
+  display: flex; flex: 1; min-height: 0; flex-direction: column;
+  align-items: flex-start; gap: 10px; overflow-y: auto; padding: 18px;
+}
+.rb-local-bubble {
+  max-width: 84%; overflow-wrap: anywhere; white-space: pre-line; padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px 16px 16px 5px;
+  background: rgba(22, 31, 52, 0.78);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.rb-local-self {
+  align-self: flex-end;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(99, 102, 241, 0.36));
+  border-color: rgba(125, 211, 252, 0.34);
+  border-radius: 16px 16px 5px 16px;
+}
+.rb-local-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rb-local-chat-pane form {
+  display: flex; flex: none; gap: 8px; padding: 12px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 22, 38, 0.78);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+.rb-local-chat-pane button, .rb-local-chat-pane input {
+  min-height: 36px; padding: 6px 13px; border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #f8fafc; font: inherit;
+  transition: background .16s ease, border-color .16s ease;
+}
+.rb-local-chat-pane button:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.30); }
+.rb-local-chat-pane button { cursor: pointer; }
+.rb-local-chat-pane button[aria-pressed="true"], .rb-local-chat-pane [data-send] {
+  background: linear-gradient(180deg, #148cff 0%, #0066eb 100%);
+  border-color: rgba(150, 215, 255, 0.5);
+  color: #ffffff;
+  font-weight: 600;
+}
+.rb-local-chat-pane input { flex: 1; min-width: 0; border-radius: 999px; padding: 6px 15px; }
+
+.rb-local-avatar { background-position: center; background-size: cover; }
+.rb-local-entries { background-position: center; background-size: cover; }
+.rb-local-chat-pane [data-settings] { margin-left: auto; }
+.rb-local-chat-pane [data-close] { margin-left: 0; }
+.rb-local-custom {
+  position: absolute; z-index: 2; inset: 66px 14px auto auto;
+  width: min(340px, calc(100% - 28px)); max-height: calc(100% - 124px);
+  overflow: auto; overscroll-behavior: contain; padding: 13px;
+  border: 1px solid #40556d; border-radius: 13px; background: #172437;
+  box-shadow: 0 12px 25px #03091095;
+}
+.rb-local-custom[hidden] { display: none; }
+.rb-local-custom h3 { margin: 0 0 7px; font: 700 14px/1.4 system-ui,sans-serif; color: #f2f7ff; }
+.rb-local-custom > div, .rb-local-custom form {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end;
+  gap: 8px; padding: 8px 0; border: 0; background: transparent;
+}
+.rb-local-custom > :last-child { border-top: 1px solid #40556d; margin-top: 3px; padding-bottom: 0; align-items: center; }
+.rb-local-custom label { display: grid; gap: 4px; min-width: 0; color: #d0dfef; font-size: 12px; }
+.rb-local-custom input { max-width: 100%; }
+.rb-local-custom button, .rb-local-custom input, .rb-local-file > span {
+  min-height: 32px; border-radius: 7px; font-size: 12px;
+}
+.rb-local-file { position: relative; display: block; width: fit-content; }
+.rb-local-file > input {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+}
+.rb-local-file > span {
+  display: inline-flex; align-items: center; padding: 4px 9px; border: 1px solid #597492;
+  background: #223a54; color: #f1f8ff;
+}
+.rb-local-file:focus-within > span { outline: 2px solid #a0d1ff; outline-offset: 2px; }
+.rb-local-custom input[type="color"] { width: 48px; padding: 3px; }
+.rb-local-custom [data-clear] { justify-self: start; color: #ffc5c8; }
+.rb-local-custom [data-feedback] { color: #b8cce0; font-size: 11px; max-width: 145px; }
+
+.rb-local-custom > div:has(.rb-local-image-preview) { grid-template-columns: minmax(0, 1fr) auto auto; }
+.rb-local-image-preview {
+  width: 38px; height: 32px; border: 1px solid #597492; border-radius: 7px;
+  background-position: center; background-size: cover;
+}
+.rb-local-image-preview[hidden] { display: none; }
+.rb-local-image-preview[data-preview="avatar"] { width: 32px; border-radius: 50%; }
+
+.rb-local-custom .rb-local-retention {
+  display: flex; align-items: center; gap: 8px; grid-column: 1 / -1;
+}
+.rb-local-retention input { flex: none; min-height: 0; accent-color: #a0d1ff; }
+.u459-i {
+  background: linear-gradient(180deg, rgba(24, 34, 58, 0.84) 0%, rgba(11, 16, 30, 0.90) 100%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+}
+.u459-i:has(> .u459-v[data-v="gc"].is-on),
+.u459-i:has(> .rb-local-island-ping):has(> .u459-tap[aria-expanded="false"]) {
+  background: linear-gradient(180deg, rgba(24, 34, 58, 0.86) 0%, rgba(11, 16, 30, 0.92) 100%) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
+}
+.rb-local-island-ping {
+  position: absolute; inset: 1px; z-index: 8; display: block;
+  padding: 0 14px 0 28px; border-radius: inherit;
+  background: transparent; color: #f8fafc;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 12px/31px "Segoe UI Variable", system-ui, sans-serif; pointer-events: none;
+}
+.rb-local-island-ping::before {
+  content: ""; position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  width: 7px; height: 7px; border-radius: 50%; background: #30d158;
+  box-shadow: 0 0 10px #30d158;
+}
+
+.u459 [data-a="openchat"]:disabled { display: none; }
+
+.u459-i:has(> .u459-tap[aria-expanded="true"]) > .rb-local-island-ping { display: none; }
+
+/* ============================================================
+   Turbo mode — tối ưu Zalo PC renderer khi bật từ Bot local.
+   Dùng selector nhắm thẳng phần tử nặng (KHÔNG dùng `*` toàn trang
+   để tránh ép Chromium tính lại style cho 10,000+ node mỗi frame).
+   ============================================================ */
+
+/* 1) Tắt triệt để backdrop-filter/blur ở độ ưu tiên cao hơn
+      zalo-glass-style và ruaxbonz-theme-vars (html body #app). */
+html.rb-low-power body #app,
+html.rb-low-power body #login-splash-screen,
+html.rb-low-power body .login-qr__frame-qr,
+html.rb-low-power body .zl-modal,
+html.rb-low-power body .zl-dropdown,
+html.rb-low-power body .z--select,
+html.rb-low-power body .u459-i,
+html.rb-low-power body .u457-root,
+html.rb-low-power body .u477-pop,
+html.rb-low-power body .u480-root,
+html.rb-low-power body .rb-autotag-pop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  will-change: auto !important;
+}
+
+/* 2) Tắt cuộn mượt để tránh repaint liên tục khi cuộn. */
+html.rb-low-power,
+html.rb-low-power body {
+  scroll-behavior: auto !important;
+}
+
+/* 3) Giữ nguyên ảnh nền của Zalo & Bot local (ảnh tĩnh không tốn CPU),
+      chỉ tắt nền kính mờ (backdrop-filter) ở mục 1. */
+
+/* 4) Tắt transition & animation trang trí nặng trên các widget mod
+      (đặc biệt .u452-glow xoay conic-gradient bằng @property ăn CPU 60fps). */
+html.rb-low-power .u452-glow {
+  display: none !important;
+  animation: none !important;
+}
+html.rb-low-power .u459-i,
+html.rb-low-power .u459-v,
+html.rb-low-power .u459-eq i,
+html.rb-low-power .u452-mv,
+html.rb-low-power .u432-ar,
+html.rb-low-power .u436-ic,
+html.rb-low-power .u457-dot,
+html.rb-low-power .u477-pop,
+html.rb-low-power .u480-root,
+html.rb-low-power .conv-item {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* 5) Khi cửa sổ ẩn/thu nhỏ thì dừng hẳn animation nền. */
+html.rb-low-power.rb-app-hidden body * {
+  animation-play-state: paused !important;
+}
+
+/* ============================================================
+   Apple Liquid Glass Login / QR Screen
+   ============================================================ */
+html body .login-page,
+html body .login-page__content,
+html body .mobile-login-page {
+  background:
+    radial-gradient(circle at 22% 14%, rgba(99, 102, 241, 0.24), transparent 46%),
+    radial-gradient(circle at 82% 84%, rgba(14, 165, 233, 0.22), transparent 50%),
+    linear-gradient(160deg, #0c1220 0%, #090e1a 100%) !important;
+  color: #f1f5f9 !important;
+}
+html body .login-page i,
+html body .login-page svg,
+html body .login-page [class*="title-bar"] *,
+html body .login-page [class*="window-control"] * {
+  color: rgba(235, 244, 255, 0.90) !important;
+}
+html body .login-qr__frame-qr {
+  background: rgba(255, 255, 255, 0.97) !important;
+  opacity: 1 !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48), 0 0 0 6px rgba(255, 255, 255, 0.08) !important;
+  padding: 14px !important;
+}
+html body .login-qr__frame-qr .qr-image,
+html body .login-qr__frame-qr img {
+  opacity: 1 !important;
+  mix-blend-mode: normal !important;
+  border-radius: 10px !important;
+}
+html body .login-qr__frame-qr * {
+  color: #1e293b !important;
+}
+html body .login-qr__frame-qr a,
+html body .login-qr__frame-qr [class*="link"],
+html body .login-qr__frame-qr [class*="primary"] {
+  color: #0068ff !important;
+  font-weight: 600 !important;
+}
+html body .login-page h1,
+html body .login-page h2,
+html body .login-page [class*="title"] {
+  color: #f8fafc !important;
+}
+
+.rb-local-perf-choices { padding-top: 8px; border-top: 1px solid #597492; }

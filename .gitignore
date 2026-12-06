@@ -1,0 +1,22 @@
+# Zalo binary & runtime files (do not push large binaries to GitHub)
+Zalo.exe
+Zalo.exe.orig
+Uninstall ruaxbonz.exe
+Zalo-25.2.2/
+appzalo/
+*.bak
+*.orig
+*.pending
+*.before-local-bot
+*.zip
+*.exe
+*.blob
+*.bmp
+
+# Bot runtime & temp updater artifacts
+bot/dist/
+bot/installer/out/
+bot/_update_staging/
+bot/_apply_update.ps1
+bot/settings.json
+node_modules/
