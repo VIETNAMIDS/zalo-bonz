@@ -1,11 +1,12 @@
 {
-  "version": "25.2.2-glass.2",
+  "version": "25.2.2-glass.3",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Don sach chu thich, chuan hoa ma nguon noi bo va giu giao dien / thong bao tieng Viet",
-    "Dong bo cap nhat tu dong qua lenh /capnhat tu GitHub"
+    "Khung cap nhat Apple Liquid Glass trong Bot local voi nut xac nhan Co/Khong",
+    "Thanh tien trinh tai theo thoi gian thuc 0% -> 100% ngay trong doan chat",
+    "Tu tat Zalo, ap dung ban moi va hien thong bao kich hoat thanh cong khi mo lai"
   ],
   "files": [
     "version.json",

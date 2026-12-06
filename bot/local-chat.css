@@ -248,4 +248,210 @@ html body .login-page [class*="title"] {
   color: #f8fafc !important;
 }
 
-.rb-local-perf-choices { padding-top: 8px; border-top: 1px solid #597492; }
+.rb-local-perf-choices { padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
+.rb-local-bubble:has(.rb-upd-card) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  max-width: min(440px, 94%);
+  width: 100%;
+}
+.rb-upd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  color: #f8fafc;
+}
+.rb-upd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rb-upd-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #ffffff 0%, #ddd6fe 55%, #7dd3fc 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.rb-upd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(48, 209, 88, 0.16);
+  border: 1px solid rgba(48, 209, 88, 0.42);
+  color: #bbf7d0;
+}
+.rb-upd-badge[data-new="1"] {
+  background: rgba(14, 165, 233, 0.18);
+  border-color: rgba(125, 211, 252, 0.46);
+  color: #e0f2fe;
+}
+.rb-upd-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.rb-upd-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rb-upd-cell {
+  padding: 9px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rb-upd-cell span {
+  font-size: 11px;
+  color: rgba(203, 213, 225, 0.72);
+}
+.rb-upd-cell strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.rb-upd-notes {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: rgba(9, 13, 24, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(226, 232, 240, 0.90);
+}
+.rb-upd-ask {
+  font-size: 12.5px;
+  color: rgba(226, 232, 240, 0.92);
+}
+.rb-upd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rb-upd-actions button {
+  flex: 1;
+  min-width: 120px;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+}
+.rb-upd-actions .rb-upd-yes {
+  background: linear-gradient(180deg, #148cff 0%, #0066eb 100%) !important;
+  border-color: rgba(150, 215, 255, 0.52) !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 18px rgba(0, 102, 235, 0.34);
+}
+.rb-upd-actions .rb-upd-no {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #cbd5e1 !important;
+}
+.rb-upd-prog-box {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.rb-upd-prog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.rb-upd-spin {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-top-color: #7dd3fc;
+  border-right-color: #a78bfa;
+  animation: rb-upd-rot .85s linear infinite;
+  flex: none;
+}
+@keyframes rb-upd-rot { to { transform: rotate(360deg); } }
+.rb-upd-pct {
+  font-size: 14px;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+.rb-upd-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+}
+.rb-upd-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8b5cf6 0%, #38bdf8 60%, #30d158 100%);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  transition: width .24s ease;
+}
+.rb-upd-step {
+  font-size: 12px;
+  color: rgba(203, 213, 225, 0.88);
+}
+.rb-upd-toast {
+  position: fixed;
+  top: 52px;
+  right: 20px;
+  z-index: 99999;
+  width: min(370px, 90vw);
+  padding: 15px 17px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, rgba(22, 33, 58, 0.92) 0%, rgba(11, 17, 32, 0.95) 100%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(52, 211, 153, 0.44);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #f8fafc;
+  font: 13px/1.45 "Segoe UI Variable", system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rb-upd-toast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rb-upd-toast-head strong {
+  color: #bbf7d0;
+  font-size: 14px;
+}
+.rb-upd-toast-close {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+html.rb-low-power .rb-upd-card,
+html.rb-low-power .rb-upd-toast {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

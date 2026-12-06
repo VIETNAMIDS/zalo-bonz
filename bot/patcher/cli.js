@@ -1880,6 +1880,13 @@ try {
       getVersion: () => _rbElec.ipcRenderer.invoke("rb-get-version"),
       check: () => _rbElec.ipcRenderer.invoke("rb-check-update"),
       apply: () => _rbElec.ipcRenderer.invoke("rb-apply-update"),
+      consumeResult: () => _rbElec.ipcRenderer.invoke("rb-consume-update-result"),
+      onProgress: (cb) => {
+        if (typeof cb !== "function") return () => {};
+        const fn = (_ev, data) => { try { cb(data); } catch {} };
+        _rbElec.ipcRenderer.on("rb-update-progress", fn);
+        return () => _rbElec.ipcRenderer.removeListener("rb-update-progress", fn);
+      },
     });
   }
 } catch {}\n`;
@@ -1944,7 +1951,21 @@ try {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }
     });
-    _rbUIpc.handle("rb-apply-update", async () => {
+    _rbUIpc.handle("rb-consume-update-result", async () => {
+      try {
+        const flagPath = _rbPath.join(_rbInstallDir(), "bot", "_update_done.json");
+        if (!_rbFs.existsSync(flagPath)) return null;
+        const data = JSON.parse(_rbFs.readFileSync(flagPath, "utf8"));
+        try { _rbFs.unlinkSync(flagPath); } catch {}
+        return data;
+      } catch {
+        return null;
+      }
+    });
+    _rbUIpc.handle("rb-apply-update", async (ev) => {
+      const sendProg = (pct, label) => {
+        try { ev && ev.sender && ev.sender.send("rb-update-progress", { pct, label }); } catch {}
+      };
       try {
         const installDir = _rbInstallDir();
         const botDir = _rbPath.join(installDir, "bot");
@@ -1954,16 +1975,21 @@ try {
         const launcherExe = _rbFs.existsSync(_rbPath.join(installDir, "Zalo.exe"))
           ? _rbPath.join(installDir, "Zalo.exe")
           : process.execPath;
+        const localInfo = _rbReadLocalVer();
 
+        sendProg(8, "Đang tải thông tin phiên bản từ GitHub…");
         const verRaw = await _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now());
         const remote = JSON.parse(verRaw.toString("utf8"));
         const files = Array.isArray(remote.files) && remote.files.length ? remote.files : _RB_DEFAULT_FILES;
+        const validFiles = files.filter((rel) => typeof rel === "string" && !rel.includes("..") && !rel.startsWith("/"));
 
         _rbFs.rmSync(stageDir, { recursive: true, force: true });
         _rbFs.mkdirSync(stageDir, { recursive: true });
         let count = 0;
-        for (const rel of files) {
-          if (typeof rel !== "string" || rel.includes("..") || rel.startsWith("/")) continue;
+        for (let i = 0; i < validFiles.length; i++) {
+          const rel = validFiles[i];
+          const pctStart = 12 + Math.round((i / Math.max(1, validFiles.length)) * 72);
+          sendProg(pctStart, "Đang tải " + rel + " (" + (i + 1) + "/" + validFiles.length + ")…");
           const data = rel === "version.json" ? verRaw : await _rbFetchBuf(_RB_RAW + rel + "?t=" + Date.now());
           if (!data || !data.length) throw new Error("Empty file: " + rel);
           const outRel = rel === "version.json" ? "bot/version.json" : rel;
@@ -1972,6 +1998,18 @@ try {
           _rbFs.writeFileSync(dest, data);
           count++;
         }
+
+        sendProg(92, "Đang chuẩn bị áp dụng thay đổi vào Zalo…");
+        const donePayload = JSON.stringify({
+          oldVersion: localInfo.version || "25.2.2",
+          version: remote.version || "latest",
+          changelog: Array.isArray(remote.changelog) ? remote.changelog : [],
+          count,
+          at: new Date().toISOString()
+        });
+        const doneStage = _rbPath.join(stageDir, "bot", "_update_done.json");
+        _rbFs.mkdirSync(_rbPath.dirname(doneStage), { recursive: true });
+        _rbFs.writeFileSync(doneStage, donePayload, "utf8");
 
         const psPath = _rbPath.join(botDir, "_apply_update.ps1");
         const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
@@ -2000,13 +2038,14 @@ try {
         ].join("\\r\\n");
         _rbFs.writeFileSync(psPath, psScript, "utf8");
 
+        sendProg(100, "Hoàn tất tải! Đang tắt Zalo để cập nhật & khởi động lại…");
         const child = _rbCp.spawn("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", psPath], {
           detached: true,
           stdio: "ignore",
           windowsHide: true,
         });
         child.unref();
-        setTimeout(() => { try { _rbUApp.quit(); } catch {} }, 900);
+        setTimeout(() => { try { _rbUApp.quit(); } catch {} }, 1100);
         return { ok: true, version: remote.version || "latest", count, restarting: true };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
