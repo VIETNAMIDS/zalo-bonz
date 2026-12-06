@@ -28,6 +28,13 @@ try {
       consumeResult: () => _rbElec.ipcRenderer.invoke("rb-consume-update-result"),
       getSysInfo: () => _rbElec.ipcRenderer.invoke("rb-sys-info"),
       trimRam: () => _rbElec.ipcRenderer.invoke("rb-trim-ram"),
+      runSpeedtest: () => _rbElec.ipcRenderer.invoke("rb-speedtest"),
+      onSpeedProgress: (cb) => {
+        if (typeof cb !== "function") return () => {};
+        const fn = (_ev, data) => { try { cb(data); } catch {} };
+        _rbElec.ipcRenderer.on("rb-speed-progress", fn);
+        return () => _rbElec.ipcRenderer.removeListener("rb-speed-progress", fn);
+      },
       onProgress: (cb) => {
         if (typeof cb !== "function") return () => {};
         const fn = (_ev, data) => { try { cb(data); } catch {} };
@@ -191,6 +198,64 @@ try {
           if (zSess) await zSess.clearCache();
         }
         return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    });
+    _rbUIpc.handle("rb-speedtest", async (ev) => {
+      const sendSp = (pct, label, extra) => {
+        try { ev && ev.sender && ev.sender.send("rb-speed-progress", Object.assign({ pct, label }, extra || {})); } catch {}
+      };
+      try {
+        sendSp(10, "Đang đo Ping & độ trễ (Jitter)…");
+        const pings = [];
+        for (let i = 0; i < 4; i++) {
+          const t0 = Date.now();
+          await _rbFetchBuf("https://speed.cloudflare.com/__down?bytes=0&t=" + t0);
+          pings.push(Date.now() - t0);
+          sendSp(12 + i * 5, "Đang đo Ping (" + (i + 1) + "/4)…");
+        }
+        const pingMs = Math.round(pings.reduce((a, b) => a + b, 0) / Math.max(1, pings.length));
+        let jit = 0;
+        for (let i = 1; i < pings.length; i++) jit += Math.abs(pings[i] - pings[i - 1]);
+        const jitterMs = pings.length > 1 ? Math.round(jit / (pings.length - 1)) : 0;
+
+        sendSp(35, "Đang đo tốc độ Tải xuống (Download)…", { pingMs, jitterMs });
+        const tDown = Date.now();
+        const downBuf = await _rbFetchBuf("https://speed.cloudflare.com/__down?bytes=10000000&t=" + tDown);
+        const downSec = Math.max(0.05, (Date.now() - tDown) / 1000);
+        const downMbps = Number(((downBuf.length * 8) / (downSec * 1000000)).toFixed(2));
+
+        sendSp(70, "Đang đo tốc độ Tải lên (Upload)…", { pingMs, jitterMs, downMbps });
+        const upPayload = Buffer.alloc(2 * 1024 * 1024, 65);
+        const tUp = Date.now();
+        await new Promise((resolve, reject) => {
+          const req = _rbHttps.request("https://speed.cloudflare.com/__up", {
+            method: "POST",
+            headers: { "Content-Type": "application/octet-stream", "Content-Length": upPayload.length, "User-Agent": "ruaxbonz-speedtest" },
+            timeout: 25000,
+          }, (res) => {
+            res.resume();
+            res.on("end", resolve);
+          });
+          req.on("error", reject);
+          req.on("timeout", () => req.destroy(new Error("Upload timeout")));
+          req.write(upPayload);
+          req.end();
+        });
+        const upSec = Math.max(0.05, (Date.now() - tUp) / 1000);
+        const upMbps = Number(((upPayload.length * 8) / (upSec * 1000000)).toFixed(2));
+
+        sendSp(92, "Đang lấy thông tin nhà mạng…", { pingMs, jitterMs, downMbps, upMbps });
+        let isp = "", ip = "", loc = "";
+        try {
+          const j = JSON.parse((await _rbFetchBuf("https://ipwho.is/")).toString("utf8"));
+          ip = j.ip || "";
+          isp = (j.connection && (j.connection.isp || j.connection.org)) || "";
+          loc = [j.city, j.country].filter(Boolean).join(", ");
+        } catch {}
+        sendSp(100, "Hoàn tất kiểm tra tốc độ mạng!");
+        return { ok: true, pingMs, jitterMs, downMbps, upMbps, ip, isp, loc };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }

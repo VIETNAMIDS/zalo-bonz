@@ -281,11 +281,19 @@
     updBtn.textContent = language === "en" ? "Update (GitHub)" : "Cập nhật (GitHub)";
     updBtn.onclick = () => { 检查在线更新(); };
     toolsRow.appendChild(updBtn);
+    const speedBtn = document.createElement("button");
+    speedBtn.type = "button";
+    speedBtn.style.gridColumn = "1 / -1";
+    speedBtn.textContent = language === "en" ? "Speedtest (Network)" : "Đo tốc độ mạng (/speed)";
+    speedBtn.onclick = () => { 运行测速(); };
+    toolsRow.appendChild(speedBtn);
     secTools.appendChild(toolsRow);
     card.appendChild(secTools);
   }
   const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries }) : null;
+  const __rbSpd = window.__rbInitSpeedUi ? window.__rbInitSpeedUi({ addMessage, entries }) : null;
   const 检查在线更新 = () => { if (__rbUpd) __rbUpd.检查在线更新(); };
+  const 运行测速 = () => { if (__rbSpd) __rbSpd.运行测速(); };
   function position() {
     if (!sidebar?.isConnected) return;
     const bounds = sidebar.getBoundingClientRect();
@@ -412,6 +420,8 @@
       if (__rbUpd) __rbUpd.渲染系统信息卡片({ prefs, language });
     } else if (command === "/capnhat" || command === "capnhat" || command === "/update" || command === "/capnhat check" || command === "/checkupdate") {
       检查在线更新();
+    } else if (command === "speed" || command === "/speed" || command === "/speedtest" || command === "speedtest") {
+      运行测速();
     } else addMessage(copy[language].help);
     触发回复提醒();
     entries.scrollTop = entries.scrollHeight;

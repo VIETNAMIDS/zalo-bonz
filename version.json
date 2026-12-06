@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.13",
+  "version": "25.2.2-glass.14",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Nâng cấp thông tin mạng chi tiết: IP Public, nhà mạng (ISP), vị trí, Ping (ms), Wi-Fi SSID, Netmask & MAC",
-    "Thêm danh sách lịch sử các phiên bản ruaxbonz Zalo đã cập nhật trực tiếp từ GitHub",
-    "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file & giao diện Apple Liquid Glass"
+    "Thêm lệnh speed / /speed và nút Đo tốc độ mạng trong /menu (đo Ping, Jitter, Download, Upload thực tế qua Cloudflare)",
+    "Trình bày kết quả Speedtest dạng thẻ kính Apple Liquid Glass kèm tiến trình trực tiếp & nút Đo lại",
+    "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
     "version.json",
@@ -22,6 +22,7 @@
     "bot/patcher/cli.js",
     "bot/local-updater-ui.js",
     "bot/local-updater.css",
+    "bot/local-speed-ui.js",
     "bot/local-chat.js",
     "bot/local-chat.css",
     "bot/local-performance.js",
