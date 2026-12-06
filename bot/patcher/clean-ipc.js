@@ -193,10 +193,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       const logEvery = Math.max(1, Math.floor(files.length / 18));
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
-        try {
-          _cFs.unlinkSync(f.full);
-          removed++; freed += f.size;
-        } catch {}
+        try { _cFs.unlinkSync(f.full); removed++; freed += f.size; } catch {}
         if (i % logEvery === 0 || i === files.length - 1) {
           const pct = Math.round(startPct + ((i + 1) / Math.max(1, files.length)) * (endPct - startPct));
           _sendCleanProg(ev, pct, labelPrefix + " (" + (i + 1) + "/" + files.length + ")", f.full);
@@ -206,7 +203,6 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       for (const d of dirs) { try { _cFs.rmdirSync(d); } catch {} }
       return { removed, freed };
     };
-
     const _safeAppDir = (p, appName, pub) => {
       if (!p || typeof p !== "string") return false;
       const clean = _cPath.resolve(p.replace(/^"+|"+$/g, "").trim());
@@ -216,8 +212,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       if (parts.length < 4) return false;
       const base = _cPath.basename(clean).toLowerCase();
       const tokens = String((appName || "") + " " + (pub || "")).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
-      if (!tokens.some((t) => base.includes(t))) return false;
-      return _cFs.existsSync(clean);
+      return tokens.some((t) => base.includes(t)) && _cFs.existsSync(clean);
     };
 
     _cIpc.handle("rb-clean-is-admin", async () => ({ ok: true, admin: await _checkAdmin() }));
