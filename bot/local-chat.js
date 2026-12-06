@@ -197,11 +197,20 @@
     清理旧消息();
     return bubble;
   }
+  function addBack(bubble) {
+    if (!bubble || bubble.querySelector(".rb-back-row")) return bubble;
+    const w = document.createElement("div"); w.className = "rb-back-row";
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "rb-back-btn";
+    btn.textContent = language === "en" ? "← Back to Menu" : "← Quay trở về";
+    btn.onclick = () => { menu(); entries.scrollTop = entries.scrollHeight; };
+    w.appendChild(btn); bubble.appendChild(w);
+    return bubble;
+  }
   function choose(next, controls) {
     let changed = false;
     try { changed = applyZaloLanguage(next); } catch {}
     if (!changed) {
-      addMessage(extra[language].native);
+      addBack(addMessage(extra[language].native));
       entries.scrollTop = entries.scrollHeight;
       return;
     }
@@ -209,7 +218,7 @@
     persist({ language });
     translate();
     controls.forEach((control) => control.setAttribute("aria-pressed", String(control.dataset.language === language)));
-    addMessage(copy[language].changed);
+    addBack(addMessage(copy[language].changed));
     触发回复提醒();
     entries.scrollTop = entries.scrollHeight;
   }
@@ -254,10 +263,10 @@
       button.onclick = () => {
         const next = prefs[field] !== true;
         if (!customize({ [field]: next })) {
-          addMessage(extra[language].error);
+          addBack(addMessage(extra[language].error));
         } else {
           const labels = perfLabels[language];
-          addMessage(labels.toggled(labels[field], next) + (field === "lowPower" && next ? " · Đã tắt hiệu ứng nặng & dọn cache RAM." : ""));
+          addBack(addMessage(labels.toggled(labels[field], next) + (field === "lowPower" && next ? " · Đã tắt hiệu ứng nặng & dọn cache RAM." : "")));
         }
         entries.scrollTop = entries.scrollHeight;
       };
@@ -290,8 +299,9 @@
     secTools.appendChild(toolsRow);
     card.appendChild(secTools);
   }
-  const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries }) : null;
-  const __rbSpd = window.__rbInitSpeedUi ? window.__rbInitSpeedUi({ addMessage, entries }) : null;
+  const __rbBack = () => { menu(); entries.scrollTop = entries.scrollHeight; };
+  const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
+  const __rbSpd = window.__rbInitSpeedUi ? window.__rbInitSpeedUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
   const 检查在线更新 = () => { if (__rbUpd) __rbUpd.检查在线更新(); };
   const 运行测速 = () => { if (__rbSpd) __rbSpd.运行测速(); };
   function position() {
@@ -409,20 +419,20 @@
       const next = prefs.lowPower !== true;
       if (customize({ lowPower: next })) {
         const labels = perfLabels[language];
-        addMessage(labels.toggled(labels.lowPower, next));
+        addBack(addMessage(labels.toggled(labels.lowPower, next)));
       } else {
-        addMessage(extra[language].error);
+        addBack(addMessage(extra[language].error));
       }
     } else if (command === "/perf") {
       const state = window.__rbLocalPerformanceState?.() || { turbo: prefs.lowPower === true, mediaDefer: prefs.lowPower === true || prefs.dataSaver === true, tunedMedia: 0, parkedVideos: 0 };
-      addMessage(perfLabels[language].status(state));
+      addBack(addMessage(perfLabels[language].status(state)));
     } else if (command === "/info") {
       if (__rbUpd) __rbUpd.渲染系统信息卡片({ prefs, language });
     } else if (command === "/capnhat" || command === "capnhat" || command === "/update" || command === "/capnhat check" || command === "/checkupdate") {
       检查在线更新();
     } else if (command === "speed" || command === "/speed" || command === "/speedtest" || command === "speedtest") {
       运行测速();
-    } else addMessage(copy[language].help);
+    } else addBack(addMessage(copy[language].help));
     触发回复提醒();
     entries.scrollTop = entries.scrollHeight;
     input.focus();

@@ -1,6 +1,13 @@
 (() => {
   window.__rbInitUpdaterUi = function (ctx) {
-    const { addMessage, entries } = ctx;
+    const { addMessage, entries, onBack, getLang } = ctx;
+    const addBack = (el) => {
+      if (typeof onBack !== "function" || !el || el.querySelector(".rb-back-row")) return;
+      const w = document.createElement("div"); w.className = "rb-back-row";
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "rb-back-btn";
+      btn.textContent = getLang && getLang() === "en" ? "← Back to Menu" : "← Quay trở về";
+      btn.onclick = () => onBack(); w.appendChild(btn); el.appendChild(w);
+    };
   let updating = false;
   function 构建更新卡片() {
     const b = addMessage("");
@@ -29,6 +36,7 @@
     const card = targetCard || 构建更新卡片();
     if (!api || typeof api.apply !== "function") {
       card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Trình cập nhật ruaxbonz</span></div><div class="rb-upd-ask">Không tìm thấy cầu nối cập nhật (rbUpdater). Hãy mở bản mới nhất.</div>';
+      addBack(card);
       entries.scrollTop = entries.scrollHeight;
       return;
     }
@@ -77,6 +85,7 @@
     } finally {
       try { unsub(); } catch {}
       updating = false;
+      addBack(card);
       entries.scrollTop = entries.scrollHeight;
     }
   }
@@ -87,6 +96,7 @@
     const card = 构建更新卡片();
     if (!api || typeof api.check !== "function") {
       card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Trình cập nhật ruaxbonz</span></div><div class="rb-upd-ask">Không tìm thấy cầu nối cập nhật (rbUpdater). Hãy khởi động lại Zalo sau khi vá.</div>';
+      addBack(card);
       entries.scrollTop = entries.scrollHeight;
       return;
     }
@@ -99,6 +109,7 @@
         '<div class="rb-upd-track"><div class="rb-upd-bar" data-cbar style="width:0%"></div></div>' +
       '</div>' +
       '<div class="rb-upd-log" data-clog></div>';
+    addBack(card);
     entries.scrollTop = entries.scrollHeight;
 
     const cStep = card.querySelector("[data-cstep]");
@@ -141,6 +152,7 @@
         card.innerHTML =
           '<div class="rb-upd-head"><span class="rb-upd-title">Không kiểm tra được GitHub</span></div>' +
           '<div class="rb-upd-ask">' + String(res && res.error ? res.error : "Lỗi kết nối mạng").replace(/[<>&"]/g, "") + '</div>';
+        addBack(card);
         entries.scrollTop = entries.scrollHeight;
         return;
       }
@@ -182,11 +194,13 @@
           if (ask) ask.textContent = "Đã hủy cập nhật. Gõ /capnhat bất cứ lúc nào để kiểm tra lại.";
         };
       }
+      addBack(card);
       entries.scrollTop = entries.scrollHeight;
     } catch (err) {
       card.innerHTML =
         '<div class="rb-upd-head"><span class="rb-upd-title">Lỗi kiểm tra cập nhật</span></div>' +
         '<div class="rb-upd-ask">' + String(err && err.message ? err.message : err).replace(/[<>&"]/g, "") + '</div>';
+      addBack(card);
       entries.scrollTop = entries.scrollHeight;
     }
   }
@@ -255,6 +269,7 @@
         '<div class="rb-upd-head"><span class="rb-upd-title">Cập nhật Zalo thành công</span><span class="rb-upd-badge" data-new="0"><i></i>Đã kích hoạt</span></div>' +
         '<div class="rb-upd-ask">Zalo đã khởi động lại và kích hoạt bản <b>' + ver + '</b> thành công.</div>' +
         '<div class="rb-upd-notes">' + notes.map((n) => "• " + String(n).replace(/[<>&"]/g, "")).join("<br>") + '</div>';
+      addBack(card);
     } catch {}
   }
   setTimeout(显示更新完成提示, 1600);
@@ -365,6 +380,7 @@
         '<div class="rb-sys-item"><span>Tiết kiệm mạng</span><strong>' + (perf.mediaDefer ? "Đang bật" : "Tắt") + '</strong></div>' +
         '<div class="rb-sys-item full"><span>Nhân chạy</span><strong>' + esc(engineText) + '</strong></div>' +
       '</div>';
+    addBack(card);
     entries.scrollTop = entries.scrollHeight;
   }
 

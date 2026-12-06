@@ -458,3 +458,31 @@ html.rb-low-power body .u452-glow {
   letter-spacing: 1.5px;
 }
 .rb-spd-go:hover { transform: scale(1.05); }
+.rb-back-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.rb-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px !important;
+  padding: 5px 13px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #e2e8f0 !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .14s ease;
+}
+.rb-back-btn:hover {
+  background: rgba(56, 189, 248, 0.18) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  color: #ffffff !important;
+}
+.rb-back-btn:active { transform: scale(0.97); }
