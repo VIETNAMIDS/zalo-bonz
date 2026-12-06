@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.23",
+  "version": "25.2.2-glass.24",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Bê trực tiếp logo SPEEDTEST by Ookla, icon nhà mạng/server, bảng màu #141526/#1cbfff/#bf71ff, font gauge-mono & vòng tròn GO từ Speedtest.net gắn thẳng vào đoạn chat Bot local",
-    "Đo băng thông thật theo thời gian thực trực tiếp trên Zalo (không mở trình duyệt hay iframe)",
+    "Chu trình đồng hồ Speedtest chuẩn Ookla: đo Download vạch xanh dương xong thu kim mượt về 0 rồi chuyển sang đo Upload vạch tím",
+    "Cập nhật tiến trình liveUpload mượt theo thời gian thực và giữ màu tím sau khi hoàn tất",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

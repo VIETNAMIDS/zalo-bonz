@@ -36,9 +36,9 @@
             `<linearGradient id="rbOoklaN" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="rgba(255,255,255,0)"/><stop offset="30%" stop-color="rgba(255,255,255,0.45)"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>` +
           `</defs>` +
           `<path d="M 80.6 173.4 A 84 84 0 1 1 199.4 173.4" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="14" stroke-linecap="round"/>` +
-          `<path data-arc d="M 80.6 173.4 A 84 84 0 1 1 199.4 173.4" fill="none" stroke="url(#rbOoklaD)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${ARC_LEN}" stroke-dashoffset="${ARC_LEN}" style="transition:stroke-dashoffset .18s linear;filter:drop-shadow(0 0 10px rgba(28,191,255,0.58))"/>` +
+          `<path data-arc d="M 80.6 173.4 A 84 84 0 1 1 199.4 173.4" fill="none" stroke="url(#rbOoklaD)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${ARC_LEN}" stroke-dashoffset="${ARC_LEN}" style="transition:stroke-dashoffset .18s ease-out;filter:drop-shadow(0 0 10px rgba(28,191,255,0.58))"/>` +
           ticks +
-          `<g data-needle transform="rotate(-135 140 114)" style="transition:transform .18s linear">` +
+          `<g data-needle transform="rotate(-135 140 114)" style="transition:transform .18s ease-out">` +
             `<polygon points="136,94 140,36 144,94" fill="url(#rbOoklaN)" style="filter:drop-shadow(0 0 6px rgba(255,255,255,0.8))"/>` +
           `</g>` +
         `</svg>`
@@ -53,17 +53,30 @@
       svgEl.innerHTML = `<polyline points="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
 
-    function 更新指针(card, mbps, mode) {
+    function 更新指针(card, mbps, mode, dur) {
       const ratio = 速度转比例(mbps);
       const arc = card.querySelector("[data-arc]");
       const needle = card.querySelector("[data-needle]");
       const valEl = card.querySelector("[data-gval]");
+      const phEl = card.querySelector("[data-gphase]");
+      const sec = dur || ".16s";
       if (arc) {
+        arc.style.transition = `stroke-dashoffset ${sec} cubic-bezier(0.22,1,0.36,1)`;
         arc.style.strokeDashoffset = String(Math.round(ARC_LEN * (1 - ratio)));
         arc.setAttribute("stroke", mode === "up" ? "url(#rbOoklaU)" : "url(#rbOoklaD)");
+        arc.style.filter = mode === "up"
+          ? "drop-shadow(0 0 10px rgba(191,113,255,0.62))"
+          : "drop-shadow(0 0 10px rgba(28,191,255,0.58))";
       }
-      if (needle) needle.setAttribute("transform", `rotate(${(-135 + ratio * 270).toFixed(1)} 140 114)`);
+      if (needle) {
+        needle.style.transition = `transform ${sec} cubic-bezier(0.22,1,0.36,1)`;
+        needle.setAttribute("transform", `rotate(${(-135 + ratio * 270).toFixed(1)} 140 114)`);
+      }
       if (valEl) valEl.textContent = Number(mbps || 0).toFixed(2);
+      if (phEl) {
+        phEl.textContent = mode === "up" ? "UPLOAD" : (mode === "down" ? "DOWNLOAD" : "");
+        phEl.style.color = mode === "up" ? "#bf71ff" : "#1cbfff";
+      }
     }
 
     async function 运行测速(existingCard) {
@@ -90,7 +103,7 @@
         '</div>' +
         '<div class="rb-spd-gauge-wrap">' +
           构建仪表盘SVG() +
-          '<div class="rb-spd-center"><div class="rb-spd-val" data-gval>0.00</div><div class="rb-spd-unit">Mbps</div></div>' +
+          '<div class="rb-spd-center"><div class="rb-spd-val" data-gval>0.00</div><div class="rb-spd-unit">Mbps</div><div class="rb-spd-unit" data-gphase style="font-weight:800;letter-spacing:1px;margin-top:2px"></div></div>' +
         '</div>' +
         '<div class="rb-upd-step" data-sstep style="text-align:center">Đang kết nối máy chủ Speedtest…</div>' +
         '<div class="rb-spd-foot">' +
@@ -118,6 +131,10 @@
             if (jEl && info.jitterMs != null) jEl.textContent = "Jitter " + info.jitterMs + " ms";
             if (dEl && info.downMbps != null) dEl.textContent = info.downMbps;
             if (uEl && info.upMbps != null) uEl.textContent = info.upMbps;
+            if (info.phase === "zero") {
+              更新指针(card, 0, "down", ".42s");
+              return;
+            }
             if (info.liveDown != null) {
               if (dEl) dEl.textContent = info.liveDown;
               dPts.push(info.liveDown);
@@ -125,10 +142,12 @@
               绘制曲线(spD, dPts, "#1cbfff");
             }
             if (info.liveUp != null) {
-              if (uEl) uEl.textContent = info.liveUp;
-              uPts.push(info.liveUp);
+              if (uEl && info.liveUp > 0) uEl.textContent = info.liveUp;
+              if (info.liveUp > 0) {
+                uPts.push(info.liveUp);
+                绘制曲线(spU, uPts, "#bf71ff");
+              }
               更新指针(card, info.liveUp, "up");
-              绘制曲线(spU, uPts, "#bf71ff");
             }
           })
         : () => {};
@@ -147,7 +166,7 @@
         uPts.push(res.upMbps);
         绘制曲线(spD, dPts, "#1cbfff");
         绘制曲线(spU, uPts, "#bf71ff");
-        更新指针(card, res.downMbps, "down");
+        更新指针(card, res.upMbps, "up");
         if (stepEl) stepEl.textContent = "Hoàn tất · Speedtest by Ookla (Native trong Zalo)";
         const ipEl = card.querySelector("[data-isp-ip]");
         const ispEl = card.querySelector("[data-isp-name]");
