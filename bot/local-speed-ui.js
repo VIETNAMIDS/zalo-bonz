@@ -184,36 +184,28 @@
       }
     }
 
-    function 打开测速网页(url) {
-      const api = window.rbUpdater;
-      if (api && typeof api.openSpeedWeb === "function") {
-        api.openSpeedWeb(url || "https://www.speedtest.net/");
-      }
-    }
-
     function 显示测速入口() {
       const b = addMessage("");
       const card = document.createElement("div");
-      card.className = "rb-sys-card";
+      card.className = "rb-spd-card";
       b.replaceChildren(card);
-      card.innerHTML =
-        '<div class="rb-upd-head"><span class="rb-upd-title">ruaxbonz · Speedtest Web</span><span class="rb-upd-badge" data-new="0"><i></i>Trực tiếp</span></div>' +
-        '<div class="rb-upd-ask">Đã mở trực tiếp trang <b>Speedtest.net</b> trong cửa sổ Zalo. Bạn có thể chuyển nhanh nguồn đo bên dưới:</div>' +
-        '<div class="rb-menu-row">' +
-          '<button type="button" class="rb-upd-yes" data-w="https://www.speedtest.net/">Speedtest.net (Ookla)</button>' +
-          '<button type="button" data-w="https://speed.cloudflare.com/">Cloudflare Speed</button>' +
-          '<button type="button" data-w="https://fast.com/">Fast.com (Netflix)</button>' +
-          '<button type="button" data-inline>Đo ngay trong chat</button>' +
-        '</div>';
-      card.querySelectorAll("[data-w]").forEach((btn) => {
-        btn.onclick = () => 打开测速网页(btn.dataset.w);
-      });
-      const inBtn = card.querySelector("[data-inline]");
-      if (inBtn) inBtn.onclick = () => 运行测速();
-      entries.scrollTop = entries.scrollHeight;
-      打开测速网页("https://www.speedtest.net/");
+      const renderWeb = () => {
+        card.innerHTML =
+          '<div class="rb-upd-head">' +
+            '<span class="rb-upd-title">SPEEDTEST · ruaxbonz.com</span>' +
+            '<div style="display:flex;gap:6px">' +
+              '<button type="button" data-tab-web style="min-height:28px;padding:3px 11px;font-size:11.5px;border-radius:999px;background:linear-gradient(180deg,#148cff,#0066eb);border-color:rgba(150,215,255,.5);color:#fff">Web Speedtest</button>' +
+              '<button type="button" data-tab-nat style="min-height:28px;padding:3px 11px;font-size:11.5px;border-radius:999px">Đo Native</button>' +
+            '</div>' +
+          '</div>' +
+          '<iframe src="https://openspeedtest.com/speedtest" allow="fullscreen" style="width:100%;height:420px;border:1px solid rgba(255,255,255,0.12);border-radius:16px;background:#0b1020;display:block"></iframe>';
+        const natBtn = card.querySelector("[data-tab-nat]");
+        if (natBtn) natBtn.onclick = () => 运行测速(card);
+        entries.scrollTop = entries.scrollHeight;
+      };
+      renderWeb();
     }
 
-    return { 运行测速: 显示测速入口, 内联测速: 运行测速, 打开测速网页 };
+    return { 运行测速: 显示测速入口, 内联测速: 运行测速 };
   };
 })();

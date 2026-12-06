@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.18",
+  "version": "25.2.2-glass.19",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Mở trực tiếp trang Speedtest.net (Ookla) thật trong cửa sổ riêng của Zalo khi gõ lệnh speed / /speed",
-    "Hỗ trợ chuyển nhanh Speedtest.net, Cloudflare Speed, Fast.com hoặc đo nhanh ngay trong đoạn chat",
+    "Gắn trực tiếp web OpenSpeedTest HTML5 ngay trong đoạn chat Bot local (không mở cửa sổ phụ)",
+    "Kèm nút chuyển nhanh sang chế độ Đo Native đồng hồ Ookla ngay trong cùng thẻ chat",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
