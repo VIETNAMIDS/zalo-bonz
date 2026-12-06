@@ -1,10 +1,11 @@
 {
-  "version": "25.2.2-glass.38",
+  "version": "25.2.2-glass.39",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Tự động nhận diện thư mục cache cạnh Zalo.exe (D:\\zalopc\\ruaxbonz\\cache), chuyển disk-cache Chromium, crashDumps, app-icons.json vào đó và quét dọn trực tiếp trong /clean",
+    "Tạo đầy đủ 5 thư mục con (anh, voice, link, sticker, cache) trong D:\\zalopc\\ruaxbonz\\cache và tự động liên kết Junction từ ZaloPC sang để Zalo lưu trực tiếp ảnh/voice/link/sticker/cache vào đó",
+    "Lệnh /clean tự quét & dọn trực tiếp các mục trong thư mục cache kết hợp hệ thống mà không làm gãy liên kết",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

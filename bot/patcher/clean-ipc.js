@@ -59,14 +59,49 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       try { ev && ev.sender && ev.sender.send("rb-clean-progress", { pct, label, detail: detail || "" }); } catch {}
     };
 
+    const _cacheRoot = () => {
+      const d = _cPath.join(_cPath.resolve(_cPath.dirname(process.execPath), ".."), "cache");
+      for (const s of ["anh", "voice", "link", "sticker", "cache"]) { try { _cFs.mkdirSync(_cPath.join(d, s), { recursive: true }); } catch {} }
+      return d;
+    };
+    const _linkCacheDirs = () => {
+      try {
+        const root = _cacheRoot(), zl = _cPath.join(process.env.LOCALAPPDATA || _cPath.join(_cOs.homedir(), "AppData", "Local"), "ZaloPC");
+        if (!_cFs.existsSync(zl)) return;
+        const moveFiles = (src, dst) => {
+          for (const e of _cFs.readdirSync(src, { withFileTypes: true })) {
+            const sp = _cPath.join(src, e.name), dp = _cPath.join(dst, e.name);
+            try { if (e.isDirectory()) { _cFs.mkdirSync(dp, { recursive: true }); moveFiles(sp, dp); _cFs.rmdirSync(sp); } else { _cFs.renameSync(sp, dp); } } catch {}
+          }
+        };
+        for (const ent of _cFs.readdirSync(zl, { withFileTypes: true })) {
+          if (!ent.isDirectory() || !/^\d+$/.test(ent.name)) continue;
+          const uidDir = _cPath.join(zl, ent.name), dl = _cPath.join(uidDir, "ZaloDownloads");
+          for (const [src, dst] of [[_cPath.join(dl, "picture"), _cPath.join(root, "anh")], [_cPath.join(dl, "voice"), _cPath.join(root, "voice")], [_cPath.join(dl, "richThumb"), _cPath.join(root, "link")], [_cPath.join(uidDir, "sticker"), _cPath.join(root, "sticker")], [_cPath.join(dl, "Cache"), _cPath.join(root, "cache")]]) {
+            try {
+              if (_cFs.existsSync(src)) {
+                if (_cFs.lstatSync(src).isSymbolicLink()) continue;
+                moveFiles(src, dst);
+                if (_cFs.readdirSync(src).length === 0) _cFs.rmdirSync(src); else continue;
+              } else { _cFs.mkdirSync(_cPath.dirname(src), { recursive: true }); }
+              _cCp.execFileSync("cmd", ["/c", "mklink", "/J", src, dst], { windowsHide: true, timeout: 4000 });
+            } catch {}
+          }
+        }
+      } catch {}
+    };
+    setTimeout(_linkCacheDirs, 1200);
+
     const _collectTargets = () => {
       const localApp = process.env.LOCALAPPDATA || _cPath.join(_cOs.homedir(), "AppData", "Local");
       const roamApp = process.env.APPDATA || _cPath.join(_cOs.homedir(), "AppData", "Roaming");
-      const zaloLocal = _cPath.join(localApp, "ZaloPC");
-      const zaloRoam = _cPath.join(roamApp, "ZaloData");
+      const zaloLocal = _cPath.join(localApp, "ZaloPC"), zaloRoam = _cPath.join(roamApp, "ZaloData");
       const cats = { images: [], voice: [], link: [], sticker: [], cache: [] };
-      const pushIf = (k, p) => { try { if (p && _cFs.existsSync(p)) cats[k].push(p); } catch {} };
-
+      const seen = { images: new Set(), voice: new Set(), link: new Set(), sticker: new Set(), cache: new Set() };
+      const pushIf = (k, p) => { try { if (p && _cFs.existsSync(p)) { const r = _cFs.realpathSync(p); if (!seen[k].has(r)) { seen[k].add(r); cats[k].push(r); } } } catch {} };
+      const rc = _cacheRoot();
+      pushIf("images", _cPath.join(rc, "anh")); pushIf("voice", _cPath.join(rc, "voice"));
+      pushIf("link", _cPath.join(rc, "link")); pushIf("sticker", _cPath.join(rc, "sticker")); pushIf("cache", _cPath.join(rc, "cache"));
       try {
         if (_cFs.existsSync(zaloLocal)) {
           for (const entry of _cFs.readdirSync(zaloLocal, { withFileTypes: true })) {
@@ -74,51 +109,25 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
             const d = _cPath.join(zaloLocal, entry.name);
             if (/^\d+$/.test(entry.name)) {
               const dl = _cPath.join(d, "ZaloDownloads");
-              pushIf("images", _cPath.join(dl, "picture"));
-              pushIf("images", _cPath.join(dl, "fileThumb"));
-              pushIf("voice", _cPath.join(dl, "voice"));
-              pushIf("link", _cPath.join(dl, "richThumb"));
-              pushIf("link", _cPath.join(dl, "zinstant"));
-              pushIf("link", _cPath.join(dl, "fileNoise"));
-              pushIf("sticker", _cPath.join(d, "sticker"));
-              pushIf("cache", _cPath.join(dl, "Cache"));
-              pushIf("cache", _cPath.join(dl, ".rescache"));
-            } else if (["qos", "action", "update"].includes(entry.name)) {
-              pushIf("cache", d);
-            }
+              pushIf("images", _cPath.join(dl, "picture")); pushIf("images", _cPath.join(dl, "fileThumb"));
+              pushIf("voice", _cPath.join(dl, "voice")); pushIf("link", _cPath.join(dl, "richThumb"));
+              pushIf("link", _cPath.join(dl, "zinstant")); pushIf("link", _cPath.join(dl, "fileNoise"));
+              pushIf("sticker", _cPath.join(d, "sticker")); pushIf("cache", _cPath.join(dl, "Cache")); pushIf("cache", _cPath.join(dl, ".rescache"));
+            } else if (["qos", "action", "update"].includes(entry.name)) pushIf("cache", d);
           }
         }
       } catch {}
-
       try {
         if (_cFs.existsSync(zaloRoam)) {
           pushIf("sticker", _cPath.join(zaloRoam, "tf-models", "stk_sug"));
-          pushIf("link", _cPath.join(zaloRoam, "Service Worker"));
-          pushIf("link", _cPath.join(zaloRoam, "Partitions", "zalo", "Service Worker"));
+          pushIf("link", _cPath.join(zaloRoam, "Service Worker")); pushIf("link", _cPath.join(zaloRoam, "Partitions", "zalo", "Service Worker"));
           for (const idbDir of [_cPath.join(zaloRoam, "IndexedDB"), _cPath.join(zaloRoam, "Partitions", "zalo", "IndexedDB")]) {
-            if (_cFs.existsSync(idbDir)) {
-              for (const e of _cFs.readdirSync(idbDir, { withFileTypes: true })) {
-                if (e.isDirectory() && /^https_/i.test(e.name)) pushIf("link", _cPath.join(idbDir, e.name));
-              }
-            }
+            if (_cFs.existsSync(idbDir)) for (const e of _cFs.readdirSync(idbDir, { withFileTypes: true })) if (e.isDirectory() && /^https_/i.test(e.name)) pushIf("link", _cPath.join(idbDir, e.name));
           }
-          for (const sub of ["Cache", "Code Cache", "DawnCache", "GPUCache", "logs"]) {
-            pushIf("cache", _cPath.join(zaloRoam, sub));
-          }
+          for (const sub of ["Cache", "Code Cache", "DawnCache", "GPUCache", "logs"]) pushIf("cache", _cPath.join(zaloRoam, sub));
           const pz = _cPath.join(zaloRoam, "Partitions", "zalo");
-          if (_cFs.existsSync(pz)) {
-            for (const e of _cFs.readdirSync(pz, { withFileTypes: true })) {
-              if (e.isDirectory() && /^(Cache|Code Cache|DawnCache|GPUCache|old_DawnCache_|old_GPUCache_)/i.test(e.name)) {
-                pushIf("cache", _cPath.join(pz, e.name));
-              }
-            }
-          }
+          if (_cFs.existsSync(pz)) for (const e of _cFs.readdirSync(pz, { withFileTypes: true })) if (e.isDirectory() && /^(Cache|Code Cache|DawnCache|GPUCache|old_DawnCache_|old_GPUCache_)/i.test(e.name)) pushIf("cache", _cPath.join(pz, e.name));
         }
-      } catch {}
-      try {
-        const rbCache = _cacheRoot();
-        pushIf("cache", _cPath.join(rbCache, "web"));
-        pushIf("cache", _cPath.join(rbCache, "crash"));
       } catch {}
       return cats;
     };
@@ -293,11 +302,6 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       }
     });
 
-    const _cacheRoot = () => {
-      const d = _cPath.join(_cPath.resolve(_cPath.dirname(process.execPath), ".."), "cache");
-      try { _cFs.mkdirSync(d, { recursive: true }); } catch {}
-      return d;
-    };
     const _iconFile = _cPath.join(_cacheRoot(), "app-icons.json");
     const _oldIconFile = _cPath.join(process.env.LOCALAPPDATA || _cOs.tmpdir(), "ZaloPC", "rb_app_icons_v2.json");
     const _iconCache = new Map();
