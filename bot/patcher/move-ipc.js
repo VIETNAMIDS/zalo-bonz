@@ -21,7 +21,7 @@ const MOVE_PRELOAD_SNIPPET = "\n" + MOVE_PRELOAD_MARKER + "\n" + String.raw`try 
 const MOVE_MAIN_MARKER = "/* rb-move-main */";
 const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
   const { ipcMain: _mIpc, dialog: _mDlg, BrowserWindow: _mWin } = require("electron");
-  const _mFs = require("fs");
+  const _mFs = (() => { try { return require("original-fs"); } catch { return require("fs"); } })();
   const _mPath = require("path");
   const _mCp = require("child_process");
 

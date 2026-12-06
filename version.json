@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.42",
+  "version": "25.2.2-glass.43",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa lỗi đơ/Not Responding khi chuyển ổ ứng dụng dung lượng lớn: chuyển toàn bộ sao chép sang Robocopy đa luồng (/MT:8) bất đồng bộ & dọn nền không chặn giao diện",
-    "Thêm nút Tự chọn thư mục ứng dụng/game bất kỳ trên máy để chuyển ổ mọi app portable hoặc game",
-    "Sửa nhận diện app cài sát gốc ổ đĩa (F:\\Kiro, F:\\Devin, D:\\Game)"
+    "Dùng original-fs cho Move App để bỏ qua hook .asar ảo của Electron (sửa dứt điểm lỗi ENOENT node_modules.asar khi chuyển Kiro, Devin, VS Code)",
+    "Dùng Robocopy /MT:8 đa luồng bất đồng bộ + dọn nền không làm đơ Zalo",
+    "Thêm nút Tự chọn thư mục ứng dụng/game bất kỳ trên máy & sửa nhận diện app cài sát gốc ổ đĩa"
   ],
   "files": [
     "version.json",
