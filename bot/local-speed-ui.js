@@ -184,28 +184,6 @@
       }
     }
 
-    function 显示测速入口() {
-      const b = addMessage("");
-      const card = document.createElement("div");
-      card.className = "rb-spd-card";
-      b.replaceChildren(card);
-      const renderWeb = () => {
-        card.innerHTML =
-          '<div class="rb-upd-head">' +
-            '<span class="rb-upd-title">SPEEDTEST · ruaxbonz.com</span>' +
-            '<div style="display:flex;gap:6px">' +
-              '<button type="button" data-tab-web style="min-height:28px;padding:3px 11px;font-size:11.5px;border-radius:999px;background:linear-gradient(180deg,#148cff,#0066eb);border-color:rgba(150,215,255,.5);color:#fff">Web Speedtest</button>' +
-              '<button type="button" data-tab-nat style="min-height:28px;padding:3px 11px;font-size:11.5px;border-radius:999px">Đo Native</button>' +
-            '</div>' +
-          '</div>' +
-          '<iframe src="https://openspeedtest.com/speedtest" allow="fullscreen" style="width:100%;height:420px;border:1px solid rgba(255,255,255,0.12);border-radius:16px;background:#0b1020;display:block"></iframe>';
-        const natBtn = card.querySelector("[data-tab-nat]");
-        if (natBtn) natBtn.onclick = () => 运行测速(card);
-        entries.scrollTop = entries.scrollHeight;
-      };
-      renderWeb();
-    }
-
-    return { 运行测速: 显示测速入口, 内联测速: 运行测速 };
+    return { 运行测速 };
   };
 })();

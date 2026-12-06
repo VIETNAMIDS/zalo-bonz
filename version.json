@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.19",
+  "version": "25.2.2-glass.20",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Gắn trực tiếp web OpenSpeedTest HTML5 ngay trong đoạn chat Bot local (không mở cửa sổ phụ)",
-    "Kèm nút chuyển nhanh sang chế độ Đo Native đồng hồ Ookla ngay trong cùng thẻ chat",
+    "Bỏ hẳn mở web / iframe ngoài — lệnh speed chạy 100% trực tiếp bằng đồng hồ Speedtest native ngay trong Bot local",
+    "Hiển thị đồng hồ cung dày phát sáng, kim mũi tên không che số, biểu đồ đường Download/Upload & nút GO",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
