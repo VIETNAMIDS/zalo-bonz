@@ -207,13 +207,17 @@
             "Cập nhật tự động trực tiếp từ GitHub qua lệnh /capnhat trong Bot local"
           ];
       const avEl = document.querySelector(".rb-local-avatar");
+      const avUrl = window.__rbAvatar || "";
       const avBg = (avEl && avEl.style.backgroundImage) || "";
+      const orbInner = avUrl
+        ? '<img src="' + avUrl + '" alt="ruaxbonz" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">'
+        : '<div class="rb-ob-orb-in" style="' + (avBg ? "background-image:" + avBg : "") + '"></div>';
       const ov = document.createElement("div");
       ov.id = "rb-onboard-overlay";
       const renderStep1 = () => {
         ov.innerHTML =
           '<div class="rb-ob-card">' +
-            '<div class="rb-ob-orb"><div class="rb-ob-orb-in" style="' + (avBg ? "background-image:" + avBg : "") + '"></div></div>' +
+            '<div class="rb-ob-orb">' + orbInner + '</div>' +
             '<div class="rb-ob-pill"><i></i>Đã kích hoạt thành công · ' + ver + '</div>' +
             '<div class="rb-ob-title">Welcome to ruaxbonz Zalo</div>' +
             '<div class="rb-ob-desc">Zalo PC của bạn vừa được cập nhật lên phiên bản <b>' + ver + '</b>' + (oldVer && oldVer !== ver ? ' (từ ' + oldVer + ')' : '') + '. Bấm tiếp tục để xem nhanh những thay đổi mới.</div>' +

@@ -10,6 +10,7 @@ function 注入主界面玻璃(html, avatarDataUri) {
   const mainGlassScript = `<script id="rb-main-glass-script">
 (() => {
   const AVATAR = ${JSON.stringify(avatarDataUri || "")};
+  window.__rbAvatar = AVATAR;
   function parseUserName() {
     const t = (document.title || "").trim();
     const parts = t.split(" - ");

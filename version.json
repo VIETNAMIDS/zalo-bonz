@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.8",
+  "version": "25.2.2-glass.9",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sua loi ELECTRON_RUN_AS_NODE (them process.noAsar = true) de tu va app.asar 100% thanh cong khi /capnhat",
-    "Cua so con hien trang thai dang khoi dong Zalo -> tu mo lai Zalo -> man hinh Welcome to ruaxbonz Zalo",
-    "Toan bo ma nguon gon <= 500 dong moi file, giao dien Apple Liquid Glass dong bo"
+    "Hien thi day du logo tron RUAXBONZ.COM phat sang trong man hinh Welcome to ruaxbonz Zalo",
+    "Cap nhat tu dong qua /capnhat voi cua so con & man hinh chao 2 buoc Apple Liquid Glass",
+    "Toan bo ma nguon gon <= 500 dong moi file"
   ],
   "files": [
     "version.json",
