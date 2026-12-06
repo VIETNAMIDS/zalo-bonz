@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.51",
+  "version": "25.2.2-glass.52",
   "author": "ruaxbonz",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thêm lệnh 'setting account' (và nút trong /menu) bê nguyên Cài đặt chung & tài khoản của Zalo vào Bot: Danh bạ, Ngôn ngữ, Khởi động cùng máy & Ghi nhớ đăng nhập — đồng bộ trực tiếp vào cấu hình thật của Zalo",
-    "Bot tự động kiểm tra bản mới ngầm khi mở Zalo & mỗi 4 giờ, thông báo kèm tác giả, ngày phát hành, dung lượng & ổ đĩa",
+    "Khi có bản cập nhật mới, tự bật bảng thông báo nổi macOS kèm nút [Cập nhật ngay] / [Xem chi tiết], gắn huy hiệu đỏ 'Mới' trên thanh Bot local & nút 'Bản mới' trên tiêu đề",
+    "Thêm lệnh 'setting account' bê nguyên Cài đặt chung & tài khoản của Zalo vào Bot",
     "Thẻ thông báo riêng sau khi gỡ app kèm avatar, thông tin app & ổ đĩa 3D"
   ],
   "files": [

@@ -1,6 +1,11 @@
 (() => {
   window.__rbInitUpdaterUi = function (ctx) {
-    const { addMessage, entries, onBack, getLang, onNotify } = ctx;
+    const { addMessage, entries, onBack, getLang, onNotify, onOpenBot } = ctx;
+    if (!document.getElementById("rb-upd-toast-css")) {
+      const st = document.createElement("style"); st.id = "rb-upd-toast-css";
+      st.textContent = `.rb-local-ubadge{margin-left:auto;padding:2px 7px;border-radius:999px;background:#ef4444;color:#fff;font-size:10px;font-weight:700;letter-spacing:.2px;box-shadow:0 0 10px rgba(239,68,68,.55);flex-shrink:0}.rb-hdr-upd{margin-right:6px;padding:4px 9px!important;border-radius:999px!important;border:1px solid rgba(56,189,248,.45)!important;background:rgba(10,132,255,.22)!important;color:#bae6fd!important;font-size:11px!important;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}.rb-hdr-upd[hidden],.rb-local-ubadge[hidden]{display:none!important}.rb-hdr-upd i{width:6px;height:6px;border-radius:50%;background:#38bdf8}.rb-upd-toast{position:fixed;top:46px;right:18px;width:332px;z-index:2147483000;padding:13px 14px;border-radius:14px;background:rgba(15,21,34,.92);backdrop-filter:blur(22px) saturate(165%);-webkit-backdrop-filter:blur(22px) saturate(165%);border:1px solid rgba(56,189,248,.34);box-shadow:0 18px 42px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);color:#f8fafc;font-family:inherit;animation:rb-cln-pop .24s ease-out}.rb-upd-toast-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.rb-upd-toast-top b{font-size:12.5px;color:#f8fafc}.rb-upd-toast-x{background:transparent!important;border:0!important;color:#94a3b8!important;font-size:15px!important;cursor:pointer;padding:0 4px!important;line-height:1}.rb-upd-toast-meta{font-size:11px;color:rgba(148,163,184,.9);margin-top:4px;line-height:1.45}.rb-upd-toast-acts{display:flex;gap:7px;margin-top:9px}.rb-upd-toast-acts button{flex:1;min-height:29px!important;border-radius:8px!important;font-size:11.5px!important;font-weight:600;cursor:pointer}.rb-upd-t-go{border:0!important;background:#0a84ff!important;color:#fff!important}.rb-upd-t-view{border:1px solid rgba(255,255,255,.15)!important;background:rgba(255,255,255,.07)!important;color:#e2e8f0!important}`;
+      document.head.appendChild(st);
+    }
     const escHtml = (v) => String(v ?? "").replace(/[<>&"]/g, "");
     const fmtBytes = (b) => { const n = Number(b) || 0; return n >= 1048576 ? (n / 1048576).toFixed(2) + " MB" : n >= 1024 ? (n / 1024).toFixed(1) + " KB" : (n > 0 ? n + " B" : "~150 KB"); };
     const fmtDate = (iso) => {
@@ -179,22 +184,45 @@
     }
   }
 
-  let notifiedVer = "";
+  let notifiedVer = "", pendingRes = null;
+  function showPendingUpdate(runNow) {
+    if (!pendingRes) return 检查在线更新();
+    if (typeof onOpenBot === "function") onOpenBot();
+    const card = 构建更新卡片();
+    if (runNow) { 渲染更新提示(card, pendingRes, true); 执行在线更新(card); }
+    else 渲染更新提示(card, pendingRes, true);
+  }
+  function showUpdateToast(res) {
+    document.querySelector(".rb-upd-toast")?.remove();
+    const ver = escHtml((res.remote && res.remote.version) || "mới");
+    const m = res.meta || {}, dk = m.disk;
+    const t = document.createElement("div"); t.className = "rb-upd-toast";
+    t.innerHTML =
+      '<div class="rb-upd-toast-top"><b>Có bản cập nhật ' + ver + '</b><button type="button" class="rb-upd-toast-x">×</button></div>' +
+      '<div class="rb-upd-toast-meta">Tác giả: ' + escHtml(m.author || "ruaxbonz") + ' · ' + escHtml(fmtDate(m.releaseDate || res.remote.buildDate)) + '<br>Gói: ' + escHtml(fmtBytes(m.totalBytes)) + (dk ? (' · Ổ ' + escHtml(dk.id) + ' trống ' + dk.freeGb + ' GB') : '') + '</div>' +
+      '<div class="rb-upd-toast-acts"><button type="button" class="rb-upd-t-go">Cập nhật ngay</button><button type="button" class="rb-upd-t-view">Xem chi tiết</button></div>';
+    t.querySelector(".rb-upd-toast-x").onclick = () => t.remove();
+    t.querySelector(".rb-upd-t-go").onclick = () => { t.remove(); showPendingUpdate(true); };
+    t.querySelector(".rb-upd-t-view").onclick = () => { t.remove(); showPendingUpdate(false); };
+    document.body.appendChild(t);
+  }
   async function tuDongKiemTraCapNhat() {
     if (updating || !window.rbUpdater || typeof window.rbUpdater.check !== "function") return;
     try {
       const res = await window.rbUpdater.check();
       if (!res || !res.ok || !res.hasUpdate || !res.remote || !res.remote.version) return;
       const ver = String(res.remote.version);
+      pendingRes = res;
       if (notifiedVer === ver) return;
       notifiedVer = ver;
+      showUpdateToast(res);
       const card = 构建更新卡片();
       card.dataset.rbAutoUpd = ver;
       渲染更新提示(card, res, true);
       if (typeof onNotify === "function") onNotify("Có bản mới " + ver, ver);
     } catch {}
   }
-  setTimeout(tuDongKiemTraCapNhat, 4500);
+  setTimeout(tuDongKiemTraCapNhat, 3500);
   setInterval(tuDongKiemTraCapNhat, 4 * 3600 * 1000);
 
   async function 显示更新完成提示() {
@@ -358,7 +386,7 @@
     entries.scrollTop = entries.scrollHeight;
   }
 
-  return { 检查在线更新, 执行在线更新, 渲染系统信息卡片 };
+  return { 检查在线更新, 执行在线更新, 渲染系统信息卡片, showPendingUpdate };
   };
   window.__rbSysInfo = function () { return ""; };
   window.__rbInitScanner = function ({ prefs, getSidebar, 播放提示音, getAudioCtx, setAudioCtx }) {

@@ -48,7 +48,7 @@
   row.type = "button";
   row.className = "rb-local-thread";
   row.setAttribute("aria-controls", "rb-local-chat-pane");
-  row.innerHTML = '<span class="rb-local-avatar" aria-hidden="true">B</span><span class="rb-local-thread-text"><strong></strong><small></small></span>';
+  row.innerHTML = '<span class="rb-local-avatar" aria-hidden="true">B</span><span class="rb-local-thread-text"><strong></strong><small></small></span><span class="rb-local-ubadge" hidden>Mới</span>';
   const pane = document.createElement("section");
   pane.id = "rb-local-chat-pane";
   pane.className = "rb-local-chat-pane";
@@ -57,7 +57,7 @@
   pane.innerHTML = `
     <header><span class="rb-local-avatar" aria-hidden="true">B</span>
       <div><h2 id="rb-local-chat-title"></h2><p></p></div>
-      <button type="button" data-settings aria-expanded="false" aria-controls="rb-local-custom"></button><button type="button" data-close></button>
+      <button type="button" class="rb-hdr-upd" data-upd-alert hidden></button><button type="button" data-settings aria-expanded="false" aria-controls="rb-local-custom"></button><button type="button" data-close></button>
     </header>
     <div class="rb-local-custom" id="rb-local-custom" hidden>
       <h3 data-label="settings"></h3>
@@ -301,7 +301,7 @@
     card.appendChild(secTools);
   }
   const __rbBack = () => { menu(); entries.scrollTop = entries.scrollHeight; };
-  const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries, onBack: __rbBack, getLang: () => language, onNotify: (t, v) => { 触发回复提醒(t); if (v) { const sm = row.querySelector("small"); if (sm) sm.textContent = "Có bản mới " + v + " · Bấm để xem"; } } }) : null;
+  const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries, onBack: __rbBack, getLang: () => language, onOpenBot: () => { position(); pane.hidden = false; row.setAttribute("aria-expanded", "true"); }, onNotify: (t, v) => { 触发回复提醒(t); if (v) { row.querySelector(".rb-local-ubadge")?.removeAttribute("hidden"); const sm = row.querySelector("small"); if (sm) sm.textContent = "Có bản mới " + v + " · Bấm cập nhật"; const hb = select("[data-upd-alert]"); if (hb) { hb.hidden = false; hb.innerHTML = "<i></i>Bản mới"; hb.onclick = () => { 清屏(); __rbUpd && __rbUpd.showPendingUpdate(false); }; } } } }) : null;
   const __rbSpd = window.__rbInitSpeedUi ? window.__rbInitSpeedUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
   const __rbCln = window.__rbInitCleanUi ? window.__rbInitCleanUi({ addMessage, entries, onBack: __rbBack, getLang: () => language, onNotify: (t) => 触发回复提醒(t) }) : null;
   const __rbSet = window.__rbInitSettingUi ? window.__rbInitSettingUi({ addMessage, entries, onBack: __rbBack, onSyncLang: (n) => { language = n; persist({ language: n }); translate(); }, onNotify: (t) => 触发回复提醒(t) }) : null;
