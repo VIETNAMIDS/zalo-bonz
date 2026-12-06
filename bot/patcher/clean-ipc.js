@@ -259,20 +259,21 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         for (let i = 0; i < sel.length; i++) {
           const k = sel[i];
           const dirs = cats[k] || [];
-          _sendCleanProg(ev, Math.round(5 + i * stepSize), "Đang xóa mục " + k + "…", dirs[0] || "");
+          _sendCleanProg(ev, Math.round(5 + i * stepSize), "Đang dọn mục [" + k + "] (" + dirs.length + " thư mục)…", dirs[0] || "Không có thư mục");
           for (const dir of dirs) {
             const r = _wipeTarget(dir);
             totalRemoved += r.removed;
             totalFreed += r.freed;
+            _sendCleanProg(ev, Math.round(5 + (i + 0.6) * stepSize), (r.removed > 0 ? "Đã xóa " + r.removed + " tệp" : "Đã kiểm tra sạch") + " tại:", dir);
           }
-          await new Promise((r) => setTimeout(r, 120));
+          await new Promise((r) => setTimeout(r, 90));
         }
         if (sel.includes("cache") || sel.includes("link")) {
-          _sendCleanProg(ev, 93, "Đang xả Cache phiên Chromium…", "Session Cache");
+          _sendCleanProg(ev, 93, "Đang xả Cache phiên Chromium…", "Default Session & persist:zalo");
           try { if (_cSess && _cSess.defaultSession) await _cSess.defaultSession.clearCache(); } catch {}
           try { if (_cSess && typeof _cSess.fromPartition === "function") await _cSess.fromPartition("persist:zalo").clearCache(); } catch {}
         }
-        _sendCleanProg(ev, 100, "Đã dọn sạch 100%!", totalRemoved + " tệp");
+        _sendCleanProg(ev, 100, "Đã dọn sạch 100% dữ liệu Zalo!", totalRemoved + " tệp");
         return { ok: true, removed: totalRemoved, freed: totalFreed };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
@@ -364,10 +365,11 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       try {
         if (!(await _checkAdmin())) return { ok: false, needAdmin: true, error: "Phải cấp quyền Admin (Administrator) cho ruaxbonz mới gỡ & xóa app được!" };
         if (!appInfo || (!appInfo.uninst && !appInfo.quiet)) return { ok: false, error: "Không tìm thấy lệnh gỡ của ứng dụng." };
-        _sendCleanProg(ev, 18, "Đang chạy trình gỡ cài đặt: " + appInfo.name, "");
         const cmdStr = String(appInfo.quiet || appInfo.uninst || "").trim();
+        _sendCleanProg(ev, 14, "Khởi chạy bộ gỡ cài đặt: " + appInfo.name, cmdStr);
         const msiMatch = cmdStr.match(/(\{[0-9A-Fa-f-]+\})/);
         if (/msiexec/i.test(cmdStr) && msiMatch) {
+          _sendCleanProg(ev, 28, "Đang chạy msiexec /x " + msiMatch[1] + " (gỡ gói MSI)…", msiMatch[1]);
           await _runPs("Start-Process msiexec.exe -ArgumentList '/x','" + msiMatch[1] + "','/qn','/norestart' -Wait -WindowStyle Hidden", 120000);
         } else {
           const m = cmdStr.match(/^"([^"]+)"(.*)$/) || cmdStr.match(/^(\S+)(.*)$/);
@@ -377,25 +379,29 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
             if (!appInfo.quiet && !/\/S\b|\/VERYSILENT|\/SILENT|--uninstall|-s\b/i.test(args) && /unins/i.test(exePath)) {
               args = (args ? args + " " : "") + "/SILENT /NORESTART";
             }
+            _sendCleanProg(ev, 32, "Đang thực thi trình gỡ cài đặt…", exePath + (args ? " " + args : ""));
             const ps = args
               ? "Start-Process -FilePath '" + exePath.replace(/'/g, "''") + "' -ArgumentList '" + args.replace(/'/g, "''") + "' -Wait"
               : "Start-Process -FilePath '" + exePath.replace(/'/g, "''") + "' -Wait";
             await _runPs(ps, 120000);
           }
         }
-        _sendCleanProg(ev, 68, "Đang quét & xóa sạch 100% tàn dư còn sót…", appInfo.loc || "");
+        _sendCleanProg(ev, 64, "Đang rà soát & xóa tàn dư thư mục cài đặt…", appInfo.loc || "Không có InstallLocation");
         let freed = 0, removed = 0;
         if (_safeAppDir(appInfo.loc)) {
           const r = _wipeTarget(appInfo.loc);
           removed += r.removed; freed += r.freed;
           try { _cFs.rmSync(appInfo.loc, { recursive: true, force: true }); } catch {}
+          _sendCleanProg(ev, 78, "Đã xóa thư mục cài đặt còn sót (" + r.removed + " tệp)", appInfo.loc);
         }
-        _sendCleanProg(ev, 90, "Đang dọn khóa Registry mồ côi…", "");
+        const shortReg = String(appInfo.reg || "").replace(/^Microsoft\.PowerShell\.Core\\Registry::/i, "");
+        _sendCleanProg(ev, 88, "Đang dọn khóa Registry Uninstall…", shortReg || "HKLM/HKCU Uninstall");
         if (appInfo.reg) {
           try { await _runPs("if (Test-Path '" + String(appInfo.reg).replace(/'/g, "''") + "') { Remove-Item -LiteralPath '" + String(appInfo.reg).replace(/'/g, "''") + "' -Recurse -Force -ErrorAction SilentlyContinue }", 10000); } catch {}
         }
-        _sendCleanProg(ev, 100, "Đã gỡ & Clean sạch 100%: " + appInfo.name, "");
-        return { ok: true, removed, freed };
+        const appBytes = Math.round((Number(appInfo.sizeMb) || 0) * 1048576);
+        _sendCleanProg(ev, 100, "Đã gỡ hoàn toàn " + appInfo.name + " & sạch 100%!", shortReg);
+        return { ok: true, removed, freed, appBytes, appName: appInfo.name };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }
@@ -409,27 +415,30 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         const catKeys = Object.keys(cats);
         for (let i = 0; i < catKeys.length; i++) {
           const k = catKeys[i];
-          _sendCleanProg(ev, 10 + i * 9, "Đang dọn dữ liệu Zalo (" + k + ")…", "");
-          for (const d of cats[k]) {
+          const dirs = cats[k] || [];
+          _sendCleanProg(ev, 10 + i * 9, "Đang dọn dữ liệu Zalo [" + k + "]…", dirs[0] || "");
+          for (const d of dirs) {
             const r = _wipeTarget(d);
             totalRemoved += r.removed; totalFreed += r.freed;
+            if (r.removed > 0) _sendCleanProg(ev, 12 + i * 9, "Đã dọn " + r.removed + " tệp tại:", d);
           }
         }
-        _sendCleanProg(ev, 62, "Đang xả Cache trình duyệt Zalo…", "");
+        _sendCleanProg(ev, 62, "Đang xả Cache trình duyệt Zalo…", "Default Session & persist:zalo");
         try { if (_cSess && _cSess.defaultSession) await _cSess.defaultSession.clearCache(); } catch {}
         try { if (_cSess && typeof _cSess.fromPartition === "function") await _cSess.fromPartition("persist:zalo").clearCache(); } catch {}
 
         const sysDirs = [_cOs.tmpdir(), "C:\\Windows\\Temp", _cPath.join(process.env.LOCALAPPDATA || "", "CrashDumps"), "C:\\Windows\\Prefetch"];
         for (let j = 0; j < sysDirs.length; j++) {
-          _sendCleanProg(ev, 70 + j * 6, "Đang làm sạch rác hệ thống…", sysDirs[j]);
+          _sendCleanProg(ev, 70 + j * 6, "Đang dọn rác Windows…", sysDirs[j]);
           if (sysDirs[j] && _cFs.existsSync(sysDirs[j])) {
             const r = _wipeTarget(sysDirs[j]);
             totalRemoved += r.removed; totalFreed += r.freed;
+            _sendCleanProg(ev, 73 + j * 6, "Đã xóa " + r.removed + " tệp rác tại:", sysDirs[j]);
           }
         }
-        _sendCleanProg(ev, 94, "Đang dọn sạch Thùng rác (Recycle Bin)…", "");
+        _sendCleanProg(ev, 94, "Đang làm trống Thùng rác (Recycle Bin)…", "Clear-RecycleBin");
         try { await _runPs("Clear-RecycleBin -Force -ErrorAction SilentlyContinue", 15000); } catch {}
-        _sendCleanProg(ev, 100, "Hoàn tất Auto Clean sạch 100%!", totalRemoved + " tệp");
+        _sendCleanProg(ev, 100, "Hoàn tất Auto Clean sạch 100%!", totalRemoved + " tệp đã dọn");
         return { ok: true, removed: totalRemoved, freed: totalFreed };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };

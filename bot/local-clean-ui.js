@@ -59,9 +59,10 @@
       const box = document.createElement("div");
       box.className = "rb-upd-prog-box rb-cln-prog-card";
       box.innerHTML =
-        '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-cstep>Đang chuẩn bị…</span></div><span class="rb-upd-pct" data-cpct>0%</span></div>' +
+        '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-cstep>Đang khởi tạo…</span></div><span class="rb-upd-pct" data-cpct>0%</span></div>' +
         '<div class="rb-upd-track"><div class="rb-upd-bar" data-cbar style="width:0%"></div></div>' +
-        '<div style="font-size:11px;color:rgba(148,163,184,0.86);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-cdet></div>';
+        '<div style="font-size:11px;color:#93c5fd;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" data-cdet></div>' +
+        '<div class="rb-upd-log" data-clog style="max-height:115px;margin-top:6px"></div>';
       return box;
     }
 
@@ -69,6 +70,7 @@
       if (busy) return;
       const api = window.rbClean;
       busy = true;
+      const t0 = Date.now();
       const oldProg = card.querySelector("[data-prog-wrap]");
       if (oldProg) oldProg.remove();
       const prog = renderProgBox();
@@ -82,13 +84,25 @@
       const pEl = prog.querySelector("[data-cpct]");
       const bEl = prog.querySelector("[data-cbar]");
       const dEl = prog.querySelector("[data-cdet]");
+      const logEl = prog.querySelector("[data-clog]");
+      const addLog = (msg, det) => {
+        if (!logEl || !msg) return;
+        const sec = Math.max(0, Math.floor((Date.now() - t0) / 1000));
+        const ts = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+        const r = document.createElement("div");
+        r.innerHTML = "<b>[" + ts + "]</b> " + esc(msg) + (det ? ' <span style="color:#7dd3fc">' + esc(det) + "</span>" : "");
+        logEl.appendChild(r);
+        logEl.scrollTop = logEl.scrollHeight;
+      };
+      addLog("Bắt đầu quy trình làm sạch…");
       const unsub = api.onProgress((info) => {
         if (!info) return;
         const pct = Math.max(0, Math.min(100, Number(info.pct) || 0));
         if (pEl) pEl.textContent = pct + "%";
         if (bEl) bEl.style.width = pct + "%";
         if (stEl && info.label) stEl.textContent = info.label;
-        if (dEl) dEl.textContent = info.detail || "";
+        if (dEl) dEl.textContent = info.detail ? "Đường dẫn: " + info.detail : "";
+        addLog(info.label, info.detail);
         entries.scrollTop = entries.scrollHeight;
       });
       try {
@@ -100,17 +114,31 @@
           if (oldAdm) oldAdm.replaceWith(nb); else card.prepend(nb);
           return;
         }
-        if (!res || !res.ok) {
-          if (stEl) stEl.textContent = "Lỗi: " + (res && res.error ? res.error : "Không thể xóa");
-          const sp = prog.querySelector(".rb-upd-spin");
-          if (sp) sp.remove();
-          return;
-        }
-        if (pEl) pEl.textContent = "100%";
-        if (bEl) bEl.style.width = "100%";
-        if (stEl) stEl.textContent = okTextFn ? okTextFn(res) : ("Clean sạch 100% · Đã xóa " + (res.removed || 0) + " tệp (" + fmtSize(res.freed || 0) + ")");
         const sp = prog.querySelector(".rb-upd-spin");
         if (sp) sp.remove();
+        if (!res || !res.ok) {
+          if (stEl) stEl.textContent = "Lỗi: " + (res && res.error ? res.error : "Không thể xóa");
+          addLog("Lỗi: " + (res && res.error ? res.error : "Không thể xóa"));
+          return;
+        }
+        const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
+        const totalBytes = (Number(res.freed) || 0) + (Number(res.appBytes) || 0);
+        const title = okTextFn ? okTextFn(res) : (res.removed > 0 ? "Clean sạch 100% hoàn tất!" : "Hệ thống đã sạch bóng 100%!");
+        if (pEl) pEl.textContent = "100%";
+        if (bEl) bEl.style.width = "100%";
+        if (stEl) stEl.textContent = "Hoàn tất 100%";
+        if (dEl) dEl.textContent = "";
+        addLog("Hoàn tất kiểm tra & làm sạch 100% trong " + elapsedSec + "s");
+        const done = document.createElement("div");
+        done.className = "rb-cln-done";
+        done.innerHTML =
+          '<div class="rb-cln-done-top">✓ ' + esc(title) + '</div>' +
+          '<div class="rb-cln-done-stats">' +
+            (res.removed > 0 ? '<span class="rb-cln-stat">Đã xóa: <b>' + res.removed + ' tệp</b></span>' : '<span class="rb-cln-stat">Trạng thái: <b>Sạch 100%</b></span>') +
+            '<span class="rb-cln-stat">Giải phóng: <b>' + esc(fmtSize(totalBytes)) + '</b></span>' +
+            '<span class="rb-cln-stat">Thời gian: <b>' + elapsedSec + 's</b></span>' +
+          '</div>';
+        prog.insertBefore(done, logEl);
         if (doneCb) doneCb(res);
       } finally {
         try { unsub(); } catch {}

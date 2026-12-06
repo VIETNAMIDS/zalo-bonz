@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.32",
+  "version": "25.2.2-glass.33",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Trích xuất & hiển thị Avatar thật (.exe/.ico) cho toàn bộ ứng dụng trong danh sách All App trên PC (/clean), kèm badge Apple Glass & đặt thanh tiến trình gỡ gọn phía trên không bị che",
-    "Thêm icon Apple Glass cho 3 lựa chọn Clean List & tăng độ mượt thanh tiến trình xóa",
+    "Hiển thị log thời gian thực [00:01] chi tiết từng đường dẫn thư mục, tệp và khóa Registry đang xóa trong /clean",
+    "Thêm thẻ tổng kết Hoàn tất 100% xanh ngọc kèm số tệp đã xóa, tổng dung lượng giải phóng & thời gian thực thi",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
