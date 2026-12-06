@@ -1,12 +1,13 @@
 {
-  "version": "25.2.2-glass.49",
+  "version": "25.2.2-glass.50",
+  "author": "ruaxbonz",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Khi gỡ ứng dụng hoặc dọn dữ liệu xong, tự hiển thị thẻ thông báo riêng 'Đã xóa thành công' kèm avatar thật của app, dung lượng giải phóng, thông tin app và ổ đĩa 3D",
-    "Đồng bộ giao diện macOS Glass cho toàn bộ các màn con /clean",
-    "Dùng original-fs + Robocopy /MT:8 bất đồng bộ cho Move App"
+    "Bot tự động kiểm tra bản mới ngầm khi mở Zalo & mỗi 4 giờ, tự thông báo Dynamic Island + thanh bên kèm thông tin tác giả, ngày phát hành, dung lượng gói & ổ đĩa cài đặt",
+    "Thẻ thông báo riêng sau khi xóa/gỡ app kèm avatar, thông tin app & ổ đĩa 3D",
+    "Nâng cấp toàn diện giao diện Lưu trữ & Dọn dẹp + Robocopy chuyển ổ không đơ"
   ],
   "files": [
     "version.json",

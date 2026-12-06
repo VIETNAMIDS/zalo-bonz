@@ -1,6 +1,27 @@
 (() => {
   window.__rbInitUpdaterUi = function (ctx) {
-    const { addMessage, entries, onBack, getLang } = ctx;
+    const { addMessage, entries, onBack, getLang, onNotify } = ctx;
+    const escHtml = (v) => String(v ?? "").replace(/[<>&"]/g, "");
+    const fmtBytes = (b) => { const n = Number(b) || 0; return n >= 1048576 ? (n / 1048576).toFixed(2) + " MB" : n >= 1024 ? (n / 1024).toFixed(1) + " KB" : (n > 0 ? n + " B" : "~150 KB"); };
+    const fmtDate = (iso) => {
+      if (!iso) return "Hôm nay";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso).slice(0, 16);
+      return d.toLocaleString("vi-VN", { hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    };
+    const macDiskSvg = (dp, i) => {
+      const led = dp >= 80 ? "#f59e0b" : "#30d158";
+      return `<svg viewBox="0 0 36 36"><defs>` +
+        `<linearGradient id="rbMacT${i}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f8fafc"/><stop offset="48%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>` +
+        `<linearGradient id="rbMacF${i}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="45%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>` +
+        `</defs>` +
+        `<path d="M7.5 6.5Q8 4.5 10.5 4.5H25.5Q28 4.5 28.5 6.5L32.4 22.8Q32.7 24.2 31 24.2H5Q3.3 24.2 3.6 22.8Z" fill="url(#rbMacT${i})" stroke="rgba(255,255,255,0.65)" stroke-width="0.6"/>` +
+        `<path d="M10.5 4.8H18.5L12.5 23.6H6Z" fill="rgba(255,255,255,0.28)"/>` +
+        `<g transform="translate(13.4,7.4) scale(0.38)" fill="#475569" opacity="0.62"><path d="M14.9 4.5c.6-.7 1-1.7.9-2.7-.9.1-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z"/><path d="M17.3 12.6c0-2 1.6-2.9 1.7-3-.9-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7c-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.7 1.8-1 2.5-2c.8-1.1 1.1-2.2 1.1-2.3 0-.1-2.2-.8-2.2-3.1z"/></g>` +
+        `<rect x="3.5" y="22.4" width="29" height="8.2" rx="2.5" fill="url(#rbMacF${i})" stroke="rgba(255,255,255,0.28)" stroke-width="0.5"/>` +
+        `<rect x="6.5" y="26.1" width="16" height="1.5" rx="0.75" fill="#0f172a" opacity="0.68"/>` +
+        `<circle cx="28" cy="26.8" r="1.4" fill="${led}"/><circle cx="28" cy="26.8" r="2.8" fill="${led}" opacity="0.28"/></svg>`;
+    };
     const addBack = (el) => {
       if (typeof onBack !== "function" || !el || el.querySelector(".rb-back-row")) return;
       const w = document.createElement("div"); w.className = "rb-back-row";
@@ -90,6 +111,45 @@
     }
   }
 
+  function 渲染更新提示(card, res, isAuto) {
+    const cur = escHtml((res.local && res.local.version) || "25.2.2");
+    const rem = escHtml((res.remote && res.remote.version) || "latest");
+    const meta = res.meta || {};
+    const notesArr = Array.isArray(res.remote && res.remote.changelog) ? res.remote.changelog : [];
+    const notesHtml = notesArr.length ? '<div class="rb-upd-notes">' + notesArr.map((n) => "• " + escHtml(n)).join("<br>") + '</div>' : "";
+    const hasNew = Boolean(res.hasUpdate);
+    const dk = meta.disk || null;
+    const drvStr = (meta.installDir || "Zalo PC") + (dk ? (" · Ổ " + dk.id + (dk.label ? " (" + dk.label + ")" : "") + " · Trống " + dk.freeGb + "/" + dk.totalGb + " GB") : "");
+    const uid = "up" + Date.now();
+    const askText = hasNew
+      ? "Đã có phiên bản mới trên GitHub (~1-2 phút tải & cài). Bạn có muốn cập nhật ngay không?"
+      : "Bạn đang ở bản mới nhất. Có muốn tải lại & cập nhật lại không?";
+
+    card.innerHTML =
+      '<div class="rb-upd-head"><span class="rb-upd-title">' + (isAuto ? "Thông báo cập nhật mới" : "ruaxbonz · Cập nhật") + '</span><span class="rb-upd-badge" data-new="' + (hasNew ? "1" : "0") + '"><i></i>' + (hasNew ? "Có bản mới" : "Đã mới nhất") + '</span></div>' +
+      '<div class="rb-upd-grid"><div class="rb-upd-cell"><span>Hiện tại</span><strong>' + cur + '</strong></div><div class="rb-upd-cell"><span>Mới nhất</span><strong>' + rem + '</strong></div></div>' +
+      '<div class="rb-cln-mv-paths" style="margin:6px 0">' +
+        '<div class="rb-mv-row"><span class="rb-mv-k">Tác giả</span><span class="rb-mv-v">' + escHtml(meta.author || "ruaxbonz") + (meta.sha ? ' [' + escHtml(meta.sha) + ']' : '') + '</span></div>' +
+        '<div class="rb-mv-row"><span class="rb-mv-k">Ngày phát hành</span><span class="rb-mv-v">' + escHtml(fmtDate(meta.releaseDate || (res.remote && res.remote.buildDate))) + '</span></div>' +
+        '<div class="rb-mv-row"><span class="rb-mv-k">Dung lượng gói</span><span class="rb-mv-v">' + escHtml(fmtBytes(meta.totalBytes)) + (meta.fileCount ? (' · ' + meta.fileCount + ' tệp') : '') + '</span></div>' +
+        '<div class="rb-mv-row"><span class="rb-mv-k">Ổ đĩa cài đặt</span><span class="rb-mv-v"><span class="rb-cln-done-disk"><span class="rb-mv-disk">' + macDiskSvg(dk ? Number(dk.pct) || 40 : 40, uid) + '</span><span>' + escHtml(drvStr) + '</span></span></span></div>' +
+      '</div>' +
+      notesHtml +
+      '<div class="rb-upd-ask">' + askText + '</div>' +
+      '<div class="rb-upd-actions"><button type="button" class="rb-upd-yes">' + (hasNew ? "Cập nhật ngay" : "Có, cập nhật lại") + '</button><button type="button" class="rb-upd-no">' + (hasNew ? "Để sau" : "Không, hủy") + '</button></div>';
+
+    const yesBtn = card.querySelector(".rb-upd-yes");
+    const noBtn = card.querySelector(".rb-upd-no");
+    if (yesBtn) yesBtn.onclick = () => { 执行在线更新(card); };
+    if (noBtn) noBtn.onclick = () => {
+      card.querySelector(".rb-upd-actions")?.remove();
+      const ask = card.querySelector(".rb-upd-ask");
+      if (ask) ask.textContent = "Đã giữ nguyên phiên bản hiện tại. Gõ /capnhat bất cứ lúc nào để cập nhật.";
+    };
+    addBack(card);
+    entries.scrollTop = entries.scrollHeight;
+  }
+
   async function 检查在线更新() {
     if (updating) return;
     const api = window.rbUpdater;
@@ -100,110 +160,42 @@
       entries.scrollTop = entries.scrollHeight;
       return;
     }
-    const startTs = Date.now();
     card.innerHTML =
-      '<div class="rb-upd-head"><span class="rb-upd-title">Đang tìm thông tin bản cập nhật</span><span class="rb-upd-badge" data-new="1"><i></i>Chờ ~1 phút</span></div>' +
-      '<div class="rb-upd-ask">Vui lòng chờ khoảng 1 phút để hệ thống kiểm tra và tải thông tin bản cập nhật từ GitHub…</div>' +
-      '<div class="rb-upd-prog-box">' +
-        '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-cstep>Đang kết nối GitHub…</span></div><span class="rb-upd-pct" data-cpct>0%</span></div>' +
-        '<div class="rb-upd-track"><div class="rb-upd-bar" data-cbar style="width:0%"></div></div>' +
-      '</div>' +
-      '<div class="rb-upd-log" data-clog></div>';
+      '<div class="rb-upd-head"><span class="rb-upd-title">Đang kiểm tra phiên bản mới</span><span class="rb-upd-badge" data-new="1"><i></i>GitHub</span></div>' +
+      '<div class="rb-upd-prog-box"><div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-cstep>Đang kiểm tra tác giả, ngày phát hành, dung lượng &amp; ổ đĩa…</span></div><span class="rb-upd-pct" data-cpct>35%</span></div><div class="rb-upd-track"><div class="rb-upd-bar" data-cbar style="width:35%"></div></div></div>';
     addBack(card);
     entries.scrollTop = entries.scrollHeight;
-
-    const cStep = card.querySelector("[data-cstep]");
-    const cPct = card.querySelector("[data-cpct]");
-    const cBar = card.querySelector("[data-cbar]");
-    const cLog = card.querySelector("[data-clog]");
-    const checkPromise = api.check().catch((e) => ({ ok: false, error: e && e.message ? e.message : String(e) }));
-    const stages = [
-      [0, 12, "Đang kết nối máy chủ GitHub (VIETNAMIDS/zalo-bonz)…"],
-      [12000, 34, "Đang đọc thông tin phiên bản hiện tại trên máy…"],
-      [25000, 56, "Đang lấy dữ liệu version.json mới nhất từ GitHub…"],
-      [39000, 78, "Đang đối chiếu danh sách tệp & ghi chú cập nhật…"],
-      [51000, 94, "Đang hoàn tất kiểm tra gói cập nhật…"],
-    ];
-    let stageIdx = 0;
-    await new Promise((resolve) => {
-      const iv = setInterval(() => {
-        const el = Date.now() - startTs;
-        const pct = Math.min(99, Math.floor((el / 60000) * 100));
-        if (cPct) cPct.textContent = pct + "%";
-        if (cBar) cBar.style.width = pct + "%";
-        if (stageIdx < stages.length && el >= stages[stageIdx][0]) {
-          const txt = stages[stageIdx][2];
-          if (cStep) cStep.textContent = txt;
-          写入日志(cLog, startTs, txt);
-          stageIdx++;
-        }
-        if (el >= 60000) {
-          clearInterval(iv);
-          if (cPct) cPct.textContent = "100%";
-          if (cBar) cBar.style.width = "100%";
-          resolve();
-        }
-      }, 400);
-    });
-
     try {
-      const res = await checkPromise;
+      const res = await api.check();
       if (!res || !res.ok) {
-        card.innerHTML =
-          '<div class="rb-upd-head"><span class="rb-upd-title">Không kiểm tra được GitHub</span></div>' +
-          '<div class="rb-upd-ask">' + String(res && res.error ? res.error : "Lỗi kết nối mạng").replace(/[<>&"]/g, "") + '</div>';
+        card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Không kiểm tra được GitHub</span></div><div class="rb-upd-ask">' + escHtml(res && res.error ? res.error : "Lỗi kết nối mạng") + '</div>';
         addBack(card);
-        entries.scrollTop = entries.scrollHeight;
         return;
       }
-      const cur = String((res.local && res.local.version) || "25.2.2").replace(/[<>&"]/g, "");
-      const rem = String((res.remote && res.remote.version) || "latest").replace(/[<>&"]/g, "");
-      const notesArr = Array.isArray(res.remote && res.remote.changelog) ? res.remote.changelog : [];
-      const notesHtml = notesArr.length
-        ? '<div class="rb-upd-notes">' + notesArr.map((n) => "• " + String(n).replace(/[<>&"]/g, "")).join("<br>") + '</div>'
-        : "";
-      const hasNew = Boolean(res.hasUpdate);
-      const askText = hasNew
-        ? "Đã có phiên bản mới trên GitHub (thời gian tải & cài khoảng 2 phút). Bạn có muốn cập nhật ngay không?"
-        : "Bạn đang dùng phiên bản mới nhất. Bạn có muốn tải lại và cập nhật lại không (~2 phút)?";
-
-      card.innerHTML =
-        '<div class="rb-upd-head">' +
-          '<span class="rb-upd-title">ruaxbonz.com · Cập nhật</span>' +
-          '<span class="rb-upd-badge" data-new="' + (hasNew ? "1" : "0") + '"><i></i>' + (hasNew ? "Có bản mới" : "Đã mới nhất") + '</span>' +
-        '</div>' +
-        '<div class="rb-upd-grid">' +
-          '<div class="rb-upd-cell"><span>Hiện tại</span><strong>' + cur + '</strong></div>' +
-          '<div class="rb-upd-cell"><span>GitHub</span><strong>' + rem + '</strong></div>' +
-        '</div>' +
-        notesHtml +
-        '<div class="rb-upd-ask">' + askText + '</div>' +
-        '<div class="rb-upd-actions">' +
-          '<button type="button" class="rb-upd-yes">' + (hasNew ? "Cập nhật ngay" : "Có, cập nhật lại") + '</button>' +
-          '<button type="button" class="rb-upd-no">' + (hasNew ? "Để sau" : "Không, hủy") + '</button>' +
-        '</div>';
-
-      const yesBtn = card.querySelector(".rb-upd-yes");
-      const noBtn = card.querySelector(".rb-upd-no");
-      if (yesBtn) yesBtn.onclick = () => { 执行在线更新(card); };
-      if (noBtn) {
-        noBtn.onclick = () => {
-          const act = card.querySelector(".rb-upd-actions");
-          if (act) act.remove();
-          const ask = card.querySelector(".rb-upd-ask");
-          if (ask) ask.textContent = "Đã hủy cập nhật. Gõ /capnhat bất cứ lúc nào để kiểm tra lại.";
-        };
-      }
-      addBack(card);
-      entries.scrollTop = entries.scrollHeight;
+      渲染更新提示(card, res, false);
     } catch (err) {
-      card.innerHTML =
-        '<div class="rb-upd-head"><span class="rb-upd-title">Lỗi kiểm tra cập nhật</span></div>' +
-        '<div class="rb-upd-ask">' + String(err && err.message ? err.message : err).replace(/[<>&"]/g, "") + '</div>';
+      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Lỗi kiểm tra cập nhật</span></div><div class="rb-upd-ask">' + escHtml(err && err.message ? err.message : err) + '</div>';
       addBack(card);
-      entries.scrollTop = entries.scrollHeight;
     }
   }
+
+  let notifiedVer = "";
+  async function tuDongKiemTraCapNhat() {
+    if (updating || !window.rbUpdater || typeof window.rbUpdater.check !== "function") return;
+    try {
+      const res = await window.rbUpdater.check();
+      if (!res || !res.ok || !res.hasUpdate || !res.remote || !res.remote.version) return;
+      const ver = String(res.remote.version);
+      if (notifiedVer === ver) return;
+      notifiedVer = ver;
+      const card = 构建更新卡片();
+      card.dataset.rbAutoUpd = ver;
+      渲染更新提示(card, res, true);
+      if (typeof onNotify === "function") onNotify("Có bản mới " + ver, ver);
+    } catch {}
+  }
+  setTimeout(tuDongKiemTraCapNhat, 4500);
+  setInterval(tuDongKiemTraCapNhat, 4 * 3600 * 1000);
 
   async function 显示更新完成提示() {
     const api = window.rbUpdater;
@@ -335,24 +327,6 @@
           return `<div><b>[${esc(r.sha)}]</b> ${esc(r.msg)}${isCur ? ' <span style="color:#30d158">● Đang dùng</span>' : ""}${dt ? ' <span style="opacity:.6">(' + esc(dt) + ')</span>' : ""}</div>`;
         }).join("") + '</div>'
       : "<div>Chưa tải được lịch sử từ GitHub</div>";
-    const macDiskSvg = (dp, i) => {
-      const led = dp >= 80 ? "#f59e0b" : "#30d158";
-      return `<svg viewBox="0 0 36 36"><defs>` +
-        `<linearGradient id="rbMacT${i}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f8fafc"/><stop offset="48%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>` +
-        `<linearGradient id="rbMacF${i}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="45%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>` +
-        `</defs>` +
-        `<path d="M7.5 6.5Q8 4.5 10.5 4.5H25.5Q28 4.5 28.5 6.5L32.4 22.8Q32.7 24.2 31 24.2H5Q3.3 24.2 3.6 22.8Z" fill="url(#rbMacT${i})" stroke="rgba(255,255,255,0.65)" stroke-width="0.6"/>` +
-        `<path d="M10.5 4.8H18.5L12.5 23.6H6Z" fill="rgba(255,255,255,0.28)"/>` +
-        `<g transform="translate(13.4,7.4) scale(0.38)" fill="#475569" opacity="0.62">` +
-          `<path d="M14.9 4.5c.6-.7 1-1.7.9-2.7-.9.1-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z"/>` +
-          `<path d="M17.3 12.6c0-2 1.6-2.9 1.7-3-.9-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7c-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.7 1.8-1 2.5-2c.8-1.1 1.1-2.2 1.1-2.3 0-.1-2.2-.8-2.2-3.1z"/>` +
-        `</g>` +
-        `<rect x="3.5" y="22.4" width="29" height="8.2" rx="2.5" fill="url(#rbMacF${i})" stroke="rgba(255,255,255,0.28)" stroke-width="0.5"/>` +
-        `<rect x="6.5" y="26.1" width="16" height="1.5" rx="0.75" fill="#0f172a" opacity="0.68"/>` +
-        `<circle cx="28" cy="26.8" r="1.4" fill="${led}"/>` +
-        `<circle cx="28" cy="26.8" r="2.8" fill="${led}" opacity="0.28"/>` +
-      `</svg>`;
-    };
     const diskArr = sys && Array.isArray(sys.disks) ? sys.disks : [];
     const diskHtml = diskArr.length
       ? diskArr.map((d, idx) => {

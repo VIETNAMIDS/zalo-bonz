@@ -58,22 +58,27 @@ try {
   const _RB_REPO = "VIETNAMIDS/zalo-bonz";
   const _RB_BRANCH = "main";
   const _RB_RAW = "https://raw.githubusercontent.com/" + _RB_REPO + "/" + _RB_BRANCH + "/";
-  const _RB_DEFAULT_FILES = [
-    "version.json",
-    "bot/patcher/cli.js",
-    "bot/local-chat.js",
-    "bot/local-chat.css",
-    "bot/local-performance.js",
-    "bot/installer/avatar.png",
-    "bot/installer/app-full.ico"
-  ];
+  const _RB_DEFAULT_FILES = ["version.json","bot/patcher/cli.js","bot/local-chat.js","bot/local-chat.css","bot/local-performance.js","bot/installer/avatar.png","bot/installer/app-full.ico"];
   const _rbInstallDir = () => _rbPath.resolve(_rbPath.dirname(process.execPath), "..");
   const _rbReadLocalVer = () => {
     const p = _rbPath.join(_rbInstallDir(), "bot", "version.json");
-    try {
-      if (_rbFs.existsSync(p)) return JSON.parse(_rbFs.readFileSync(p, "utf8"));
-    } catch {}
+    try { if (_rbFs.existsSync(p)) return JSON.parse(_rbFs.readFileSync(p, "utf8")); } catch {}
     return { version: "25.2.2-glass.1", repo: _RB_REPO, branch: _RB_BRANCH };
+  };
+  const _rbReadDisks = () => {
+    const disks = [];
+    try {
+      const raw = _rbCp.execFileSync("wmic", ["logicaldisk", "get", "DeviceID,FreeSpace,Size,VolumeName", "/format:csv"], { encoding: "utf8", timeout: 4000, windowsHide: true });
+      for (const line of raw.split(/\\r?\\n/)) {
+        const cols = line.trim().split(",");
+        if (cols.length >= 5 && /^[A-Z]:$/i.test(cols[1])) {
+          const free = Number(cols[2]) || 0, size = Number(cols[3]) || 0, rawLbl = (cols[4] || "").trim();
+          const label = rawLbl && !rawLbl.includes("?") ? rawLbl : "";
+          if (size > 0) disks.push({ id: cols[1], label, freeGb: (free / 1073741824).toFixed(1), usedGb: ((size - free) / 1073741824).toFixed(1), totalGb: (size / 1073741824).toFixed(1), pct: Math.round(((size - free) / size) * 100) });
+        }
+      }
+    } catch {}
+    return disks;
   };
   const _rbFetchBuf = (url, depth = 0) => new Promise((resolve, reject) => {
     if (depth > 5) return reject(new Error("Too many redirects"));
@@ -146,24 +151,7 @@ try {
             }));
           }
         } catch {}
-        const disks = [];
-        try {
-          const rawDisk = _rbCp.execFileSync("wmic", ["logicaldisk", "get", "DeviceID,FreeSpace,Size,VolumeName", "/format:csv"], { encoding: "utf8", timeout: 4000, windowsHide: true });
-          for (const line of rawDisk.split(/\\r?\\n/)) {
-            const cols = line.trim().split(",");
-            if (cols.length >= 5 && /^[A-Z]:$/i.test(cols[1])) {
-              const id = cols[1];
-              const free = Number(cols[2]) || 0;
-              const size = Number(cols[3]) || 0;
-              const rawLbl = (cols[4] || "").trim();
-              const label = rawLbl && !rawLbl.includes("?") ? rawLbl : "";
-              if (size > 0) {
-                const used = Math.max(0, size - free);
-                disks.push({ id, label, usedGb: (used / 1073741824).toFixed(1), totalGb: (size / 1073741824).toFixed(1), pct: Math.round((used / size) * 100) });
-              }
-            }
-          }
-        } catch {}
+        const disks = _rbReadDisks();
         return {
           ok: true, hostname: _rbOs.hostname(), user: (_rbOs.userInfo && _rbOs.userInfo().username) || "user",
           os: (typeof _rbOs.version === "function" ? _rbOs.version() : _rbOs.type()) + " (" + _rbOs.release() + ")", arch: _rbOs.arch(),
@@ -279,28 +267,34 @@ try {
 
         sendSp(92, "Đang lấy thông tin nhà mạng…", { pingMs, jitterMs, downMbps, upMbps });
         let isp = "", ip = "", loc = "";
-        try {
-          const j = JSON.parse((await _rbFetchBuf("https://ipwho.is/")).toString("utf8"));
-          ip = j.ip || "";
-          isp = (j.connection && (j.connection.isp || j.connection.org)) || "";
-          loc = [j.city, j.country].filter(Boolean).join(", ");
-        } catch {}
+        try { const j = JSON.parse((await _rbFetchBuf("https://ipwho.is/")).toString("utf8")); ip = j.ip || ""; isp = (j.connection && (j.connection.isp || j.connection.org)) || ""; loc = [j.city, j.country].filter(Boolean).join(", "); } catch {}
         sendSp(100, "Hoàn tất kiểm tra tốc độ mạng!");
         return { ok: true, pingMs, jitterMs, downMbps, upMbps, ip, isp, loc };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
     _rbUIpc.handle("rb-check-update", async () => {
       try {
-        const local = _rbReadLocalVer();
-        const raw = await _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now());
-        const remote = JSON.parse(raw.toString("utf8"));
-        const hasUpdate = Boolean(remote && remote.version && remote.version !== local.version);
-        return { ok: true, local, remote, hasUpdate, repo: _RB_REPO };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
+        const local = _rbReadLocalVer(), installDir = _rbInstallDir(), drvId = installDir.slice(0, 2).toUpperCase(), disks = _rbReadDisks();
+        const disk = disks.find((d) => d.id.toUpperCase() === drvId) || disks[0] || null;
+        const [raw, rawCommit, rawTree] = await Promise.all([
+          _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now()),
+          _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/commits/" + _RB_BRANCH).catch(() => null),
+          _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/git/trees/" + _RB_BRANCH + "?recursive=1").catch(() => null),
+        ]);
+        const _rbIsNewer = (r, l) => { const a = (String(r || "").match(/\\d+/g) || []).map(Number), b = (String(l || "").match(/\\d+/g) || []).map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; };
+        const remote = JSON.parse(raw.toString("utf8")), hasUpdate = Boolean(remote && remote.version && _rbIsNewer(remote.version, local.version));
+        const files = Array.isArray(remote.files) && remote.files.length ? remote.files : _RB_DEFAULT_FILES;
+        let author = remote.author || "ruaxbonz", releaseDate = remote.buildDate || "", sha = "", totalBytes = 0;
+        try {
+          const jc = rawCommit && JSON.parse(rawCommit.toString("utf8"));
+          if (jc && jc.commit) { author = (jc.commit.author && jc.commit.author.name) || author; releaseDate = (jc.commit.author && jc.commit.author.date) || releaseDate; sha = (jc.sha || "").slice(0, 7); }
+        } catch {}
+        try {
+          const jt = rawTree && JSON.parse(rawTree.toString("utf8"));
+          if (jt && Array.isArray(jt.tree)) { const sz = {}; for (const t of jt.tree) if (t.path) sz[t.path] = t.size || 0; for (const f of files) totalBytes += sz[f] || 0; }
+        } catch {}
+        return { ok: true, local, remote, hasUpdate, repo: _RB_REPO, meta: { author, releaseDate, sha, totalBytes, fileCount: files.length, installDir, disk } };
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
     _rbUIpc.handle("rb-consume-update-result", async () => {
       try {
