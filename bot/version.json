@@ -1,11 +1,10 @@
 {
-  "version": "25.2.2-glass.34",
+  "version": "25.2.2-glass.35",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Siết chặt _safeAppDir chống xâm chiếm thư mục dùng chung (chỉ xóa chính xác thư mục khớp tên app) & tách video/file khỏi Cache",
-    "Xóa tuần tự từng tệp/mục từ từ kèm tiến trình % thật, sửa lỗi HTML escape mất ký tự &, ép hiển thị avatar app 34x34 rõ nét & dọn Cache sau khi gỡ",
+    "Khi dọn sạch 100% xong tự động thu gọn xóa khung log/tiến trình rườm rà và bật thẻ Chúc mừng! Clean sạch 100% kèm chuông & thông báo Dynamic Island",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

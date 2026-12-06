@@ -306,7 +306,7 @@
   const __rbBack = () => { menu(); entries.scrollTop = entries.scrollHeight; };
   const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
   const __rbSpd = window.__rbInitSpeedUi ? window.__rbInitSpeedUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
-  const __rbCln = window.__rbInitCleanUi ? window.__rbInitCleanUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
+  const __rbCln = window.__rbInitCleanUi ? window.__rbInitCleanUi({ addMessage, entries, onBack: __rbBack, getLang: () => language, onNotify: (t) => 触发回复提醒(t) }) : null;
   const 检查在线更新 = () => { if (__rbUpd) __rbUpd.检查在线更新(); };
   const 运行测速 = () => { if (__rbSpd) __rbSpd.运行测速(); };
   const 运行清理 = () => { if (__rbCln) __rbCln.renderCleanMenu(); };

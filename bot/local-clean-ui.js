@@ -1,5 +1,5 @@
 (() => {
-  window.__rbInitCleanUi = function ({ addMessage, entries, onBack, getLang }) {
+  window.__rbInitCleanUi = function ({ addMessage, entries, onBack, getLang, onNotify }) {
     let busy = false;
     const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const fmtSize = (b) => {
@@ -124,23 +124,37 @@
         }
         const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
         const totalBytes = (Number(res.freed) || 0) + (Number(res.appBytes) || 0);
-        const title = okTextFn ? okTextFn(res) : (res.removed > 0 ? "Clean sạch 100% hoàn tất!" : "Hệ thống đã sạch bóng 100%!");
+        const title = okTextFn ? okTextFn(res) : (res.removed > 0 ? "Chúc mừng! Đã Clean sạch 100%!" : "Chúc mừng! Hệ thống đã sạch 100%!");
         if (pEl) pEl.textContent = "100%";
         if (bEl) bEl.style.width = "100%";
-        if (stEl) stEl.textContent = "Hoàn tất 100%";
+        if (stEl) stEl.textContent = "Hoàn tất 100% · Đang dọn khung tiến trình…";
         if (dEl) dEl.textContent = "";
         addLog("Hoàn tất kiểm tra & làm sạch 100% trong " + elapsedSec + "s");
-        const done = document.createElement("div");
-        done.className = "rb-cln-done";
-        done.innerHTML =
-          '<div class="rb-cln-done-top">✓ ' + esc(title) + '</div>' +
-          '<div class="rb-cln-done-stats">' +
-            (res.removed > 0 ? '<span class="rb-cln-stat">Đã xóa: <b>' + res.removed + ' tệp</b></span>' : '<span class="rb-cln-stat">Trạng thái: <b>Sạch 100%</b></span>') +
-            '<span class="rb-cln-stat">Giải phóng: <b>' + esc(fmtSize(totalBytes)) + '</b></span>' +
-            '<span class="rb-cln-stat">Thời gian: <b>' + elapsedSec + 's</b></span>' +
-          '</div>';
-        prog.insertBefore(done, logEl);
+        if (typeof onNotify === "function") onNotify("Chúc mừng! Clean sạch 100% · " + fmtSize(totalBytes));
         if (doneCb) doneCb(res);
+        setTimeout(() => {
+          if (!prog.isConnected) return;
+          prog.style.opacity = "0";
+          prog.style.transform = "translateY(-4px)";
+          setTimeout(() => {
+            if (!prog.isConnected) return;
+            const cong = document.createElement("div");
+            cong.className = "rb-cln-congrats";
+            cong.dataset.progWrap = "1";
+            cong.innerHTML =
+              '<div class="rb-cln-cong-head">' +
+                '<div class="rb-cln-cong-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>' +
+                '<div style="flex:1;min-width:0"><b>' + esc(title) + '</b><small>Toàn bộ mục tạm và bộ nhớ đệm đã được xóa gọn sạch sẽ.</small></div>' +
+              '</div>' +
+              '<div class="rb-cln-done-stats">' +
+                (res.removed > 0 ? '<span class="rb-cln-stat">Đã xóa: <b>' + res.removed + ' tệp</b></span>' : '<span class="rb-cln-stat">Trạng thái: <b>Sạch 100%</b></span>') +
+                '<span class="rb-cln-stat">Giải phóng: <b>' + esc(fmtSize(totalBytes)) + '</b></span>' +
+                '<span class="rb-cln-stat">Thời gian: <b>' + elapsedSec + 's</b></span>' +
+              '</div>';
+            prog.replaceWith(cong);
+            entries.scrollTop = entries.scrollHeight;
+          }, 280);
+        }, 950);
       } finally {
         try { unsub(); } catch {}
         busy = false;
