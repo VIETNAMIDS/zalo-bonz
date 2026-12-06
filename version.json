@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.48",
+  "version": "25.2.2-glass.49",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Hoàn thiện đồng bộ toàn bộ 4 mục con của /clean (Dọn dữ liệu Zalo, Quản lý ứng dụng dạng bảng kính phân cách mảnh, Dọn nhanh toàn máy & kết quả Gỡ bỏ rõ tên app)",
-    "Thiết kế lại menu Lưu trữ & Dọn dẹp với icon nét mảnh & icon ổ SSD nhôm 3D",
+    "Khi gỡ ứng dụng hoặc dọn dữ liệu xong, tự hiển thị thẻ thông báo riêng 'Đã xóa thành công' kèm avatar thật của app, dung lượng giải phóng, thông tin app và ổ đĩa 3D",
+    "Đồng bộ giao diện macOS Glass cho toàn bộ các màn con /clean",
     "Dùng original-fs + Robocopy /MT:8 bất đồng bộ cho Move App"
   ],
   "files": [

@@ -17,6 +17,19 @@
       ["cache", "Bộ nhớ đệm", "Cache tạm, GPUCache & nhật ký", '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/></svg>'],
     ];
 
+    const diskSvg = (dp, uid) => {
+      const led = dp >= 80 ? "#f59e0b" : "#30d158";
+      return '<svg viewBox="0 0 36 36"><defs><linearGradient id="rbClDT' + uid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f8fafc"/><stop offset="50%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient><linearGradient id="rbClDF' + uid + '" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><path d="M7.5 6.5Q8 4.5 10.5 4.5H25.5Q28 4.5 28.5 6.5L32.4 22.8Q32.7 24.2 31 24.2H5Q3.3 24.2 3.6 22.8Z" fill="url(#rbClDT' + uid + ')" stroke="rgba(255,255,255,0.6)" stroke-width="0.6"/><rect x="3.5" y="22.4" width="29" height="8.2" rx="2.5" fill="url(#rbClDF' + uid + ')"/><rect x="6.5" y="26.1" width="15" height="1.4" rx="0.7" fill="#0f172a" opacity="0.7"/><circle cx="28" cy="26.8" r="1.4" fill="' + led + '"/></svg>';
+    };
+    const clearDoneNotes = () => document.querySelectorAll("[data-rb-done-note]").forEach((el) => (el.closest(".rb-local-msg") || el).remove());
+    const findAppDrive = (app, drives) => {
+      if (!Array.isArray(drives) || !drives.length) return null;
+      const raw = [app && app.loc, app && app.icon, app && app.uninst].find((s) => /([A-Za-z]):[\\/]/.test(String(s || "")));
+      const m = raw && String(raw).match(/([A-Za-z]):[\\/]/);
+      const id = m ? (m[1].toUpperCase() + ":") : "C:";
+      return drives.find((d) => String(d.id || "").toUpperCase() === id) || drives[0];
+    };
+
     function attachFoot(card, onSubBack) {
       const w = document.createElement("div");
       w.className = "rb-back-row";
@@ -25,14 +38,14 @@
         const sb = document.createElement("button");
         sb.type = "button"; sb.className = "rb-back-btn";
         sb.textContent = "← Chọn Clean khác";
-        sb.onclick = () => onSubBack();
+        sb.onclick = () => { clearDoneNotes(); onSubBack(); };
         w.appendChild(sb);
       }
       if (typeof onBack === "function") {
         const mb = document.createElement("button");
         mb.type = "button"; mb.className = "rb-back-btn";
         mb.textContent = "← Quay trở về";
-        mb.onclick = () => onBack();
+        mb.onclick = () => { clearDoneNotes(); onBack(); };
         w.appendChild(mb);
       }
       card.appendChild(w);
@@ -71,7 +84,7 @@
       return box;
     }
 
-    async function runWithProg(card, apiCall, doneCb, okTextFn) {
+    async function runWithProg(card, apiCall, doneCb, okMetaFn) {
       if (busy) return;
       const api = window.rbClean;
       busy = true;
@@ -100,7 +113,7 @@
         logEl.appendChild(r);
         logEl.scrollTop = logEl.scrollHeight;
       };
-      addLog("Bắt đầu quét & làm sạch từ từ…");
+      addLog("Bắt đầu quét & làm sạch…");
       const unsub = api.onProgress((info) => {
         if (!info) return;
         const pct = Math.max(0, Math.min(100, Number(info.pct) || 0));
@@ -129,32 +142,47 @@
         }
         const elapsedSec = ((Date.now() - t0) / 1000).toFixed(1);
         const totalBytes = (Number(res.freed) || 0) + (Number(res.appBytes) || 0);
-        const title = okTextFn ? okTextFn(res) : (res.removed > 0 ? "Chúc mừng! Đã Clean sạch 100%!" : "Chúc mừng! Hệ thống đã sạch 100%!");
+        const meta = okMetaFn ? okMetaFn(res) : {};
+        const title = meta.title || (res.removed > 0 ? "Đã xóa thành công" : "Hệ thống đã sạch");
         if (pEl) pEl.textContent = "100%";
         if (bEl) bEl.style.width = "100%";
-        if (stEl) stEl.textContent = "Hoàn tất 100% · Đang dọn khung tiến trình…";
+        if (stEl) stEl.textContent = "Đã xóa thành công (" + elapsedSec + "s)";
         if (dEl) dEl.textContent = "";
-        addLog("Hoàn tất kiểm tra & làm sạch 100% trong " + elapsedSec + "s");
-        if (typeof onNotify === "function") onNotify("Chúc mừng! Clean sạch 100% · " + fmtSize(totalBytes));
+        addLog("Hoàn tất · Giải phóng " + fmtSize(totalBytes) + " trong " + elapsedSec + "s");
+        if (typeof onNotify === "function") onNotify("Đã xóa thành công · Giải phóng " + fmtSize(totalBytes));
         if (doneCb) doneCb(res);
+        const drvRes = window.rbMove && typeof window.rbMove.getDrives === "function" ? await window.rbMove.getDrives().catch(() => null) : null;
+        const drv = findAppDrive(meta.app, drvRes && drvRes.ok ? drvRes.drives : []);
+        const dp = drv ? Math.max(2, Math.min(100, Number(drv.pct) || 40)) : 40;
+        const uid = "dn" + Date.now();
+        const drvText = drv ? (drv.id + (drv.label ? (" (" + drv.label + ")") : "") + " · Trống " + drv.freeGb + " / " + (drv.totalGb || drv.freeGb) + " GB") : "Ổ hệ thống";
+        const avtHtml = meta.icon
+          ? '<img src="' + esc(meta.icon) + '" alt="">'
+          : (meta.mono ? esc(meta.mono) : '<svg width="17" height="17" fill="none" stroke="#34d399" stroke-width="2.2" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>');
+        const appInfoText = meta.app
+          ? [meta.app.pub, meta.app.ver ? ("v" + meta.app.ver) : "", meta.app.loc].filter(Boolean).join(" · ") || "Ứng dụng Windows"
+          : (meta.sub || "Bộ nhớ đệm & tệp tạm");
         setTimeout(() => {
-          if (!prog.isConnected) return;
-          prog.style.opacity = "0";
-          prog.style.transform = "translateY(-4px)";
-          setTimeout(() => {
-            if (!prog.isConnected) return;
-            const cong = document.createElement("div");
-            cong.className = "rb-cln-mv-paths";
-            cong.style.marginTop = "8px";
-            cong.dataset.progWrap = "1";
-            cong.innerHTML =
-              '<div class="rb-mv-row"><span class="rb-mv-k">Kết quả</span><span class="rb-mv-v"><span class="rb-mv-dot"></span>' + esc(title) + '</span></div>' +
+          if (prog.isConnected) prog.remove();
+          const noteCard = document.createElement("div");
+          noteCard.className = "rb-cln-done-card";
+          noteCard.dataset.rbDoneNote = "1";
+          noteCard.innerHTML =
+            '<div class="rb-cln-done-hdr">' +
+              '<div class="rb-cln-done-avt">' + avtHtml + '</div>' +
+              '<div class="rb-cln-done-meta"><b>' + esc(title) + '</b><small>' + esc(meta.sub || (meta.app ? "Đã gỡ cài đặt & dọn sạch dữ liệu" : "Đã xóa thành công")) + '</small></div>' +
+              '<span class="rb-upd-badge" data-new="0"><i></i>' + elapsedSec + 's</span>' +
+            '</div>' +
+            '<div class="rb-cln-mv-paths">' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Trạng thái</span><span class="rb-mv-v"><span class="rb-mv-dot"></span>Đã xóa thành công</span></div>' +
               '<div class="rb-mv-row"><span class="rb-mv-k">Giải phóng</span><span class="rb-mv-v">' + esc(fmtSize(totalBytes)) + (res.removed > 0 ? (' · ' + res.removed + ' tệp') : '') + '</span></div>' +
-              '<div class="rb-mv-row"><span class="rb-mv-k">Thời gian</span><span class="rb-mv-v">' + elapsedSec + 's</span></div>';
-            prog.replaceWith(cong);
-            entries.scrollTop = entries.scrollHeight;
-          }, 280);
-        }, 950);
+              '<div class="rb-mv-row"><span class="rb-mv-k">' + (meta.app ? "Thông tin app" : "Phạm vi") + '</span><span class="rb-mv-v">' + esc(appInfoText) + '</span></div>' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Ổ đĩa</span><span class="rb-mv-v"><span class="rb-cln-done-disk"><span class="rb-mv-disk">' + diskSvg(dp, uid) + '</span><span>' + esc(drvText) + '</span></span></span></div>' +
+            '</div>';
+          const b = addMessage("");
+          b.replaceChildren(noteCard);
+          entries.scrollTop = entries.scrollHeight;
+        }, 550);
       } finally {
         try { unsub(); } catch {}
         busy = false;
@@ -244,7 +272,7 @@
           const fresh = await api.scanZalo();
           if (fresh && fresh.ok) Object.assign(sum, fresh.summary);
           draw();
-        });
+        }, () => ({ title: "Đã xóa thành công dữ liệu Zalo", sub: selected.size + " danh mục đã dọn sạch" }));
         const delAll = document.createElement("button");
         delAll.type = "button"; delAll.className = "rb-cln-go-all";
         delAll.textContent = "Dọn tất cả";
@@ -252,7 +280,7 @@
           const fresh = await api.scanZalo();
           if (fresh && fresh.ok) Object.assign(sum, fresh.summary);
           draw();
-        });
+        }, () => ({ title: "Đã xóa thành công toàn bộ dữ liệu Zalo", sub: "Hình ảnh, Voice, Liên kết, Sticker & Cache" }));
         acts.appendChild(delSel); acts.appendChild(delAll);
         card.appendChild(acts);
         attachFoot(card, () => renderCleanMenu(card));
@@ -362,7 +390,7 @@
             runWithProg(card, () => api.uninstallApp(app), () => {
               allApps = allApps.filter((x) => x !== app);
               drawList();
-            }, (r) => "Đã gỡ " + app.name + (r.freed > 0 ? " · Dọn " + fmtSize(r.freed) : ""));
+            }, (r) => ({ title: "Đã xóa thành công · " + app.name, app, icon: iconMap[app.name] || "", mono: mono(app.name), sub: r.freed > 0 ? ("Gỡ cài đặt & dọn thêm " + fmtSize(r.freed) + " tệp dư") : "Gỡ cài đặt & dọn sạch Registry" }));
           };
           row.appendChild(del);
           listBox.appendChild(row);
