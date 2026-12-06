@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.7",
+  "version": "25.2.2-glass.8",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Chuyen sang wscript.exe VBS de khoi dong cua so con cap nhat (het cua so den cmd/findstr)",
-    "Tu dong tat Zalo -> va app.asar -> mo lai Zalo -> man hinh Welcome to ruaxbonz Zalo",
-    "Toan bo ma nguon gon <= 500 dong moi file"
+    "Sua loi ELECTRON_RUN_AS_NODE (them process.noAsar = true) de tu va app.asar 100% thanh cong khi /capnhat",
+    "Cua so con hien trang thai dang khoi dong Zalo -> tu mo lai Zalo -> man hinh Welcome to ruaxbonz Zalo",
+    "Toan bo ma nguon gon <= 500 dong moi file, giao dien Apple Liquid Glass dong bo"
   ],
   "files": [
     "version.json",
