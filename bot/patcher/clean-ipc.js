@@ -288,9 +288,25 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       }
     });
 
-    _cIpc.handle("rb-clean-apps", async () => {
+    const _iconFile = _cPath.join(process.env.LOCALAPPDATA || _cOs.tmpdir(), "ZaloPC", "rb_app_icons_v2.json");
+    const _iconCache = new Map();
+    try {
+      if (_cFs.existsSync(_iconFile)) {
+        const saved = JSON.parse(_cFs.readFileSync(_iconFile, "utf8"));
+        for (const [k, v] of Object.entries(saved || {})) _iconCache.set(k, v);
+      }
+    } catch {}
+    const _saveIconCache = () => {
+      try { _cFs.writeFileSync(_iconFile, JSON.stringify(Object.fromEntries(_iconCache)), "utf8"); } catch {}
+    };
+    let _appsCache = null;
+
+    _cIpc.handle("rb-clean-apps", async (_ev, forceRefresh) => {
       try {
         const admin = await _checkAdmin();
+        if (_appsCache && !forceRefresh && Date.now() - _appsCache.at < 45000) {
+          return { ok: true, admin, apps: _appsCache.apps.map((a) => ({ ...a, iconData: _iconCache.get(a.name) || "" })) };
+        }
         const ps = [
           "$paths = @('HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*')",
           "$list = Get-ItemProperty $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and ($_.UninstallString -or $_.QuietUninstallString) -and $_.SystemComponent -ne 1 } | ForEach-Object {",
@@ -298,19 +314,19 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
           "} | Sort-Object name -Unique",
           "$list | ConvertTo-Json -Depth 2 -Compress"
         ].join("\n");
-        const raw = await _runPs(ps, 20000);
+        const raw = await _runPs(ps, 15000);
         const parsed = raw && raw.trim() ? JSON.parse(raw.trim()) : [];
-        const apps = Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
+        const apps = (Array.isArray(parsed) ? parsed : (parsed ? [parsed] : [])).map((a) => ({ ...a, iconData: _iconCache.get(a.name) || "" }));
+        _appsCache = { at: Date.now(), apps };
         return { ok: true, admin, apps };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }
     });
 
-    const _iconCache = new Map();
     _cIpc.handle("rb-clean-icons", async (_ev, items) => {
       try {
-        const list = Array.isArray(items) ? items.slice(0, 48) : [];
+        const list = Array.isArray(items) ? items.slice(0, 80) : [];
         const out = {};
         const todo = [];
         for (const it of list) {
@@ -325,43 +341,33 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
             "$items = ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + b64In + "')) | ConvertFrom-Json)",
             "$res = @{}",
             "foreach ($it in $items) {",
-            "  $cand = @($it.icon, $it.uninst) | Where-Object { $_ }",
             "  $exe = $null",
-            "  foreach ($c in $cand) {",
+            "  foreach ($c in @($it.icon, $it.uninst)) {",
+            "    if (-not $c) { continue }",
             "    $p = ($c -replace '^\"([^\"]+)\".*','$1' -replace ',\\s*-?\\d+\\s*$','').Trim().Trim('\"')",
-            "    if ($p -match '\\.(exe|ico)$' -and (Test-Path -LiteralPath $p -PathType Leaf)) { $exe = $p; break }",
-            "  }",
-            "  if (-not $exe -and $it.loc -and (Test-Path -LiteralPath $it.loc -PathType Container)) {",
-            "    $f = Get-ChildItem -LiteralPath $it.loc -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'unins|crash|update' } | Select-Object -First 1",
-            "    if ($f) { $exe = $f.FullName }",
+            "    if ($p -match '\\.(exe|ico)$' -and [IO.File]::Exists($p)) { $exe = $p; break }",
             "  }",
             "  if ($exe) {",
             "    try {",
             "      $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)",
             "      if ($ic) {",
-            "        $bmp = New-Object System.Drawing.Bitmap(32, 32)",
-            "        $g = [System.Drawing.Graphics]::FromImage($bmp)",
-            "        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic",
-            "        $g.DrawImage($ic.ToBitmap(), 0, 0, 32, 32)",
-            "        $ms = New-Object IO.MemoryStream",
+            "        $bmp = $ic.ToBitmap(); $ms = New-Object IO.MemoryStream",
             "        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)",
             "        $res[$it.name] = 'data:image/png;base64,' + [Convert]::ToBase64String($ms.ToArray())",
-            "        $ms.Dispose(); $g.Dispose(); $bmp.Dispose(); $ic.Dispose()",
+            "        $ms.Dispose(); $bmp.Dispose(); $ic.Dispose()",
             "      }",
             "    } catch {}",
             "  }",
             "}",
             "$res | ConvertTo-Json -Compress"
           ].join("\n");
-          const raw = await _runPs(ps, 15000).catch(() => "");
+          const raw = await _runPs(ps, 12000).catch(() => "");
           if (raw && raw.trim().startsWith("{")) {
             const parsed = JSON.parse(raw.trim());
-            for (const [k, v] of Object.entries(parsed)) {
-              _iconCache.set(k, v);
-              out[k] = v;
-            }
+            for (const [k, v] of Object.entries(parsed)) { _iconCache.set(k, v); out[k] = v; }
           }
           for (const it of todo) if (!_iconCache.has(it.name)) _iconCache.set(it.name, "");
+          _saveIconCache();
         }
         return { ok: true, icons: out };
       } catch (err) {
@@ -414,6 +420,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         const tc = await _wipeSlow(ev, [_cOs.tmpdir()], 92, 98, "Dọn Cache");
         removed += tc.removed; freed += tc.freed;
         try { if (_cSess && _cSess.defaultSession) await _cSess.defaultSession.clearCache(); } catch {}
+        _appsCache = null;
         const appBytes = Math.round((Number(appInfo.sizeMb) || 0) * 1048576);
         _sendCleanProg(ev, 100, "Đã gỡ sạch chính xác " + appInfo.name + " & dọn Cache!", shortReg);
         return { ok: true, removed, freed, appBytes, appName: appInfo.name };

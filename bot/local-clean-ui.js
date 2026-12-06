@@ -297,16 +297,17 @@
         "linear-gradient(135deg,#3b82f6,#14b8a6)",
       ];
       const iconMap = {};
+      for (const a of allApps) if (a.iconData) iconMap[a.name] = a.iconData;
       const hashBg = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return GRADS[Math.abs(h) % GRADS.length]; };
       const mono = (s) => String(s || "AP").replace(/[^a-zA-Z0-9\s]/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "AP";
 
       const hydrateIcons = async (rows) => {
         if (typeof api.getIcons !== "function") return;
         const missing = rows.filter((a) => iconMap[a.name] === undefined);
-        for (let i = 0; i < missing.length; i += 24) {
-          if (!listBox.isConnected) return;
-          const chunk = missing.slice(i, i + 24);
-          const r = await api.getIcons(chunk.map((a) => ({ name: a.name, icon: a.icon, uninst: a.uninst, loc: a.loc }))).catch(() => null);
+        const batches = missing.length > 10 ? [missing.slice(0, 10), missing.slice(10)] : [missing];
+        for (const chunk of batches) {
+          if (!chunk.length || !listBox.isConnected) return;
+          const r = await api.getIcons(chunk.map((a) => ({ name: a.name, icon: a.icon, uninst: a.uninst }))).catch(() => null);
           if (r && r.ok && r.icons) {
             for (const a of chunk) iconMap[a.name] = r.icons[a.name] || "";
             listBox.querySelectorAll("[data-app-ico]").forEach((box) => {
@@ -314,6 +315,7 @@
               if (src && !box.querySelector("img")) {
                 const img = document.createElement("img");
                 img.src = src; img.alt = "";
+                img.style.cssText = "position:absolute;inset:2px;width:30px;height:30px;border-radius:7px;object-fit:contain";
                 box.appendChild(img);
               }
             });

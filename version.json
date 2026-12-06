@@ -1,10 +1,10 @@
 {
-  "version": "25.2.2-glass.36",
+  "version": "25.2.2-glass.37",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Tự động xóa sạch tin nhắn cũ mỗi khi bấm ← Quay trở về, đổi lệnh trong /menu hoặc nhập lệnh mới giúp giao diện Bot local luôn gọn sạch",
+    "Tăng tốc tải icon ứng dụng PC siêu nhanh nhờ cache đĩa (%TEMP%\\rb_app_icons_v2.json), cache danh sách app 45s và trích xuất trực tiếp PNG từ DisplayIcon không quét thư mục chậm",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
