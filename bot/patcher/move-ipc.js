@@ -53,15 +53,17 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
     const _safeSrc = (p) => {
       if (!p || typeof p !== "string") return false;
       const c = _mPath.resolve(p.replace(/^"+|"+$/g, "").trim());
-      if (c.length < 10) return false;
+      if (c.length < 5) return false;
       const low = c.toLowerCase();
       if (low.includes("ruaxbonz") || low.includes("zalo-25.2.2") || low.includes("zalopc")) return false;
+      if (/^[a-z]:\\users\\[^\\]+$/i.test(c)) return false;
       if (/(?:^|\\)(windows|system32|syswow64|users|appdata|local|roaming|locallow|programs|program files|program files \(x86\)|common|common files|programdata|desktop|documents|downloads)$/i.test(c)) return false;
-      if (c.split(/[\\/]+/).filter(Boolean).length < 3) return false;
+      if (c.split(/[\\/]+/).filter(Boolean).length < 2) return false;
       return _mFs.existsSync(c);
     };
 
     const _findSrcDir = (app) => {
+      if (app && app.customDir && _safeSrc(app.customDir)) return _mPath.resolve(app.customDir);
       const cands = [];
       if (app && app.loc) cands.push(String(app.loc).trim());
       for (const s of [app && app.icon, app && app.uninst]) {
@@ -216,16 +218,19 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
     });
   }
 } catch {}
+/* /rb-move-main */
 `;
 
 function 注入迁移预加载(source) {
-  if (source.includes(MOVE_PRELOAD_MARKER)) return source;
-  return source + MOVE_PRELOAD_SNIPPET;
+  let out = source.replace(/\n?\/\* rb-move-preload \*\/[\s\S]*?\/\* \/rb-move-preload \*\/\n?/g, "");
+  if (out.includes(MOVE_PRELOAD_MARKER)) return out;
+  return out + MOVE_PRELOAD_SNIPPET.trimEnd() + "\n/* /rb-move-preload */\n";
 }
 
 function 注入迁移引导(source) {
-  if (source.includes(MOVE_MAIN_MARKER)) return source;
-  return MOVE_MAIN_SNIPPET + source;
+  let out = source.replace(/\n?\/\* rb-move-main \*\/[\s\S]*?\/\* \/rb-move-main \*\/\n?/g, "");
+  if (out.includes(MOVE_MAIN_MARKER)) return out;
+  return MOVE_MAIN_SNIPPET + out;
 }
 
 module.exports = { 注入迁移预加载, 注入迁移引导 };

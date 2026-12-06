@@ -49,6 +49,18 @@
         sub.textContent = "Bước 1: Chọn ứng dụng muốn chuyển sang ổ đĩa/thư mục khác (giữ nguyên Shortcut & chạy bình thường).";
         card.appendChild(sub);
 
+        const pickSrcBtn = document.createElement("button");
+        pickSrcBtn.type = "button"; pickSrcBtn.className = "rb-cln-act";
+        pickSrcBtn.style.marginBottom = "8px";
+        pickSrcBtn.textContent = "📂 Tự chọn thư mục ứng dụng/game bất kỳ trên máy…";
+        pickSrcBtn.onclick = async () => {
+          const pk = await mApi.pickDir();
+          if (!pk || !pk.ok || !pk.path) return;
+          const folder = pk.path.split(/[\\/]+/).filter(Boolean).pop() || pk.path;
+          selectDest({ name: folder, loc: pk.path, customDir: pk.path });
+        };
+        card.appendChild(pickSrcBtn);
+
         const search = document.createElement("input");
         search.type = "text"; search.className = "rb-cln-search";
         search.placeholder = "Tìm ứng dụng muốn chuyển ổ…";

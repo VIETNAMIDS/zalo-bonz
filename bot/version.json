@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.40",
+  "version": "25.2.2-glass.41",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thêm mục 4 trong /clean: Chuyển đổi ổ Ứng dụng (Move App) — chọn app + chọn ổ/thư mục đích, tự động chép an toàn toàn bộ dữ liệu sang ổ mới, tạo cầu nối NTFS Junction & setup chạy bình thường",
-    "Tự động tạo 5 thư mục cache (anh, voice, link, sticker, cache) trong D:\\zalopc\\ruaxbonz\\cache và liên kết dữ liệu ZaloPC",
-    "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
+    "Sửa lỗi mục 4 Chuyển đổi ổ Ứng dụng không nhận app cài sát gốc ổ đĩa (như F:\\Kiro, D:\\Game)",
+    "Thêm nút Tự chọn thư mục ứng dụng/game bất kỳ trên máy để chuyển ổ mọi app portable hoặc game",
+    "Tự động tạo 5 thư mục cache (anh, voice, link, sticker, cache) trong D:\\zalopc\\ruaxbonz\\cache và liên kết dữ liệu ZaloPC"
   ],
   "files": [
     "version.json",
