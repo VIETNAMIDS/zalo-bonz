@@ -129,7 +129,7 @@ namespace RuaxbonzGlassSetup
 
     public class GlassInstallerWindow : Window
     {
-        // Windows 10/11 Acrylic Blur-Behind P/Invoke
+
         private enum AccentState
         {
             ACCENT_DISABLED = 0,
@@ -199,11 +199,9 @@ namespace RuaxbonzGlassSetup
             Background = Brushes.Transparent;
             FontFamily = new FontFamily("Segoe UI Variable, Segoe UI, sans-serif");
 
-            // Load HD embedded avatar.png (fallback to exe icon)
             BitmapSource appIcon = LoadEmbeddedAvatar() ?? LoadSelfIcon();
             if (appIcon != null) Icon = appIcon;
 
-            // Pointer-reactive specular highlight brush (Apple Liquid Glass)
             _specularBrush = new RadialGradientBrush
             {
                 RadiusX = 0.55,
@@ -215,7 +213,6 @@ namespace RuaxbonzGlassSetup
             _specularBrush.GradientStops.Add(new GradientStop(Color.FromArgb(14, 140, 200, 255), 0.45));
             _specularBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), 1.0));
 
-            // Outer glass shell with concentric 24px corner radius & 1px specular rim
             var rimBrush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
             rimBrush.GradientStops.Add(new GradientStop(Color.FromArgb(110, 255, 255, 255), 0.0));
             rimBrush.GradientStops.Add(new GradientStop(Color.FromArgb(38, 180, 220, 255), 0.5));
@@ -236,7 +233,6 @@ namespace RuaxbonzGlassSetup
 
             var rootGrid = new Grid { ClipToBounds = true };
 
-            // Specular highlight layer
             var sheenLayer = new Border
             {
                 CornerRadius = new CornerRadius(23),
@@ -245,7 +241,6 @@ namespace RuaxbonzGlassSetup
             };
             rootGrid.Children.Add(sheenLayer);
 
-            // Top specular hairline edge (Liquid Glass signature light catch)
             var topCatch = new Border
             {
                 VerticalAlignment = VerticalAlignment.Top,
@@ -265,7 +260,6 @@ namespace RuaxbonzGlassSetup
 
             var mainLayout = new DockPanel { Margin = new Thickness(24, 18, 24, 22) };
 
-            // --- Top Bar (macOS traffic lights + glass title pill) ---
             var topBar = new Grid { Height = 30, Margin = new Thickness(0, 0, 0, 14) };
             topBar.MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
 
@@ -302,7 +296,6 @@ namespace RuaxbonzGlassSetup
             };
             topBar.Children.Add(titlePill);
 
-            // Top-right Windows-style glass minimize (−) and close (×) buttons
             var rightControls = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -319,13 +312,10 @@ namespace RuaxbonzGlassSetup
             DockPanel.SetDock(topBar, Dock.Top);
             mainLayout.Children.Add(topBar);
 
-            // --- Content Pages Host ---
             var pageHost = new Grid();
 
-            // ==================== PAGE 1: WELCOME & OPTIONS ====================
             _pageWelcome = new StackPanel();
 
-            // Hero header
             var hero = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -372,7 +362,6 @@ namespace RuaxbonzGlassSetup
             hero.Children.Add(heroText);
             _pageWelcome.Children.Add(hero);
 
-            // Concentric frosted card (14px radius) for install location & options
             var configCard = new Border
             {
                 CornerRadius = new CornerRadius(14),
@@ -457,7 +446,6 @@ namespace RuaxbonzGlassSetup
             configCard.Child = cardStack;
             _pageWelcome.Children.Add(configCard);
 
-            // Bottom action bar
             var actionRow = new Grid();
             actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             actionRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -486,7 +474,6 @@ namespace RuaxbonzGlassSetup
             }
             _pageWelcome.Children.Add(actionRow);
 
-            // ==================== PAGE 2: INSTALLING ====================
             _pageProgress = new StackPanel
             {
                 Visibility = Visibility.Collapsed,
@@ -544,7 +531,6 @@ namespace RuaxbonzGlassSetup
             };
             _pageProgress.Children.Add(_percentText);
 
-            // ==================== PAGE 3: DONE ====================
             _pageDone = new StackPanel
             {
                 Visibility = Visibility.Collapsed,
@@ -637,7 +623,6 @@ namespace RuaxbonzGlassSetup
             outerBorder.Child = rootGrid;
             Content = outerBorder;
 
-            // Pointer-reactive specular highlight movement
             MouseMove += (s, e) =>
             {
                 var pos = e.GetPosition(outerBorder);
@@ -662,7 +647,6 @@ namespace RuaxbonzGlassSetup
                 double dpiX = source != null && source.CompositionTarget != null ? source.CompositionTarget.TransformToDevice.M11 : 1.0;
                 double dpiY = source != null && source.CompositionTarget != null ? source.CompositionTarget.TransformToDevice.M22 : 1.0;
 
-                // Clip Win32 HWND region directly to exact 24px rounded corners (eliminates square Acrylic halo on Win10)
                 int w = (int)Math.Round(Width * dpiX);
                 int h = (int)Math.Round(Height * dpiY);
                 int rx = (int)Math.Round(48 * dpiX);
@@ -670,16 +654,14 @@ namespace RuaxbonzGlassSetup
                 IntPtr rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, rx, ry);
                 if (rgn != IntPtr.Zero) SetWindowRgn(hwnd, rgn, true);
 
-                // Rounded corners on Windows 11
-                int cornerPref = 2; // DWMWCP_ROUND
+                int cornerPref = 2;
                 DwmSetWindowAttribute(hwnd, 33, ref cornerPref, sizeof(int));
 
-                // Acrylic frosted glass blur-behind (Windows 10 1803+ & Windows 11)
                 var accent = new AccentPolicy
                 {
                     AccentState = AccentState.ACCENT_ENABLE_ACRYLICBLURBEHIND,
                     AccentFlags = 2,
-                    GradientColor = 0x55101828 // AABBGGRR subtle dark glass tint
+                    GradientColor = 0x55101828
                 };
                 int size = Marshal.SizeOf(accent);
                 IntPtr ptr = Marshal.AllocHGlobal(size);
@@ -688,7 +670,7 @@ namespace RuaxbonzGlassSetup
                     Marshal.StructureToPtr(accent, ptr, false);
                     var data = new WindowCompositionAttributeData
                     {
-                        Attribute = 19, // WCA_ACCENT_POLICY
+                        Attribute = 19,
                         SizeOfData = size,
                         Data = ptr
                     };
@@ -922,7 +904,7 @@ namespace RuaxbonzGlassSetup
                 var dlg = (IFileOpenDialog)new FileOpenDialogCom();
                 uint opts;
                 dlg.GetOptions(out opts);
-                // FOS_PICKFOLDERS (0x20) | FOS_FORCEFILESYSTEM (0x40)
+
                 dlg.SetOptions(opts | 0x20u | 0x40u);
                 dlg.SetTitle("Chọn ổ đĩa hoặc thư mục cài đặt ruaxbonz Zalo PC");
                 var hwnd = new WindowInteropHelper(this).Handle;
@@ -932,7 +914,7 @@ namespace RuaxbonzGlassSetup
                     dlg.GetResult(out item);
                     if (item != null)
                     {
-                        item.GetDisplayName(0x80058000u, out selected); // SIGDN_FILESYSPATH
+                        item.GetDisplayName(0x80058000u, out selected);
                         Marshal.ReleaseComObject(item);
                     }
                 }
@@ -987,7 +969,7 @@ namespace RuaxbonzGlassSetup
             {
                 await Task.Run(() =>
                 {
-                    // 1) Đóng Zalo đang chạy
+
                     UpdateProgress("Đang đóng tiến trình Zalo đang chạy...", "Kiểm tra Zalo.exe / ZaloCall.exe...", 2);
                     foreach (var name in new[] { "Zalo", "ZaloCall", "ZaloCap", "ZaviMeet" })
                     {
@@ -999,7 +981,6 @@ namespace RuaxbonzGlassSetup
 
                     Directory.CreateDirectory(targetDir);
 
-                    // 2) Giải nén gói dữ liệu Zalo mod
                     UpdateProgress("Đang cài đặt ruaxbonz Zalo PC...", "Đang đọc gói dữ liệu...", 5);
                     using (var fs = new FileStream(exePath, FileMode.Open, FileAccess.Read, FileShare.Read))
                     using (var sub = new SubStream(fs, payloadOffset, payloadLength))
@@ -1031,7 +1012,6 @@ namespace RuaxbonzGlassSetup
                         }
                     }
 
-                    // 3) Tạo Uninstaller giao diện Apple Liquid Glass + đăng ký Programs & Features
                     UpdateProgress("Đang tạo trình gỡ cài đặt...", "Uninstall ruaxbonz.exe", 96);
                     string uninstallerPath = System.IO.Path.Combine(targetDir, "Uninstall ruaxbonz.exe");
                     using (var srcFs = new FileStream(exePath, FileMode.Open, FileAccess.Read, FileShare.Read))
@@ -1049,7 +1029,6 @@ namespace RuaxbonzGlassSetup
                     }
                     RegisterUninstallEntry(targetDir, uninstallerPath);
 
-                    // 4) Tạo shortcut Desktop & Start Menu
                     _installedExePath = System.IO.Path.Combine(targetDir, "Zalo.exe");
                     UpdateProgress("Đang tạo biểu tượng ứng dụng...", "Desktop & Start Menu", 98);
 
@@ -1146,7 +1125,6 @@ namespace RuaxbonzGlassSetup
                         }
                     }
 
-                    // Tự xóa file Uninstall ruaxbonz.exe + thư mục sau khi đóng
                     try
                     {
                         Process.Start(new ProcessStartInfo

@@ -19,7 +19,6 @@
   let flushHandle = 0;
   let flushViaIdle = false;
 
-  // Snapshot of window.__rbTasks suspended while Turbo is active.
   let suspendedTasks = null;
   let savedThemeCss = null;
 
@@ -30,10 +29,7 @@
     suspendedTasks: 0,
   };
 
-  /* ------------------------------------------------------------------ *
-   * 1) Disable heavy glass/blur stylesheets & strip blur from theme vars
-   * ------------------------------------------------------------------ */
-  function stripThemeBlur() {
+  function 清除主题模糊() {
     const themeStyle = document.getElementById("ruaxbonz-theme-vars");
     if (!themeStyle) return;
     if (turbo) {
@@ -48,7 +44,7 @@
     }
   }
 
-  function setGlassSheetsDisabled(disabled) {
+  function 切换玻璃样式表(disabled) {
     let count = 0;
     for (let i = 0; i < GLASS_STYLE_IDS.length; i++) {
       const el = document.getElementById(GLASS_STYLE_IDS[i]);
@@ -58,11 +54,11 @@
       }
     }
     stats.disabledGlassSheets = count;
-    stripThemeBlur();
+    清除主题模糊();
 
     if (disabled && !headObserver && document.head) {
       headObserver = new MutationObserver(() => {
-        if (turbo) stripThemeBlur();
+        if (turbo) 清除主题模糊();
       });
       headObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
     } else if (!disabled && headObserver) {
@@ -71,10 +67,7 @@
     }
   }
 
-  /* ------------------------------------------------------------------ *
-   * 2) Suspend heavy ruaxbonz __rbTasks DOM-scanners while Turbo is ON.
-   * ------------------------------------------------------------------ */
-  function setTasksSuspended(suspend) {
+  function 挂起后台任务(suspend) {
     if (suspend) {
       if (suspendedTasks === null && Array.isArray(window.__rbTasks) && window.__rbTasks.length > 0) {
         suspendedTasks = window.__rbTasks.slice();
@@ -93,10 +86,7 @@
     }
   }
 
-  /* ------------------------------------------------------------------ *
-   * 3) Batched DOM scanning — one observer, idle-coalesced, zero jank.
-   * ------------------------------------------------------------------ */
-  function cancelScheduledFlush() {
+  function 取消延迟扫描() {
     if (!flushHandle) return;
     if (flushViaIdle && typeof cancelIdleCallback === "function") {
       cancelIdleCallback(flushHandle);
@@ -107,17 +97,17 @@
     flushViaIdle = false;
   }
 
-  function processNode(node) {
+  function 处理节点(node) {
     if (!node || node.nodeType !== 1 || !node.isConnected) return;
     if (mediaDefer) {
-      if (node.matches(CHAT_MEDIA_SELECTOR)) tuneMedia(node);
+      if (node.matches(CHAT_MEDIA_SELECTOR)) 优化媒体元素(node);
       const mediaList = node.querySelectorAll(CHAT_MEDIA_SELECTOR);
-      for (let i = 0; i < mediaList.length; i++) tuneMedia(mediaList[i]);
+      for (let i = 0; i < mediaList.length; i++) 优化媒体元素(mediaList[i]);
     }
     if (turbo) {
-      if (node.tagName === "VIDEO") watchVideo(node);
+      if (node.tagName === "VIDEO") 监控视频元素(node);
       const videos = node.querySelectorAll(VIDEO_SELECTOR);
-      for (let i = 0; i < videos.length; i++) watchVideo(videos[i]);
+      for (let i = 0; i < videos.length; i++) 监控视频元素(videos[i]);
     }
   }
 
@@ -131,11 +121,11 @@
     const batch = Array.from(pendingNodes);
     pendingNodes.clear();
     for (let i = 0; i < batch.length; i++) {
-      processNode(batch[i]);
+      处理节点(batch[i]);
     }
   }
 
-  function scheduleFlush() {
+  function 调度扫描() {
     if (flushHandle) return;
     if (typeof requestIdleCallback === "function") {
       flushViaIdle = true;
@@ -158,21 +148,18 @@
             if (node.nodeType === 1) pendingNodes.add(node);
           }
         }
-        if (pendingNodes.size > 0) scheduleFlush();
+        if (pendingNodes.size > 0) 调度扫描();
       });
       domObserver.observe(document.body, { childList: true, subtree: true });
     } else if (!needObserver && domObserver) {
       domObserver.disconnect();
       domObserver = null;
       pendingNodes.clear();
-      cancelScheduledFlush();
+      取消延迟扫描();
     }
   }
 
-  /* ------------------------------------------------------------------ *
-   * 4) Data saver: defer loading/decoding of chat media (images/videos).
-   * ------------------------------------------------------------------ */
-  function tuneMedia(element) {
+  function 优化媒体元素(element) {
     if (!element || tunedMediaSet.has(element)) return;
     const isVideo = element.tagName === "VIDEO";
     const flags = isVideo
@@ -190,7 +177,7 @@
     stats.tunedMedia++;
   }
 
-  function restoreMedia(element) {
+  function 恢复媒体元素(element) {
     const previous = mediaOriginals.get(element);
     if (!previous) return;
     for (const [name, value] of Object.entries(previous)) {
@@ -205,18 +192,15 @@
     if (enabled === mediaDefer) return;
     mediaDefer = enabled;
     if (!enabled) {
-      document.querySelectorAll(CHAT_MEDIA_SELECTOR).forEach(restoreMedia);
+      document.querySelectorAll(CHAT_MEDIA_SELECTOR).forEach(恢复媒体元素);
       stats.tunedMedia = 0;
       syncDomObserver();
       return;
     }
-    document.querySelectorAll(CHAT_MEDIA_SELECTOR).forEach(tuneMedia);
+    document.querySelectorAll(CHAT_MEDIA_SELECTOR).forEach(优化媒体元素);
     syncDomObserver();
   }
 
-  /* ------------------------------------------------------------------ *
-   * 5) Offscreen & hidden-window video parking via IntersectionObserver.
-   * ------------------------------------------------------------------ */
   function parkVideo(video) {
     if (!video || video.paused) return;
     try {
@@ -228,7 +212,7 @@
     } catch {}
   }
 
-  function ensureVideoObserver() {
+  function 初始化视频观察器() {
     if (videoIO || typeof IntersectionObserver !== "function") return;
     videoIO = new IntersectionObserver((entries) => {
       if (!turbo) return;
@@ -243,9 +227,9 @@
     }, { threshold: 0.01 });
   }
 
-  function watchVideo(video) {
+  function 监控视频元素(video) {
     if (!video || observedVideos.has(video)) return;
-    ensureVideoObserver();
+    初始化视频观察器();
     if (videoIO) {
       videoIO.observe(video);
       observedVideos.add(video);
@@ -271,13 +255,13 @@
     turbo = enabled;
     root.classList.toggle("rb-low-power", enabled);
     root.classList.toggle("rb-app-hidden", enabled && document.hidden);
-    setGlassSheetsDisabled(enabled);
-    setTasksSuspended(enabled);
+    切换玻璃样式表(enabled);
+    挂起后台任务(enabled);
 
     if (enabled) {
       root.style.scrollBehavior = "auto";
-      ensureVideoObserver();
-      document.querySelectorAll(VIDEO_SELECTOR).forEach(watchVideo);
+      初始化视频观察器();
+      document.querySelectorAll(VIDEO_SELECTOR).forEach(监控视频元素);
       document.addEventListener("visibilitychange", onVisibilityChange);
       if (document.hidden) pauseAllPlayingVideos();
     } else {
@@ -297,9 +281,6 @@
     syncDomObserver();
   }
 
-  /* ------------------------------------------------------------------ *
-   * Public API — called by local-chat.js whenever preferences change.
-   * ------------------------------------------------------------------ */
   function applyPreferences({ lowPower, dataSaver } = {}) {
     const wantTurbo = lowPower === true;
     const wantMediaDefer = wantTurbo || dataSaver === true;

@@ -104,7 +104,7 @@
     } catch { return "N/A"; }
   }
 
-  function buildSystemAndZaloInfo() {
+  function 获取系统与软件信息() {
     const ua = navigator.userAgent || "";
     const electronVer = (ua.match(/Electron\/([\d.]+)/i) || [])[1] || "N/A";
     const chromeVer = (ua.match(/Chrome\/([\d.]+)/i) || [])[1] || "N/A";
@@ -199,14 +199,14 @@
     });
   }
 
-  function pruneMessages() {
+  function 清理旧消息() {
     if (prefs.prune !== true) return;
     while (entries.children.length > 30) entries.firstElementChild.remove();
   }
 
   let audioContext;
   let islandTimer;
-  function notifyReply(title = prefs.name || copy[language].title) {
+  function 触发回复提醒(title = prefs.name || copy[language].title) {
     const island = document.querySelector(".u459 .u459-i");
     if (island) {
       let ping = island.querySelector(".rb-local-island-ping");
@@ -220,10 +220,10 @@
       clearTimeout(islandTimer);
       islandTimer = setTimeout(() => ping.remove(), 2200);
     }
-    playChime();
+    播放提示音();
   }
 
-  function playChime() {
+  function 播放提示音() {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
     try {
@@ -253,7 +253,7 @@
     bubble.className = "rb-local-bubble" + (side === "self" ? " rb-local-self" : "");
     bubble.textContent = text;
     entries.appendChild(bubble);
-    pruneMessages();
+    清理旧消息();
     return bubble;
   }
 
@@ -270,7 +270,7 @@
     translate();
     controls.forEach((control) => control.setAttribute("aria-pressed", String(control.dataset.language === language)));
     addMessage(copy[language].changed);
-    notifyReply();
+    触发回复提醒();
     entries.scrollTop = entries.scrollHeight;
   }
 
@@ -312,20 +312,20 @@
     infoBtn.type = "button";
     infoBtn.textContent = perfLabels[language].info;
     infoBtn.onclick = () => {
-      addMessage(buildSystemAndZaloInfo());
+      addMessage(获取系统与软件信息());
       entries.scrollTop = entries.scrollHeight;
     };
     performance.appendChild(infoBtn);
     const updBtn = document.createElement("button");
     updBtn.type = "button";
     updBtn.textContent = language === "en" ? "Update (GitHub)" : "Cập nhật (GitHub)";
-    updBtn.onclick = () => { runCapNhat(false); };
+    updBtn.onclick = () => { 检查在线更新(false); };
     performance.appendChild(updBtn);
     bubble.appendChild(performance);
   }
 
   let updating = false;
-  async function applyCapNhat() {
+  async function 执行在线更新() {
     if (updating) return;
     const api = window.rbUpdater;
     if (!api || typeof api.apply !== "function") {
@@ -354,7 +354,7 @@
     }
   }
 
-  async function runCapNhat(autoApply) {
+  async function 检查在线更新(autoApply) {
     const api = window.rbUpdater;
     if (!api || typeof api.check !== "function") {
       addMessage("Không tìm thấy cầu nối cập nhật (rbUpdater). Hãy khởi động lại Zalo sau khi vá.");
@@ -383,7 +383,7 @@
       if (autoApply) {
         addMessage(summary);
         entries.scrollTop = entries.scrollHeight;
-        await applyCapNhat();
+        await 执行在线更新();
         return;
       }
       const b = addMessage(summary);
@@ -392,7 +392,7 @@
       const goBtn = document.createElement("button");
       goBtn.type = "button";
       goBtn.textContent = res.hasUpdate ? "Tải & cài đặt ngay" : "Tải lại & áp dụng ngay";
-      goBtn.onclick = () => { applyCapNhat(); };
+      goBtn.onclick = () => { 执行在线更新(); };
       wrap.appendChild(goBtn);
       b.appendChild(wrap);
       entries.scrollTop = entries.scrollHeight;
@@ -449,7 +449,7 @@
     };
   });
   select("[data-prune]").onchange = (event) => {
-    if (persist({ prune: event.target.checked })) pruneMessages();
+    if (persist({ prune: event.target.checked })) 清理旧消息();
     else {
       event.target.checked = prefs.prune === true;
       feedback.textContent = extra[language].error;
@@ -469,7 +469,7 @@
     };
   });
   const imageRequests = {};
-  async function resizeImage(file, field) {
+  async function 压缩图片(file, field) {
     const image = await createImageBitmap(file);
     try {
       const limit = field === "avatar" ? 256 : 1440;
@@ -496,7 +496,7 @@
       }
       feedback.textContent = extra[language].loading;
       try {
-        const image = await resizeImage(file, field);
+        const image = await 压缩图片(file, field);
         if (imageRequests[field] !== request) return;
         const changes = { [field]: image };
         if (field === "background") changes.backgroundMode = "image";
@@ -527,13 +527,13 @@
       const state = window.__rbLocalPerformanceState?.() || { turbo: prefs.lowPower === true, mediaDefer: prefs.lowPower === true || prefs.dataSaver === true, tunedMedia: 0, parkedVideos: 0 };
       addMessage(perfLabels[language].status(state));
     } else if (command === "/info") {
-      addMessage(buildSystemAndZaloInfo());
+      addMessage(获取系统与软件信息());
     } else if (command === "/capnhat" || command === "capnhat" || command === "/update") {
-      runCapNhat(true);
+      检查在线更新(true);
     } else if (command === "/capnhat check" || command === "/checkupdate") {
-      runCapNhat(false);
+      检查在线更新(false);
     } else addMessage(copy[language].help);
-    notifyReply();
+    触发回复提醒();
     entries.scrollTop = entries.scrollHeight;
     input.focus();
   };
@@ -585,8 +585,8 @@
   const signatures = new Map();
   const fresh = /^(?:vài giây|vừa xong|just now|a few seconds|now|[0-9]{1,2}\s*(?:giây|seconds?(?: ago)?))$/i;
 
-  function scanIncoming() {
-    // Không có gì để vẽ khi cửa sổ đang ẩn — bỏ qua hoàn toàn.
+  function 扫描新消息() {
+
     if (document.hidden) return;
     const search = document.getElementById("contact-search");
     if (!search) { initialized = false; return; }
@@ -602,8 +602,7 @@
       const signature = text + "\n" + String(unread);
       const id = item.dataset.convId || item.dataset.threadId || title;
       const previous = signatures.get(id);
-      // Dòng không đổi thì bỏ qua luôn — tránh đọc layout (getBoundingClientRect)
-      // cho hàng trăm hội thoại mỗi tick. Đây là chi phí lớn nhất.
+
       if (previous === signature) continue;
       const bounds = item.getBoundingClientRect();
       if (!bounds.width || bounds.right <= searchBounds.left || bounds.left >= searchBounds.right) {
@@ -641,11 +640,11 @@
     }
     if (incoming && Date.now() - lastChime > 550) {
       lastChime = Date.now();
-      playChime();
+      播放提示音();
     }
   }
 
-  function wakeAudio() {
+  function 唤醒提示音() {
     if (audioContext?.state === "running") return;
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) return;
@@ -655,9 +654,9 @@
     } catch {}
   }
 
-  document.addEventListener("pointerdown", wakeAudio, { capture: true, passive: true });
-  document.addEventListener("keydown", wakeAudio, true);
-  scanIncoming();
+  document.addEventListener("pointerdown", 唤醒提示音, { capture: true, passive: true });
+  document.addEventListener("keydown", 唤醒提示音, true);
+  扫描新消息();
   new MutationObserver((changes) => {
     if (document.hidden || scanTimer) return;
     const hasSidebar = Boolean(sidebar?.isConnected);
@@ -673,7 +672,7 @@
       return false;
     });
     if (!relevant) return;
-    scanTimer = setTimeout(() => { scanTimer = 0; scanIncoming(); }, prefs.lowPower ? 1200 : 180);
+    scanTimer = setTimeout(() => { scanTimer = 0; 扫描新消息(); }, prefs.lowPower ? 1200 : 180);
   }).observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) scanIncoming(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) 扫描新消息(); });
 })();

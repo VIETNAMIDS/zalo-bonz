@@ -1,22 +1,6 @@
 #!/usr/bin/env node
 "use strict";
 
-/*
- * ruaxbonz Turbo Patcher
- * ------------------------------------------------------------------
- * Một file .exe độc lập: tự tìm Zalo (app.asar), nhúng code tối ưu
- * (local-performance.js + local-chat.js + local-chat.css) vào
- * pc-dist/index.html bên trong ASAR, có backup + kiểm tra.
- *
- * Dùng:
- *   ruaxbonz-turbo.exe                 -> tự dò Zalo & vá
- *   ruaxbonz-turbo.exe <path>          -> trỏ tới thư mục Zalo / app.asar
- *   ruaxbonz-turbo.exe --info          -> xem chi tiết máy & phiên bản Zalo
- *   ruaxbonz-turbo.exe --info --json   -> xuất thông tin dạng JSON
- *   ruaxbonz-turbo.exe --restore       -> khôi phục từ backup
- *   ruaxbonz-turbo.exe --check         -> chỉ kiểm tra, không ghi
- */
-
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -29,10 +13,7 @@ const MARKER = '<script id="rb-local-chat">';
 const BACKUP_SUFFIX = ".before-local-bot";
 const CLEAN = /\n<style id="rb-local-chat-style">[\s\S]*?<\/style>\n<script id="rb-local-chat">[\s\S]*?<\/script>\n/;
 
-/* ------------------------------------------------------------------ */
-/* Tài nguyên nhúng (SEA asset) hoặc đọc từ đĩa khi chạy dev.          */
-/* ------------------------------------------------------------------ */
-function loadAsset(name) {
+function 读取资源(name) {
   try {
     const sea = require("node:sea");
     if (sea.isSea()) return Buffer.from(sea.getAsset(name)).toString("utf8");
@@ -43,20 +24,17 @@ function loadAsset(name) {
 }
 
 function assets() {
-  const performance = loadAsset("local-performance.js");
-  const chat = loadAsset("local-chat.js");
+  const performance = 读取资源("local-performance.js");
+  const chat = 读取资源("local-chat.js");
   return {
-    css: loadAsset("local-chat.css"),
+    css: 读取资源("local-chat.css"),
     js: performance + "\n" + chat,
   };
 }
 
-/* ------------------------------------------------------------------ */
-/* ASAR low-level                                                      */
-/* ------------------------------------------------------------------ */
 const digest = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
 
-function readEntry(buffer, dataStart, entry) {
+function 读取条目(buffer, dataStart, entry) {
   const start = dataStart + Number(entry.offset);
   const content = buffer.subarray(start, start + entry.size);
   if (content.length !== entry.size) throw new Error("ASAR entry truncated");
@@ -66,7 +44,7 @@ function readEntry(buffer, dataStart, entry) {
   return content;
 }
 
-function readArchive(buffer) {
+function 读取归档(buffer) {
   if (buffer.length < 16 || buffer.readUInt32LE(0) !== 4) throw new Error("Not an ASAR archive");
   const headerSize = buffer.readUInt32LE(4);
   const jsonSize = buffer.readUInt32LE(12);
@@ -81,21 +59,21 @@ function readArchive(buffer) {
   const dist = tree.files && tree.files["pc-dist"];
   const entry = dist && dist.files && dist.files["index.html"];
   if (!entry) throw new Error("pc-dist/index.html not found");
-  const html = readEntry(buffer, dataStart, entry);
+  const html = 读取条目(buffer, dataStart, entry);
   const mainEntry = tree.files && tree.files["main-dist"] && tree.files["main-dist"].files && tree.files["main-dist"].files["main.js"];
-  const mainJs = mainEntry ? readEntry(buffer, dataStart, mainEntry) : null;
+  const mainJs = mainEntry ? 读取条目(buffer, dataStart, mainEntry) : null;
   const preloadEntry = tree.files && tree.files["main-dist"] && tree.files["main-dist"].files && tree.files["main-dist"].files["preload-render.js"];
-  const preloadJs = preloadEntry ? readEntry(buffer, dataStart, preloadEntry) : null;
+  const preloadJs = preloadEntry ? 读取条目(buffer, dataStart, preloadEntry) : null;
   const bootEntry = tree.files && tree.files["bootstrap.js"];
-  const bootJs = bootEntry ? readEntry(buffer, dataStart, bootEntry) : null;
+  const bootJs = bootEntry ? 读取条目(buffer, dataStart, bootEntry) : null;
   const favEntry = dist && dist.files && dist.files["favicon.ico"];
-  const favIco = favEntry ? readEntry(buffer, dataStart, favEntry) : null;
+  const favIco = favEntry ? 读取条目(buffer, dataStart, favEntry) : null;
   const loginEntry = dist && dist.files && dist.files["login.html"];
-  const loginHtml = loginEntry ? readEntry(buffer, dataStart, loginEntry) : null;
+  const loginHtml = loginEntry ? 读取条目(buffer, dataStart, loginEntry) : null;
   return { tree, entry, html, mainEntry, mainJs, preloadEntry, preloadJs, bootEntry, bootJs, favEntry, favIco, loginEntry, loginHtml, dataStart };
 }
 
-function makeHeader(tree) {
+function 构建归档头(tree) {
   const json = Buffer.from(JSON.stringify(tree));
   const padded = Math.ceil(json.length / 4) * 4;
   const header = Buffer.alloc(16 + padded);
@@ -107,17 +85,13 @@ function makeHeader(tree) {
   return header;
 }
 
-/* ------------------------------------------------------------------ */
-/* Ghép html                                                           */
-/* ------------------------------------------------------------------ */
-function busyTimeout(html) {
-  // Bản build ruaxbonz có sẵn rb-perf-scheduler; stock Zalo có thể không có -> bỏ qua.
+function 优化调度延迟(html) {
+
   let out = html.replace(
     /setTimeout\(function \(\) \{[\s\S]{0,220}runAll[\s\S]{0,120}\}, (?:document\.documentElement\.classList\.contains\("rb-low-power"\) \? \d+ : 180|180)\);/,
     'setTimeout(function () { var lp = document.documentElement.classList.contains("rb-low-power"); if (lp && document.hidden) { scheduled = false; return; } if (lp && typeof requestIdleCallback === "function") requestIdleCallback(runAll, { timeout: 1000 }); else requestAnimationFrame(runAll); }, document.documentElement.classList.contains("rb-low-power") ? 2500 : 180);',
   );
-  // Gỡ MutationObserver trùng lặp không throttle trong ruaxbonz-theme-script
-  // (tryInjectSettings đã có sẵn trong window.__rbTasks).
+
   out = out.replace(
     '    obs.observe(document.body, { childList: true, subtree: true });\n    tryInjectSettings();',
     '    tryInjectSettings();',
@@ -125,9 +99,9 @@ function busyTimeout(html) {
   return out;
 }
 
-function patchIsland(html) {
+function 修补灵动岛(html) {
   const islandPattern = /(<script id="u459-script">)([\s\S]*?)(<\/script>)/;
-  if (!islandPattern.test(html)) return html; // build khác -> bỏ qua, vẫn vá được phần tối ưu
+  if (!islandPattern.test(html)) return html;
   return html.replace(islandPattern, (whole, start, script, end) => {
     if (script.includes("rb-island-incoming")) return whole;
     const latest = /  function readZaloLatest\(\) \{[\s\S]*?(?=  function paintTexts)/;
@@ -152,7 +126,7 @@ function inject(html, css, js) {
   return html + block;
 }
 
-function patchMainGlass(html, avatarDataUri) {
+function 注入主界面玻璃(html, avatarDataUri) {
   const cleanHtml = html
     .replace(/<style id="rb-app-splash-style">[\s\S]*?<\/style>\s*/g, "")
     .replace(/<div id="rb-app-splash">[\s\S]*?<\/div>\s*<script id="rb-app-splash-script">[\s\S]*?<\/script>\s*/g, "")
@@ -160,12 +134,12 @@ function patchMainGlass(html, avatarDataUri) {
     .replace(/<script id="rb-main-glass-script">[\s\S]*?<\/script>\s*/g, "");
 
   const mainGlassCss = `
-  /* ===== ruaxbonz Apple Liquid Glass — Main Window ===== */
+
   html body,
   html body.PC {
     font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif !important;
   }
-  /* Thanh điều hướng trái (#main-tab) — dùng chính thanh trượt .u417-pl làm pill kính duy nhất, không chồng 2 khung */
+
   html body #main-tab {
     background: linear-gradient(180deg, rgba(17, 24, 46, 0.96) 0%, rgba(9, 13, 25, 0.98) 100%) !important;
     border-right: 1px solid rgba(255, 255, 255, 0.09) !important;
@@ -190,13 +164,13 @@ function patchMainGlass(html, avatarDataUri) {
     color: #e2e8f0 !important;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.45) !important;
   }
-  /* Cột danh sách hội thoại (#sidebarNav) */
+
   html body #sidebarNav,
   html body nav#sidebarNav {
     background: linear-gradient(180deg, rgba(13, 19, 34, 0.96) 0%, rgba(8, 12, 23, 0.98) 100%) !important;
     border-right: 1px solid rgba(255, 255, 255, 0.09) !important;
   }
-  /* Ô tìm kiếm — giữ khung ngoài trong suốt, chỉ bo mềm riêng ô input tìm kiếm */
+
   html body #contact-search {
     background: transparent !important;
     border: 0 !important;
@@ -216,7 +190,7 @@ function patchMainGlass(html, avatarDataUri) {
     border-color: rgba(125, 211, 252, 0.50) !important;
     box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.14) !important;
   }
-  /* Từng dòng hội thoại bo góc mềm chuẩn macOS */
+
   html body .msg-item {
     border-radius: 13px !important;
     margin: 2px 6px !important;
@@ -230,7 +204,7 @@ function patchMainGlass(html, avatarDataUri) {
     background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(14, 165, 233, 0.18)) !important;
     box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.30) !important;
   }
-  /* Menu popover & modal kính Apple */
+
   html body .zmenu-body,
   html body .zl-modal__dialog {
     background: rgba(15, 22, 38, 0.92) !important;
@@ -243,14 +217,14 @@ function patchMainGlass(html, avatarDataUri) {
   html body .zmenu-item {
     border-radius: 9px !important;
   }
-  /* Header cuộc trò chuyện & thanh nhập tin nhắn */
+
   html body #header {
     background: rgba(13, 19, 35, 0.82) !important;
     backdrop-filter: blur(20px) saturate(170%) !important;
     -webkit-backdrop-filter: blur(20px) saturate(170%) !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
   }
-  /* Thanh nhập tin nhắn nổi dạng Apple Liquid Glass thống nhất (gom toolbar + ô nhập thành 1 thẻ kính nổi) */
+
   html body #chatInput {
     margin: 6px 14px 12px !important;
     border-radius: 22px !important;
@@ -316,7 +290,7 @@ function patchMainGlass(html, avatarDataUri) {
     font-size: 14px !important;
     color: #f8fafc !important;
   }
-  /* Thanh cuộn siêu mảnh trong suốt */
+
   html body ::-webkit-scrollbar { width: 6px !important; height: 6px !important; }
   html body ::-webkit-scrollbar-track { background: transparent !important; }
   html body ::-webkit-scrollbar-thumb {
@@ -326,7 +300,7 @@ function patchMainGlass(html, avatarDataUri) {
   html body ::-webkit-scrollbar-thumb:hover {
     background: rgba(148, 163, 184, 0.44) !important;
   }
-  /* Màn hình chào trống (.chat-onboard) — thay thế chữ "hello" bằng thẻ kính Apple Liquid Glass */
+
   html body .chat-onboard {
     position: relative !important;
     display: flex !important;
@@ -471,7 +445,7 @@ function patchMainGlass(html, avatarDataUri) {
     color: rgba(148, 163, 184, 0.85);
     margin-top: 2px;
   }
-  /* Hồ sơ (Profile) hàng ngang chuẩn Apple Liquid Glass — ảnh bìa rộng trên, avatar+tên ngang giữa, thông tin chia 2 cột ngang song song */
+
   html body .zl-modal__dialog:has(.pi-info-layout) {
     width: min(820px, 92vw) !important;
     max-width: 820px !important;
@@ -551,7 +525,7 @@ function patchMainGlass(html, avatarDataUri) {
     padding: 14px 18px !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
   }
-  /* Hộp thoại Chỉnh sửa thông tin cá nhân / doanh nghiệp (.pi-edit-profile) — gọn cân đối, cuộn mượt, không cắt banner trên hay 2 viền input */
+
   html body .zl-modal__dialog:has(.pi-edit-profile) {
     width: min(560px, 90vw) !important;
     max-width: 560px !important;
@@ -599,7 +573,7 @@ function patchMainGlass(html, avatarDataUri) {
     padding-left: 20px !important;
     padding-right: 20px !important;
   }
-  /* Khi bật Turbo mode: tắt backdrop-filter nặng nhưng giữ nguyên bố cục kính đẹp */
+
   html.rb-low-power body #ruaxbonz-hello,
   html.rb-low-power body #header,
   html.rb-low-power body #chatInput,
@@ -936,19 +910,17 @@ function patchMainGlass(html, avatarDataUri) {
   return withSplash + block;
 }
 
-function buildHtml(originalHtml, css, js, avatarDataUri) {
+function 构建主页面(originalHtml, css, js, avatarDataUri) {
   const cleaned = originalHtml.replace(CLEAN, "");
-  const island = patchIsland(busyTimeout(cleaned));
-  return patchMainGlass(inject(island, css, js), avatarDataUri);
+  const island = 修补灵动岛(优化调度延迟(cleaned));
+  return 注入主界面玻璃(inject(island, css, js), avatarDataUri);
 }
 
 const GPU_SWITCH_MARKER = "/* rb-turbo-gpu */";
 const GPU_SWITCH_SNIPPET = GPU_SWITCH_MARKER + "\ntry { const _rbApp = require('electron').app; _rbApp.commandLine.appendSwitch('enable-gpu-rasterization'); _rbApp.commandLine.appendSwitch('enable-zero-copy'); _rbApp.commandLine.appendSwitch('ignore-gpu-blocklist'); } catch {}\n";
 
-function patchMainJs(source) {
-  // 1) Mở rộng cửa sổ Login dạng MacBook rộng (1040x660) và cho phép phóng to/kéo giãn.
-  // 2) Tắt transparent:true trên cửa sổ chính để Windows DWM dùng opaque hardware compositing.
-  // 3) Đổi AppUserModelId sang com.ruaxbonz.zalo để Taskbar Windows không bị dính cache icon Zalo cũ.
+function 修补主进程脚本(source) {
+
   return source
     .replace(
       /DEFAULT_LOGIN_WIDTH:\d+,DEFAULT_LOGIN_HEIGHT:\d+,MIN_LOGIN_WIDTH:\d+,MIN_LOGIN_HEIGHT:\d+/,
@@ -961,7 +933,7 @@ function patchMainJs(source) {
     .replace('setAppUserModelId("com.vng.zalo")', 'setAppUserModelId("com.ruaxbonz.zalo")');
 }
 
-function patchLoginHtml(source, avatarDataUri) {
+function 修补登录页面(source, avatarDataUri) {
   const loginCss = `
   html, body {
     background: #070b14 !important;
@@ -980,7 +952,7 @@ function patchLoginHtml(source, avatarDataUri) {
     --text-secondary: #cbd5e1 !important;
     --border-primary: rgba(255, 255, 255, 0.16) !important;
   }
-  /* Dropdown menu ☰ nổi trên thẻ kính — 1 viền kính duy nhất chuẩn macOS */
+
   html body [class*="popover"] {
     z-index: 120 !important;
     background: transparent !important;
@@ -1143,7 +1115,7 @@ function patchLoginHtml(source, avatarDataUri) {
     position: relative !important;
     z-index: 1 !important;
   }
-  /* Nút cửa sổ & menu góc trên */
+
   html body i,
   html body svg,
   html body [class*="title-bar"] *,
@@ -1151,7 +1123,7 @@ function patchLoginHtml(source, avatarDataUri) {
   html body .fa {
     color: rgba(240, 246, 255, 0.92) !important;
   }
-  /* Bố cục full trang 2 cột đối xứng tuyệt đối 100% (cùng top: 50%, cùng height: 348px) */
+
   #rb-login-left {
     position: fixed !important;
     left: 76px !important;
@@ -1374,7 +1346,7 @@ function patchLoginHtml(source, avatarDataUri) {
   html.rb-confirm-state .rb-hide-in-confirm {
     display: none !important;
   }
-  /* Thẻ kính Apple Liquid Glass cho màn hình Chờ xác nhận trên điện thoại */
+
   html.rb-confirm-state body .login-page__content,
   html.rb-confirm-state body .mobile-login-page {
     display: flex !important;
@@ -1450,7 +1422,7 @@ function patchLoginHtml(source, avatarDataUri) {
     box-shadow: 0 0 10px #30d158;
     animation: rb-pulse 1.5s ease-in-out infinite;
   }
-  /* Khung QR kính nổi — khóa tuyệt đối cùng top: 50% & height: 348px với thẻ trái ngay từ frame đầu */
+
   html:not(.rb-pwd-state):not(.rb-confirm-state) body .login-qr__frame-qr {
     position: fixed !important;
     right: 76px !important;
@@ -1501,7 +1473,7 @@ function patchLoginHtml(source, avatarDataUri) {
     color: #0a84ff !important;
     font-weight: 600 !important;
   }
-  /* Thẻ hướng dẫn kính mờ bên dưới QR */
+
   .rb-glass-steps {
     margin: 14px 24px 0 !important;
     padding: 12px 16px !important;
@@ -1510,7 +1482,7 @@ function patchLoginHtml(source, avatarDataUri) {
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
   }
-  /* Màn hình Đăng nhập với mật khẩu — thẻ kính gọn giữa trang, cách đều thanh trên/dưới */
+
   html.rb-pwd-state body .login-page__content,
   html.rb-pwd-state body .mobile-login-page {
     display: flex !important;
@@ -1533,7 +1505,7 @@ function patchLoginHtml(source, avatarDataUri) {
     box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
     box-sizing: border-box !important;
   }
-  /* Ô nhập SĐT/mật khẩu sạch sẽ — không đè viền lên icon mắt & captcha */
+
   html body input {
     background: transparent !important;
     border: 0 !important;
@@ -1567,7 +1539,7 @@ function patchLoginHtml(source, avatarDataUri) {
     color: #ffffff !important;
     font-weight: 600 !important;
   }
-  /* Màn hình loading khởi động */
+
   html body #login-splash-screen {
     flex-direction: column !important;
     gap: 14px !important;
@@ -1644,7 +1616,6 @@ function patchLoginHtml(source, avatarDataUri) {
     const qr = rawQr && isDisplayedEl(rawQr) ? rawQr : null;
     const container = appEl.querySelector(".login-page__content, .mobile-login-page") || appEl.firstElementChild || appEl;
 
-    // 0) Trạng thái "Đăng nhập với mật khẩu" -> ẩn thẻ QR trái & gom form gọn thành thẻ kính giữa trang
     const pwdInput = !qr ? appEl.querySelector('input[type="password"]') : null;
     if (pwdInput && isDisplayedEl(pwdInput)) {
       document.documentElement.classList.remove("rb-wide-qr", "rb-confirm-state");
@@ -1666,7 +1637,6 @@ function patchLoginHtml(source, avatarDataUri) {
           formCard.classList.add("rb-pwd-glass-card");
         }
       }
-      // Thêm mục "Đăng nhập qua mã QR" đúng vào menu chính 3 gạch (chứa Giới thiệu/About), KHÔNG nhét vào submenu Language
       const mainMenu = Array.from(document.querySelectorAll(".zmenu-body")).find((m) =>
         /Giới thiệu|About/i.test(m.textContent || "")
       );
@@ -1710,7 +1680,6 @@ function patchLoginHtml(source, avatarDataUri) {
     document.documentElement.classList.remove("rb-pwd-state");
     document.querySelectorAll(".rb-pwd-glass-card").forEach((el) => el.classList.remove("rb-pwd-glass-card"));
 
-    // 1) Trạng thái "Quét mã đăng nhập thành công / Chờ xác nhận trên điện thoại" (Việt & Anh)
     const confirmMatches = !qr ? Array.from(appEl.querySelectorAll("div, p, span")).filter((el) => {
       if (el.closest("#login-splash-screen") || el.closest("#rb-confirm-pill")) return false;
       const t = (el.textContent || "").trim();
@@ -1726,7 +1695,6 @@ function patchLoginHtml(source, avatarDataUri) {
       const oldLeft = document.getElementById("rb-login-left");
       if (oldLeft) oldLeft.remove();
 
-      // Ẩn tiêu đề cũ "ruaxbonz" và "Quét mã QR để đăng nhập" / "Scan QR to login"
       for (const el of appEl.querySelectorAll("h1, h2, h3, div, p, span")) {
         if (el.closest("#login-splash-screen") || el.closest("#rb-confirm-pill")) continue;
         const txt = (el.textContent || "").trim();
@@ -1735,7 +1703,6 @@ function patchLoginHtml(source, avatarDataUri) {
         }
       }
 
-      // Tìm khối bọc avatar + tên + thông báo và gắn class thẻ kính Apple Liquid Glass
       const isEnConfirm = /Scan QR successfully|mobile device|Confirm login/i.test(confirmTextEl.textContent || "");
       let card = confirmTextEl.parentElement;
       while (card && card !== appEl && card !== document.body && !card.querySelector("img")) {
@@ -1773,7 +1740,6 @@ function patchLoginHtml(source, avatarDataUri) {
 
     const isEnQr = /Scan QR to login|Only for logging into/i.test(appEl.textContent || "");
 
-    // 1) Gắn cột trái dạng fixed trên document.body (tự theo ngôn ngữ Việt / Anh)
     let left = document.getElementById("rb-login-left");
     const wantLang = isEnQr ? "en" : "vi";
     if (!left || left.dataset.lang !== wantLang) {
@@ -1814,7 +1780,6 @@ function patchLoginHtml(source, avatarDataUri) {
           '</div>';
     }
 
-    // Biến "Quét mã QR để đăng nhập" / "Scan QR to login" thành thanh pill kính Apple và ẩn logo chữ xanh cũ phía trên
     for (const el of appEl.querySelectorAll("h1, h2, h3, div, p, span")) {
       if (el.closest("#rb-login-left") || el.closest("#login-splash-screen") || el.childElementCount !== 0) continue;
       const t = (el.textContent || "").trim();
@@ -1843,7 +1808,6 @@ function patchLoginHtml(source, avatarDataUri) {
       }
     }
 
-    // 3) Chỉ hiện pill "Mã QR đã hết hạn" khi phần tử báo hết hạn / nút tải lại THỰC SỰ đang hiển thị
     const isVisible = (el) => {
       if (!el || !el.isConnected) return false;
       const cs = getComputedStyle(el);
@@ -2051,19 +2015,19 @@ try {
   }
 } catch {}\n`;
 
-function patchPreloadJs(source) {
+function 修补预加载脚本(source) {
   if (source.includes(UPDATER_PRELOAD_MARKER)) return source;
   return source + UPDATER_PRELOAD_SNIPPET;
 }
 
-function patchBootstrapJs(source) {
+function 修补引导脚本(source) {
   let out = source;
   if (!out.includes(GPU_SWITCH_MARKER)) out = GPU_SWITCH_SNIPPET + out;
   if (!out.includes(UPDATER_MAIN_MARKER)) out = UPDATER_MAIN_SNIPPET + out;
   return out;
 }
 
-function updateEntryMeta(entry, offset, data) {
+function 更新校验信息(entry, offset, data) {
   entry.offset = String(offset);
   entry.size = data.length;
   if (entry.integrity && typeof entry.integrity === "object") {
@@ -2077,21 +2041,18 @@ function updateEntryMeta(entry, offset, data) {
   }
 }
 
-function rebuild(original, parsed, replacements) {
+function 重建归档(original, parsed, replacements) {
   const { tree, dataStart } = parsed;
   const chunks = [original.subarray(dataStart)];
   let cursor = original.length - dataStart;
   for (const { entry, data } of replacements) {
-    updateEntryMeta(entry, cursor, data);
+    更新校验信息(entry, cursor, data);
     chunks.push(data);
     cursor += data.length;
   }
-  return Buffer.concat([makeHeader(tree), ...chunks]);
+  return Buffer.concat([构建归档头(tree), ...chunks]);
 }
 
-/* ------------------------------------------------------------------ */
-/* Phát hiện app.asar                                                  */
-/* ------------------------------------------------------------------ */
 function looksLikeZalo(archivePath) {
   try {
     const fd = fs.openSync(archivePath, "r");
@@ -2132,18 +2093,15 @@ function detect(exeDir) {
   const add = (p) => { if (p) { try { const r = path.resolve(p); if (fs.existsSync(r) && looksLikeZalo(r)) found.push(r); } catch {} } };
   const env = process.env;
 
-  // 1) Cạnh exe (bản portable ruaxbonz)
   add(path.join(exeDir, "Zalo-25.2.2", "resources", "app.asar"));
   add(path.join(exeDir, "..", "Zalo-25.2.2", "resources", "app.asar"));
   add(path.join(exeDir, "resources", "app.asar"));
   add(path.join(exeDir, "..", "resources", "app.asar"));
   add(path.join(exeDir, "app.asar"));
 
-  // 2) Quét nông quanh thư mục exe
   scanDir(exeDir, 3, found);
   scanDir(path.join(exeDir, ".."), 2, found);
 
-  // 3) Đường cài đặt phổ biến của Zalo PC
   if (env.LOCALAPPDATA) {
     add(path.join(env.LOCALAPPDATA, "Programs", "Zalo", "resources", "app.asar"));
     add(path.join(env.LOCALAPPDATA, "Zalo", "resources", "app.asar"));
@@ -2174,18 +2132,15 @@ function resolveTarget(input) {
   return looksLikeZalo(target) ? target : null;
 }
 
-/* ------------------------------------------------------------------ */
-/* Cài / khôi phục                                                     */
-/* ------------------------------------------------------------------ */
 function install(archivePath, { dryRun } = {}) {
   const original = fs.readFileSync(archivePath);
-  const parsed = readArchive(original);
+  const parsed = 读取归档(original);
   const { css, js } = assets();
   const avatarPngPath = path.join(__dirname, "..", "installer", "avatar.png");
   const avatarDataUri = fs.existsSync(avatarPngPath)
     ? "data:image/png;base64," + fs.readFileSync(avatarPngPath).toString("base64")
     : "";
-  const updatedHtml = buildHtml(parsed.html.toString("utf8"), css, js, avatarDataUri);
+  const updatedHtml = 构建主页面(parsed.html.toString("utf8"), css, js, avatarDataUri);
   const updated = Buffer.from(updatedHtml, "utf8");
 
   const replacements = [];
@@ -2194,7 +2149,7 @@ function install(archivePath, { dryRun } = {}) {
   }
   let updatedMain = parsed.mainJs;
   if (parsed.mainEntry && parsed.mainJs) {
-    const patchedMain = Buffer.from(patchMainJs(parsed.mainJs.toString("utf8")), "utf8");
+    const patchedMain = Buffer.from(修补主进程脚本(parsed.mainJs.toString("utf8")), "utf8");
     if (!parsed.mainJs.equals(patchedMain)) {
       updatedMain = patchedMain;
       replacements.push({ key: "mainJs", entry: parsed.mainEntry, data: patchedMain });
@@ -2202,14 +2157,14 @@ function install(archivePath, { dryRun } = {}) {
   }
   let updatedBoot = parsed.bootJs;
   if (parsed.bootEntry && parsed.bootJs) {
-    const patchedBoot = Buffer.from(patchBootstrapJs(parsed.bootJs.toString("utf8")), "utf8");
+    const patchedBoot = Buffer.from(修补引导脚本(parsed.bootJs.toString("utf8")), "utf8");
     if (!parsed.bootJs.equals(patchedBoot)) {
       updatedBoot = patchedBoot;
       replacements.push({ key: "bootJs", entry: parsed.bootEntry, data: patchedBoot });
     }
   }
   if (parsed.preloadEntry && parsed.preloadJs) {
-    const patchedPreload = Buffer.from(patchPreloadJs(parsed.preloadJs.toString("utf8")), "utf8");
+    const patchedPreload = Buffer.from(修补预加载脚本(parsed.preloadJs.toString("utf8")), "utf8");
     if (!parsed.preloadJs.equals(patchedPreload)) {
       replacements.push({ key: "preloadJs", entry: parsed.preloadEntry, data: patchedPreload });
     }
@@ -2222,7 +2177,7 @@ function install(archivePath, { dryRun } = {}) {
     }
   }
   if (parsed.loginEntry && parsed.loginHtml) {
-    const patchedLogin = Buffer.from(patchLoginHtml(parsed.loginHtml.toString("utf8"), avatarDataUri), "utf8");
+    const patchedLogin = Buffer.from(修补登录页面(parsed.loginHtml.toString("utf8"), avatarDataUri), "utf8");
     if (!parsed.loginHtml.equals(patchedLogin)) {
       replacements.push({ key: "loginHtml", entry: parsed.loginEntry, data: patchedLogin });
     }
@@ -2230,8 +2185,8 @@ function install(archivePath, { dryRun } = {}) {
 
   if (replacements.length === 0) return { changed: false, archivePath };
 
-  const next = rebuild(original, parsed, replacements);
-  const verify = readArchive(next);
+  const next = 重建归档(original, parsed, replacements);
+  const verify = 读取归档(next);
   if (!verify.html.equals(updated)) throw new Error("Rebuilt archive verification failed (index.html)");
   if (updatedMain && !verify.mainJs.equals(updatedMain)) throw new Error("Rebuilt archive verification failed (main.js)");
   if (updatedBoot && !verify.bootJs.equals(updatedBoot)) throw new Error("Rebuilt archive verification failed (bootstrap.js)");
@@ -2254,7 +2209,7 @@ function install(archivePath, { dryRun } = {}) {
     }
     throw error;
   }
-  const final = readArchive(fs.readFileSync(archivePath));
+  const final = 读取归档(fs.readFileSync(archivePath));
   if (!final.html.equals(updated)) throw new Error("Installed verification failed (index.html)");
   if (updatedMain && !final.mainJs.equals(updatedMain)) throw new Error("Installed verification failed (main.js)");
   if (updatedBoot && !final.bootJs.equals(updatedBoot)) throw new Error("Installed verification failed (bootstrap.js)");
@@ -2276,10 +2231,7 @@ function restore(archivePath) {
   return backup;
 }
 
-/* ------------------------------------------------------------------ */
-/* Thông tin chi tiết máy & phiên bản Zalo                             */
-/* ------------------------------------------------------------------ */
-function formatBytes(bytes) {
+function 格式化字节(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return "N/A";
   const units = ["B", "KB", "MB", "GB", "TB"];
   let value = bytes;
@@ -2291,7 +2243,7 @@ function formatBytes(bytes) {
   return value.toFixed(i >= 2 ? 2 : 0) + " " + units[i];
 }
 
-function formatUptime(seconds) {
+function 格式化运行时间(seconds) {
   const s = Math.max(0, Math.floor(seconds || 0));
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
@@ -2299,7 +2251,7 @@ function formatUptime(seconds) {
   return (d ? d + "d " : "") + h + "h " + m + "m";
 }
 
-function runPowerShell(script, timeout = 3000) {
+function 执行系统命令(script, timeout = 3000) {
   if (process.platform !== "win32") return "";
   try {
     return execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
@@ -2313,7 +2265,7 @@ function runPowerShell(script, timeout = 3000) {
   }
 }
 
-function collectSystemInfo(archivePath) {
+function 采集电脑信息(archivePath) {
   const cpus = os.cpus() || [];
   const totalRam = os.totalmem();
   const freeRam = os.freemem();
@@ -2323,7 +2275,7 @@ function collectSystemInfo(archivePath) {
 
   let gpu = [];
   if (process.platform === "win32") {
-    const rawGpu = runPowerShell("(Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name) -join '|'");
+    const rawGpu = 执行系统命令("(Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name) -join '|'");
     if (rawGpu) gpu = rawGpu.split("|").map((s) => s.trim()).filter(Boolean);
   }
 
@@ -2337,8 +2289,8 @@ function collectSystemInfo(archivePath) {
         drive: path.parse(archivePath).root,
         totalBytes: total,
         freeBytes: free,
-        total: formatBytes(total),
-        free: formatBytes(free),
+        total: 格式化字节(total),
+        free: 格式化字节(free),
       };
     } catch {}
   }
@@ -2349,7 +2301,7 @@ function collectSystemInfo(archivePath) {
     os: (typeof os.version === "function" ? os.version() : os.type()) + " (" + os.release() + ")",
     platform: process.platform,
     arch: os.arch(),
-    uptime: formatUptime(os.uptime()),
+    uptime: 格式化运行时间(os.uptime()),
     cpu: {
       model: cpus[0] ? cpus[0].model.trim() : "Unknown",
       threads: cpus.length,
@@ -2359,9 +2311,9 @@ function collectSystemInfo(archivePath) {
       totalBytes: totalRam,
       usedBytes: usedRam,
       freeBytes: freeRam,
-      total: formatBytes(totalRam),
-      used: formatBytes(usedRam),
-      free: formatBytes(freeRam),
+      total: 格式化字节(totalRam),
+      used: 格式化字节(usedRam),
+      free: 格式化字节(freeRam),
       usedPercent: totalRam ? Math.round((usedRam / totalRam) * 100) : 0,
     },
     gpu: gpu.length ? gpu : ["Không xác định"],
@@ -2370,16 +2322,16 @@ function collectSystemInfo(archivePath) {
   };
 }
 
-function collectZaloInfo(archivePath) {
+function 采集应用信息(archivePath) {
   const stat = fs.statSync(archivePath);
   const original = fs.readFileSync(archivePath);
-  const parsed = readArchive(original);
+  const parsed = 读取归档(original);
 
   let pkg = null;
   try {
     const pkgEntry = parsed.tree.files && parsed.tree.files["package.json"];
     if (pkgEntry) {
-      pkg = JSON.parse(readEntry(original, parsed.dataStart, pkgEntry).toString("utf8"));
+      pkg = JSON.parse(读取条目(original, parsed.dataStart, pkgEntry).toString("utf8"));
     }
   } catch {}
 
@@ -2393,7 +2345,7 @@ function collectZaloInfo(archivePath) {
 
   let running = { count: 0, ramMB: 0 };
   if (process.platform === "win32") {
-    const rawProc = runPowerShell("$p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue; if ($p) { $sum = ($p | Measure-Object WorkingSet64 -Sum).Sum; \"$($p.Count)|$([math]::Round($sum/1MB,1))\" } else { '0|0' }", 2500);
+    const rawProc = 执行系统命令("$p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue; if ($p) { $sum = ($p | Measure-Object WorkingSet64 -Sum).Sum; \"$($p.Count)|$([math]::Round($sum/1MB,1))\" } else { '0|0' }", 2500);
     const parts = rawProc.split("|");
     if (parts.length === 2) {
       running = { count: Number(parts[0]) || 0, ramMB: Number(parts[1]) || 0 };
@@ -2407,7 +2359,7 @@ function collectZaloInfo(archivePath) {
     version: pkg?.version || "Không rõ",
     description: pkg?.description || "",
     archiveSizeBytes: stat.size,
-    archiveSize: formatBytes(stat.size),
+    archiveSize: 格式化字节(stat.size),
     lastModified: stat.mtime.toISOString(),
     patches: {
       ruaxbonzMod: html.includes("ruaxbonz-theme-script") || html.includes("u459-script"),
@@ -2418,7 +2370,7 @@ function collectZaloInfo(archivePath) {
     backup: {
       exists: hasBackup,
       path: backupPath,
-      size: hasBackup ? formatBytes(backupSize) : null,
+      size: hasBackup ? 格式化字节(backupSize) : null,
     },
     running,
   };
@@ -2453,9 +2405,6 @@ function printInfo(sys, zalo, detailed = true) {
   console.log("--------------------------------------------");
 }
 
-/* ------------------------------------------------------------------ */
-/* CLI                                                                 */
-/* ------------------------------------------------------------------ */
 function ask(question) {
   return new Promise((resolve) => {
     const rl = require("node:readline").createInterface({ input: process.stdin, output: process.stdout });
@@ -2493,7 +2442,7 @@ async function main() {
   if (!target) {
     let isSea = false;
     try { isSea = require("node:sea").isSea(); } catch {}
-    // Khi chạy exe: dò quanh file exe. Khi chạy qua npm/npx: dò theo thư mục hiện tại.
+
     const bases = [];
     bases.push(process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath));
     if (!isSea) bases.push(process.cwd());
@@ -2517,8 +2466,8 @@ async function main() {
   }
 
   if (wantInfo) {
-    const sys = collectSystemInfo(target);
-    const zalo = target ? collectZaloInfo(target) : null;
+    const sys = 采集电脑信息(target);
+    const zalo = target ? 采集应用信息(target) : null;
     if (wantJson) {
       console.log(JSON.stringify({ system: sys, zalo }, null, 2));
     } else {
@@ -2535,8 +2484,8 @@ async function main() {
     process.exit(1);
   }
 
-  const sys = collectSystemInfo(target);
-  const zalo = collectZaloInfo(target);
+  const sys = 采集电脑信息(target);
+  const zalo = 采集应用信息(target);
   printInfo(sys, zalo, false);
 
   if (wantRestore) {

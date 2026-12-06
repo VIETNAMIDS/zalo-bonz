@@ -160,14 +160,6 @@
 
 .u459-i:has(> .u459-tap[aria-expanded="true"]) > .rb-local-island-ping { display: none; }
 
-/* ============================================================
-   Turbo mode — tối ưu Zalo PC renderer khi bật từ Bot local.
-   Dùng selector nhắm thẳng phần tử nặng (KHÔNG dùng `*` toàn trang
-   để tránh ép Chromium tính lại style cho 10,000+ node mỗi frame).
-   ============================================================ */
-
-/* 1) Tắt triệt để backdrop-filter/blur ở độ ưu tiên cao hơn
-      zalo-glass-style và ruaxbonz-theme-vars (html body #app). */
 html.rb-low-power body #app,
 html.rb-low-power body #login-splash-screen,
 html.rb-low-power body .login-qr__frame-qr,
@@ -185,17 +177,11 @@ html.rb-low-power body .rb-autotag-pop {
   will-change: auto !important;
 }
 
-/* 2) Tắt cuộn mượt để tránh repaint liên tục khi cuộn. */
 html.rb-low-power,
 html.rb-low-power body {
   scroll-behavior: auto !important;
 }
 
-/* 3) Giữ nguyên ảnh nền của Zalo & Bot local (ảnh tĩnh không tốn CPU),
-      chỉ tắt nền kính mờ (backdrop-filter) ở mục 1. */
-
-/* 4) Tắt transition & animation trang trí nặng trên các widget mod
-      (đặc biệt .u452-glow xoay conic-gradient bằng @property ăn CPU 60fps). */
 html.rb-low-power .u452-glow {
   display: none !important;
   animation: none !important;
@@ -214,14 +200,10 @@ html.rb-low-power .conv-item {
   animation: none !important;
 }
 
-/* 5) Khi cửa sổ ẩn/thu nhỏ thì dừng hẳn animation nền. */
 html.rb-low-power.rb-app-hidden body * {
   animation-play-state: paused !important;
 }
 
-/* ============================================================
-   Apple Liquid Glass Login / QR Screen
-   ============================================================ */
 html body .login-page,
 html body .login-page__content,
 html body .mobile-login-page {

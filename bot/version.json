@@ -1,12 +1,11 @@
 {
-  "version": "25.2.2-glass.1",
+  "version": "25.2.2-glass.2",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Giao dien Apple Liquid Glass dong bo tu Installer, Login, Loading, Man hinh chinh den Ho so",
-    "Ho so 2 cot hang ngang, hop thoai chinh sua ca nhan & doanh nghiep cuon muot",
-    "Toi uu hieu nang Turbo va lenh /capnhat tu tai & ap dung ban moi tu GitHub"
+    "Don sach chu thich, chuan hoa ma nguon noi bo va giu giao dien / thong bao tieng Viet",
+    "Dong bo cap nhat tu dong qua lenh /capnhat tu GitHub"
   ],
   "files": [
     "version.json",
