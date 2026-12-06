@@ -29,7 +29,6 @@ try {
       getSysInfo: () => _rbElec.ipcRenderer.invoke("rb-sys-info"),
       trimRam: () => _rbElec.ipcRenderer.invoke("rb-trim-ram"),
       runSpeedtest: () => _rbElec.ipcRenderer.invoke("rb-speedtest"),
-      openSpeedWeb: (url) => _rbElec.ipcRenderer.invoke("rb-open-speedtest-web", url),
       onSpeedProgress: (cb) => {
         if (typeof cb !== "function") return () => {};
         const fn = (_ev, data) => { try { cb(data); } catch {} };
@@ -49,7 +48,7 @@ try {
 const UPDATER_MAIN_MARKER = "/* rb-updater-main */";
 const UPDATER_MAIN_SNIPPET = `${UPDATER_MAIN_MARKER}
 try {
-  const { app: _rbUApp, ipcMain: _rbUIpc, session: _rbUSess, BrowserWindow: _rbUWin } = require("electron");
+  const { app: _rbUApp, ipcMain: _rbUIpc, session: _rbUSess } = require("electron");
   const _rbOs = require("os");
   const _rbFs = require("fs");
   const _rbPath = require("path");
@@ -191,35 +190,6 @@ try {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }
     });
-    let _rbSpeedWin = null;
-    _rbUIpc.handle("rb-open-speedtest-web", async (_ev, rawUrl) => {
-      try {
-        const allow = ["https://www.speedtest.net/", "https://speed.cloudflare.com/", "https://fast.com/"];
-        const targetUrl = allow.includes(rawUrl) ? rawUrl : allow[0];
-        if (_rbSpeedWin && !_rbSpeedWin.isDestroyed()) {
-          _rbSpeedWin.loadURL(targetUrl);
-          _rbSpeedWin.show();
-          _rbSpeedWin.focus();
-          return { ok: true };
-        }
-        _rbSpeedWin = new _rbUWin({
-          width: 1020,
-          height: 700,
-          minWidth: 820,
-          minHeight: 560,
-          title: "ruaxbonz · Speedtest",
-          backgroundColor: "#141526",
-          autoHideMenuBar: true,
-          webPreferences: { nodeIntegration: false, contextIsolation: true },
-        });
-        _rbSpeedWin.setMenuBarVisibility(false);
-        _rbSpeedWin.on("closed", () => { _rbSpeedWin = null; });
-        _rbSpeedWin.loadURL(targetUrl);
-        return { ok: true };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
-    });
     _rbUIpc.handle("rb-trim-ram", async () => {
       try {
         if (_rbUSess && _rbUSess.defaultSession) await _rbUSess.defaultSession.clearCache();
@@ -250,19 +220,38 @@ try {
         for (let i = 1; i < pings.length; i++) jit += Math.abs(pings[i] - pings[i - 1]);
         const jitterMs = pings.length > 1 ? Math.round(jit / (pings.length - 1)) : 0;
 
-        sendSp(35, "Đang đo tốc độ Tải xuống (Download)…", { pingMs, jitterMs });
+        sendSp(28, "Đang đo tốc độ Tải xuống (Download)…", { pingMs, jitterMs });
+        let downBytes = 0;
         const tDown = Date.now();
-        const downBuf = await _rbFetchBuf("https://speed.cloudflare.com/__down?bytes=10000000&t=" + tDown);
-        const downSec = Math.max(0.05, (Date.now() - tDown) / 1000);
-        const downMbps = Number(((downBuf.length * 8) / (downSec * 1000000)).toFixed(2));
+        let lastDownEmit = tDown;
+        await new Promise((resolve, reject) => {
+          const req = _rbHttps.get("https://speed.cloudflare.com/__down?bytes=16000000&t=" + tDown, { headers: { "User-Agent": "ruaxbonz-speedtest" }, timeout: 25000 }, (res) => {
+            if (res.statusCode !== 200) { res.resume(); return reject(new Error("Download HTTP " + res.statusCode)); }
+            res.on("data", (c) => {
+              downBytes += c.length;
+              const now = Date.now();
+              if (now - lastDownEmit >= 160) {
+                lastDownEmit = now;
+                const live = Number(((downBytes * 8) / (Math.max(0.05, (now - tDown) / 1000) * 1000000)).toFixed(2));
+                const p = 30 + Math.min(36, Math.round((downBytes / 16000000) * 36));
+                sendSp(p, "Đang đo tốc độ Tải xuống (Download)…", { pingMs, jitterMs, liveDown: live });
+              }
+            });
+            res.on("end", resolve);
+          });
+          req.on("error", reject);
+          req.on("timeout", () => req.destroy(new Error("Download timeout")));
+        });
+        const downMbps = Number(((downBytes * 8) / (Math.max(0.05, (Date.now() - tDown) / 1000) * 1000000)).toFixed(2));
 
-        sendSp(70, "Đang đo tốc độ Tải lên (Upload)…", { pingMs, jitterMs, downMbps });
-        const upPayload = Buffer.alloc(2 * 1024 * 1024, 65);
+        sendSp(68, "Đang đo tốc độ Tải lên (Upload)…", { pingMs, jitterMs, downMbps });
+        const totalUp = 4 * 1024 * 1024;
+        const chunkUp = Buffer.alloc(65536, 65);
         const tUp = Date.now();
         await new Promise((resolve, reject) => {
           const req = _rbHttps.request("https://speed.cloudflare.com/__up", {
             method: "POST",
-            headers: { "Content-Type": "application/octet-stream", "Content-Length": upPayload.length, "User-Agent": "ruaxbonz-speedtest" },
+            headers: { "Content-Type": "application/octet-stream", "Content-Length": totalUp, "User-Agent": "ruaxbonz-speedtest" },
             timeout: 25000,
           }, (res) => {
             res.resume();
@@ -270,11 +259,26 @@ try {
           });
           req.on("error", reject);
           req.on("timeout", () => req.destroy(new Error("Upload timeout")));
-          req.write(upPayload);
-          req.end();
+          let sent = 0;
+          let lastEmit = tUp;
+          const pushChunk = () => {
+            while (sent < totalUp) {
+              const ok = req.write(chunkUp);
+              sent += chunkUp.length;
+              const now = Date.now();
+              if (now - lastEmit >= 160) {
+                lastEmit = now;
+                const live = Number(((sent * 8) / (Math.max(0.05, (now - tUp) / 1000) * 1000000)).toFixed(2));
+                const p = 68 + Math.min(24, Math.round((sent / totalUp) * 24));
+                sendSp(p, "Đang đo tốc độ Tải lên (Upload)…", { pingMs, jitterMs, downMbps, liveUp: live });
+              }
+              if (!ok) { req.once("drain", pushChunk); return; }
+            }
+            req.end();
+          };
+          pushChunk();
         });
-        const upSec = Math.max(0.05, (Date.now() - tUp) / 1000);
-        const upMbps = Number(((upPayload.length * 8) / (upSec * 1000000)).toFixed(2));
+        const upMbps = Number(((totalUp * 8) / (Math.max(0.05, (Date.now() - tUp) / 1000) * 1000000)).toFixed(2));
 
         sendSp(92, "Đang lấy thông tin nhà mạng…", { pingMs, jitterMs, downMbps, upMbps });
         let isp = "", ip = "", loc = "";

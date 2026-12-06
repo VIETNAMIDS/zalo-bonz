@@ -3,7 +3,7 @@
     let running = false;
     const esc = (v) => String(v ?? "").replace(/[<>&"]/g, "");
     const TICKS = [0, 5, 10, 25, 50, 100, 250, 500, 1000];
-    const ARC_LEN = 454;
+    const ARC_LEN = 424;
 
     function 速度转比例(mbps) {
       const v = Math.max(0, Number(mbps) || 0);
@@ -17,26 +17,26 @@
     }
 
     function 构建仪表盘SVG() {
-      const cx = 140, cy = 122, r = 100;
+      const cx = 140, cy = 108, r = 90;
       let ticks = "";
       TICKS.forEach((val, idx) => {
-        const ang = (-220 + (idx / (TICKS.length - 1)) * 260) * Math.PI / 180;
-        const tx = cx + Math.cos(ang) * (r - 22);
-        const ty = cy + Math.sin(ang) * (r - 22);
-        ticks += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="rgba(165,177,206,0.85)" font-size="10.5" font-weight="600">${val}</text>`;
+        const ang = (-225 + (idx / (TICKS.length - 1)) * 270) * Math.PI / 180;
+        const tx = cx + Math.cos(ang) * (r - 20);
+        const ty = cy + Math.sin(ang) * (r - 20);
+        ticks += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="rgba(165,177,206,0.88)" font-size="10" font-weight="700">${val}</text>`;
       });
       return (
-        `<svg viewBox="0 0 280 230">` +
+        `<svg viewBox="0 0 280 222">` +
           `<defs>` +
             `<linearGradient id="rbOoklaD" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0088ff"/><stop offset="55%" stop-color="#00e5ff"/><stop offset="100%" stop-color="#22ffbb"/></linearGradient>` +
             `<linearGradient id="rbOoklaU" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#7c3aed"/><stop offset="55%" stop-color="#bf71ff"/><stop offset="100%" stop-color="#f472b6"/></linearGradient>` +
-            `<linearGradient id="rbOoklaN" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="rgba(255,255,255,0)"/><stop offset="35%" stop-color="rgba(255,255,255,0.45)"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>` +
+            `<linearGradient id="rbOoklaN" x1="0%" y1="100%" x2="0%" y2="0%"><stop offset="0%" stop-color="rgba(255,255,255,0)"/><stop offset="30%" stop-color="rgba(255,255,255,0.45)"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>` +
           `</defs>` +
-          `<path d="M 63.4 186.3 A 100 100 0 1 1 216.6 186.3" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="15" stroke-linecap="round"/>` +
-          `<path data-arc d="M 63.4 186.3 A 100 100 0 1 1 216.6 186.3" fill="none" stroke="url(#rbOoklaD)" stroke-width="15" stroke-linecap="round" stroke-dasharray="${ARC_LEN}" stroke-dashoffset="${ARC_LEN}" style="transition:stroke-dashoffset .28s ease;filter:drop-shadow(0 0 10px rgba(0,229,255,0.55))"/>` +
+          `<path d="M 76.4 171.6 A 90 90 0 1 1 203.6 171.6" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="14" stroke-linecap="round"/>` +
+          `<path data-arc d="M 76.4 171.6 A 90 90 0 1 1 203.6 171.6" fill="none" stroke="url(#rbOoklaD)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${ARC_LEN}" stroke-dashoffset="${ARC_LEN}" style="transition:stroke-dashoffset .18s linear;filter:drop-shadow(0 0 10px rgba(0,229,255,0.55))"/>` +
           ticks +
-          `<g data-needle transform="rotate(-130 140 122)" style="transition:transform .28s cubic-bezier(.2,.8,.2,1)">` +
-            `<polygon points="135.5,122 140,34 144.5,122" fill="url(#rbOoklaN)" style="filter:drop-shadow(0 0 6px rgba(255,255,255,0.75))"/>` +
+          `<g data-needle transform="rotate(-135 140 108)" style="transition:transform .18s linear">` +
+            `<polygon points="136,88 140,26 144,88" fill="url(#rbOoklaN)" style="filter:drop-shadow(0 0 6px rgba(255,255,255,0.8))"/>` +
           `</g>` +
         `</svg>`
       );
@@ -59,7 +59,7 @@
         arc.style.strokeDashoffset = String(Math.round(ARC_LEN * (1 - ratio)));
         arc.setAttribute("stroke", mode === "up" ? "url(#rbOoklaU)" : "url(#rbOoklaD)");
       }
-      if (needle) needle.setAttribute("transform", `rotate(${(-130 + ratio * 260).toFixed(1)} 140 122)`);
+      if (needle) needle.setAttribute("transform", `rotate(${(-135 + ratio * 270).toFixed(1)} 140 108)`);
       if (valEl) valEl.textContent = Number(mbps || 0).toFixed(2);
     }
 
@@ -82,11 +82,11 @@
         '<div class="rb-spd-top">' +
           '<div class="rb-spd-metric"><span style="color:#00e5ff">↓ DOWNLOAD <small>Mbps</small></span><strong data-sd>—</strong><svg class="rb-spd-spark" viewBox="0 0 120 24" data-spark-d></svg></div>' +
           '<div class="rb-spd-metric"><span style="color:#bf71ff">↑ UPLOAD <small>Mbps</small></span><strong data-su>—</strong><svg class="rb-spd-spark" viewBox="0 0 120 24" data-spark-u></svg></div>' +
-          '<div class="rb-spd-metric"><span>PING</span><strong data-sp style="font-size:20px;color:#22ffbb">—</strong><small data-sj>Jitter — ms</small></div>' +
+          '<div class="rb-spd-metric"><span>PING</span><strong data-sp style="font-size:21px;color:#22ffbb">—</strong><small data-sj>Jitter — ms</small></div>' +
         '</div>' +
         '<div class="rb-spd-gauge-wrap">' +
           构建仪表盘SVG() +
-          '<div class="rb-spd-center"><div class="rb-spd-val" data-gval>0.00</div><div class="rb-spd-unit" data-gunit>Mbps</div></div>' +
+          '<div class="rb-spd-center"><div class="rb-spd-val" data-gval>0.00</div><div class="rb-spd-unit">Mbps</div></div>' +
         '</div>' +
         '<div class="rb-upd-step" data-sstep style="text-align:center">Đang kết nối máy chủ Speedtest…</div>' +
         '<div class="rb-spd-foot">' +
@@ -105,41 +105,25 @@
       const spU = card.querySelector("[data-spark-u]");
       const goBtn = card.querySelector("[data-retry]");
       const dPts = [0], uPts = [0];
-      let animMode = "ping", animVal = 0;
-
-      const pulse = setInterval(() => {
-        if (!running) return;
-        if (animMode === "down") {
-          animVal = Math.min(90, animVal + 5 + Math.random() * 14);
-          dPts.push(animVal);
-          更新指针(card, animVal, "down");
-          绘制曲线(spD, dPts, "#00e5ff");
-        } else if (animMode === "up") {
-          animVal = Math.min(48, animVal + 3 + Math.random() * 8);
-          uPts.push(animVal);
-          更新指针(card, animVal, "up");
-          绘制曲线(spU, uPts, "#bf71ff");
-        }
-      }, 240);
 
       const unsub = typeof api.onSpeedProgress === "function"
         ? api.onSpeedProgress((info) => {
-            if (stepEl && info && info.label) stepEl.textContent = info.label;
-            if (pEl && info && info.pingMs != null) pEl.textContent = info.pingMs + " ms";
-            if (jEl && info && info.jitterMs != null) jEl.textContent = "Jitter " + info.jitterMs + " ms";
-            if (dEl && info && info.downMbps != null) dEl.textContent = info.downMbps;
-            if (uEl && info && info.upMbps != null) uEl.textContent = info.upMbps;
-            const pct = Number(info && info.pct) || 0;
-            if (pct >= 35 && pct < 70) animMode = "down";
-            else if (pct >= 70 && pct < 92) { animMode = "up"; animVal = 0; }
-            if (info && info.downMbps != null && pct < 75) {
-              dPts.push(info.downMbps);
-              更新指针(card, info.downMbps, "down");
+            if (!info) return;
+            if (stepEl && info.label) stepEl.textContent = info.label;
+            if (pEl && info.pingMs != null) pEl.textContent = info.pingMs + " ms";
+            if (jEl && info.jitterMs != null) jEl.textContent = "Jitter " + info.jitterMs + " ms";
+            if (dEl && info.downMbps != null) dEl.textContent = info.downMbps;
+            if (uEl && info.upMbps != null) uEl.textContent = info.upMbps;
+            if (info.liveDown != null) {
+              if (dEl) dEl.textContent = info.liveDown;
+              dPts.push(info.liveDown);
+              更新指针(card, info.liveDown, "down");
               绘制曲线(spD, dPts, "#00e5ff");
             }
-            if (info && info.upMbps != null) {
-              uPts.push(info.upMbps);
-              更新指针(card, info.upMbps, "up");
+            if (info.liveUp != null) {
+              if (uEl) uEl.textContent = info.liveUp;
+              uPts.push(info.liveUp);
+              更新指针(card, info.liveUp, "up");
               绘制曲线(spU, uPts, "#bf71ff");
             }
           })
@@ -147,7 +131,6 @@
 
       try {
         const res = await api.runSpeedtest();
-        clearInterval(pulse);
         if (!res || !res.ok) {
           if (stepEl) stepEl.textContent = "Lỗi: " + esc(res && res.error ? res.error : "Không kết nối được máy chủ");
           return;
@@ -161,7 +144,7 @@
         绘制曲线(spD, dPts, "#00e5ff");
         绘制曲线(spU, uPts, "#bf71ff");
         更新指针(card, res.downMbps, "down");
-        if (stepEl) stepEl.textContent = "Hoàn tất · Speedtest by ruaxbonz.com";
+        if (stepEl) stepEl.textContent = "Hoàn tất · Speedtest trực tiếp trên Zalo";
         const ipEl = card.querySelector("[data-isp-ip]");
         const ispEl = card.querySelector("[data-isp-name]");
         const locEl = card.querySelector("[data-srv-loc]");
@@ -169,10 +152,8 @@
         if (ispEl) ispEl.textContent = res.isp || "Nhà mạng";
         if (locEl && res.loc) locEl.textContent = res.loc;
       } catch (err) {
-        clearInterval(pulse);
         if (stepEl) stepEl.textContent = "Lỗi: " + esc(err && err.message ? err.message : err);
       } finally {
-        clearInterval(pulse);
         try { unsub(); } catch {}
         running = false;
         if (goBtn) {

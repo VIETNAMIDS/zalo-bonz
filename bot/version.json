@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.20",
+  "version": "25.2.2-glass.21",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Bỏ hẳn mở web / iframe ngoài — lệnh speed chạy 100% trực tiếp bằng đồng hồ Speedtest native ngay trong Bot local",
-    "Hiển thị đồng hồ cung dày phát sáng, kim mũi tên không che số, biểu đồ đường Download/Upload & nút GO",
+    "Xóa hoàn toàn mở web / iframe — lệnh speed chạy 100% trực tiếp ngay trong đoạn chat Zalo",
+    "Đo tốc độ Download 16MB & Upload 4MB theo thời gian thực (kim & biểu đồ đường chạy theo băng thông thật, không đè số)",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [

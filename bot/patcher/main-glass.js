@@ -309,10 +309,7 @@ function 注入主界面玻璃(html, avatarDataUri) {
 })();
 </script>`;
 
-  let withSplash = cleanHtml.replace(
-    /child-src\s+'self'/,
-    "child-src 'self' https://openspeedtest.com https://*.openspeedtest.com"
-  );
+  let withSplash = cleanHtml;
   if (/<\/head>/i.test(withSplash)) {
     withSplash = withSplash.replace(/<\/head>/i, splashStyle + "\n</head>");
   } else {
