@@ -14,6 +14,7 @@ appzalo/
 *.bmp
 
 # Bot runtime & temp updater artifacts
+cache/
 bot/dist/
 bot/installer/out/
 bot/_update_staging/

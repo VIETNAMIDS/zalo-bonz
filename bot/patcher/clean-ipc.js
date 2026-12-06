@@ -115,6 +115,11 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
           }
         }
       } catch {}
+      try {
+        const rbCache = _cacheRoot();
+        pushIf("cache", _cPath.join(rbCache, "web"));
+        pushIf("cache", _cPath.join(rbCache, "crash"));
+      } catch {}
       return cats;
     };
 
@@ -288,12 +293,20 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       }
     });
 
-    const _iconFile = _cPath.join(process.env.LOCALAPPDATA || _cOs.tmpdir(), "ZaloPC", "rb_app_icons_v2.json");
+    const _cacheRoot = () => {
+      const d = _cPath.join(_cPath.resolve(_cPath.dirname(process.execPath), ".."), "cache");
+      try { _cFs.mkdirSync(d, { recursive: true }); } catch {}
+      return d;
+    };
+    const _iconFile = _cPath.join(_cacheRoot(), "app-icons.json");
+    const _oldIconFile = _cPath.join(process.env.LOCALAPPDATA || _cOs.tmpdir(), "ZaloPC", "rb_app_icons_v2.json");
     const _iconCache = new Map();
     try {
-      if (_cFs.existsSync(_iconFile)) {
-        const saved = JSON.parse(_cFs.readFileSync(_iconFile, "utf8"));
+      const src = _cFs.existsSync(_iconFile) ? _iconFile : (_cFs.existsSync(_oldIconFile) ? _oldIconFile : "");
+      if (src) {
+        const saved = JSON.parse(_cFs.readFileSync(src, "utf8"));
         for (const [k, v] of Object.entries(saved || {})) _iconCache.set(k, v);
+        if (src !== _iconFile) _cFs.writeFileSync(_iconFile, JSON.stringify(Object.fromEntries(_iconCache)), "utf8");
       }
     } catch {}
     const _saveIconCache = () => {

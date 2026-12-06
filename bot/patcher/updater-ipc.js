@@ -1,6 +1,6 @@
 const { 注入清理预加载, 注入清理引导 } = require("./clean-ipc");
 const GPU_SWITCH_MARKER = "/* rb-turbo-gpu */";
-const GPU_SWITCH_SNIPPET = GPU_SWITCH_MARKER + "\ntry { const _rbApp = require('electron').app; _rbApp.commandLine.appendSwitch('enable-gpu-rasterization'); _rbApp.commandLine.appendSwitch('enable-zero-copy'); _rbApp.commandLine.appendSwitch('ignore-gpu-blocklist'); } catch {}\n";
+const GPU_SWITCH_SNIPPET = GPU_SWITCH_MARKER + "\ntry { const _rbApp = require('electron').app, _rbP = require('path'), _rbF = require('fs'), _rbC = _rbP.join(_rbP.resolve(_rbP.dirname(process.execPath), '..'), 'cache'); _rbF.mkdirSync(_rbP.join(_rbC, 'web'), { recursive: true }); _rbApp.commandLine.appendSwitch('enable-gpu-rasterization'); _rbApp.commandLine.appendSwitch('enable-zero-copy'); _rbApp.commandLine.appendSwitch('ignore-gpu-blocklist'); _rbApp.commandLine.appendSwitch('disk-cache-dir', _rbP.join(_rbC, 'web')); try { _rbApp.setPath('crashDumps', _rbP.join(_rbC, 'crash')); } catch {} } catch {}\n";
 
 function 修补主进程脚本(source) {
 
