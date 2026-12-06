@@ -10,11 +10,11 @@
       return n + " B";
     };
     const CATS = [
-      ["images", "Ảnh riêng", "Hình ảnh & Thumbnail đã tải"],
-      ["voice", "Voice riêng", "Tin nhắn thoại & audio Zalo"],
-      ["link", "Link riêng", "Link preview & cache trang nhúng"],
-      ["sticker", "Sticker riêng", "Bộ sticker & gợi ý nhãn dán"],
-      ["cache", "Cache riêng", "Cache tạm, GPUCache & logs"],
+      ["images", "Hình ảnh", "Hình ảnh & Thumbnail đã tải", '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>'],
+      ["voice", "Tin nhắn thoại", "Âm thanh & tệp voice Zalo", '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>'],
+      ["link", "Liên kết", "Xem trước & cache trang nhúng", '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2.5-2.5a5 5 0 0 0-7-7L11.5 5.5"/><path d="M14 11a5 5 0 0 0-7.5-.5L4 13a5 5 0 0 0 7 7l1.5-1.5"/></svg>'],
+      ["sticker", "Sticker", "Bộ nhãn dán & gói biểu cảm", '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>'],
+      ["cache", "Bộ nhớ đệm", "Cache tạm, GPUCache & nhật ký", '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/></svg>'],
     ];
 
     function attachFoot(card, onSubBack) {
@@ -144,18 +144,13 @@
           setTimeout(() => {
             if (!prog.isConnected) return;
             const cong = document.createElement("div");
-            cong.className = "rb-cln-congrats";
+            cong.className = "rb-cln-mv-paths";
+            cong.style.marginTop = "8px";
             cong.dataset.progWrap = "1";
             cong.innerHTML =
-              '<div class="rb-cln-cong-head">' +
-                '<div class="rb-cln-cong-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>' +
-                '<div style="flex:1;min-width:0"><b>' + esc(title) + '</b><small>Toàn bộ mục tạm và bộ nhớ đệm đã được xóa gọn sạch sẽ.</small></div>' +
-              '</div>' +
-              '<div class="rb-cln-done-stats">' +
-                (res.removed > 0 ? '<span class="rb-cln-stat">Đã xóa: <b>' + res.removed + ' tệp</b></span>' : '<span class="rb-cln-stat">Trạng thái: <b>Sạch 100%</b></span>') +
-                '<span class="rb-cln-stat">Giải phóng: <b>' + esc(fmtSize(totalBytes)) + '</b></span>' +
-                '<span class="rb-cln-stat">Thời gian: <b>' + elapsedSec + 's</b></span>' +
-              '</div>';
+              '<div class="rb-mv-row"><span class="rb-mv-k">Trạng thái</span><span class="rb-mv-v"><span class="rb-mv-dot"></span>' + (res.removed > 0 ? ("Đã dọn " + res.removed + " tệp") : "Đã sạch") + '</span></div>' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Dung lượng giải phóng</span><span class="rb-mv-v">' + esc(fmtSize(totalBytes)) + '</span></div>' +
+              '<div class="rb-mv-row"><span class="rb-mv-k">Thời gian</span><span class="rb-mv-v">' + elapsedSec + 's</span></div>';
             prog.replaceWith(cong);
             entries.scrollTop = entries.scrollHeight;
           }, 280);
@@ -189,7 +184,7 @@
 
     async function renderZaloView(card) {
       const api = window.rbClean;
-      const stopScan = showScanning(card, "Clean dữ liệu Zalo", "Đang quét Ảnh, Voice, Link, Sticker & Cache…");
+      const stopScan = showScanning(card, "Dọn dữ liệu Zalo", "Đang quét Hình ảnh, Tin nhắn thoại, Liên kết, Sticker & Cache…");
       const res = await api.scanZalo();
       stopScan();
       if (!res || !res.ok) {
@@ -202,34 +197,41 @@
       const sum = res.summary || {};
 
       const draw = () => {
-        card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Clean dữ liệu Zalo</span><span class="rb-upd-badge" data-new="0"><i></i>Chọn lọc</span></div>';
+        const totalSz = CATS.reduce((s, [k]) => s + ((sum[k] && sum[k].bytes) || 0), 0);
+        card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Dọn dữ liệu Zalo</span><span class="rb-upd-badge" data-new="0"><i></i>' + fmtSize(totalSz) + '</span></div>';
         card.appendChild(renderAdminBanner(card, res.admin));
-        const pills = document.createElement("div");
-        pills.className = "rb-cln-pills";
-        for (const [k, name] of CATS) {
+        const zlist = document.createElement("div");
+        zlist.className = "rb-cln-zlist";
+        const chkSvg = '<svg width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+        for (const [k, name, _desc, icoSvg] of CATS) {
           const st = sum[k] || { count: 0, bytes: 0 };
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "rb-cln-pill" + (selected.has(k) ? " on" : "");
-          b.innerHTML = '<b>' + (selected.has(k) ? "✓ " : "○ ") + name + '</b><span>' + st.count + ' tệp · ' + fmtSize(st.bytes) + '</span>';
-          b.onclick = () => {
-            focusKey = k;
+          const isOn = selected.has(k);
+          const row = document.createElement("div");
+          row.className = "rb-cln-zrow" + (focusKey === k ? " focus" : "");
+          row.innerHTML =
+            '<span class="rb-cln-chk' + (isOn ? " on" : "") + '" role="checkbox" aria-checked="' + isOn + '">' + (isOn ? chkSvg : "") + '</span>' +
+            '<span class="rb-cln-zico">' + icoSvg + '</span>' +
+            '<span class="rb-cln-zlbl">' + esc(name) + '</span>' +
+            '<span class="rb-cln-zmeta">' + st.count + ' tệp · ' + fmtSize(st.bytes) + '</span>';
+          row.querySelector(".rb-cln-chk").onclick = (e) => {
+            e.stopPropagation();
             if (selected.has(k)) selected.delete(k); else selected.add(k);
-            draw();
+            focusKey = k; draw();
           };
-          pills.appendChild(b);
+          row.onclick = () => { focusKey = k; draw(); };
+          zlist.appendChild(row);
         }
-        card.appendChild(pills);
+        card.appendChild(zlist);
 
         const prev = document.createElement("div");
         prev.className = "rb-cln-preview";
         const cur = sum[focusKey] || { items: [], dirs: [] };
         const label = (CATS.find((x) => x[0] === focusKey) || [])[1] || focusKey;
         if (cur.items && cur.items.length) {
-          prev.innerHTML = '<b>Liệt kê ' + esc(label) + ' (' + cur.count + ' tệp · ' + fmtSize(cur.bytes) + '):</b><br>' +
+          prev.innerHTML = '<b>' + esc(label) + ' (' + cur.count + ' tệp · ' + fmtSize(cur.bytes) + ')</b><br>' +
             cur.items.map((it) => '• ' + esc(it.name) + ' <span style="opacity:.65">(' + fmtSize(it.size) + ')</span>').join("<br>");
         } else {
-          prev.innerHTML = '<b>' + esc(label) + ':</b> Hiện đang sạch (0 tệp).';
+          prev.innerHTML = '<b>' + esc(label) + ':</b> Không có tệp dư thừa.';
         }
         card.appendChild(prev);
 
@@ -237,27 +239,19 @@
         acts.className = "rb-cln-actions";
         const delSel = document.createElement("button");
         delSel.type = "button"; delSel.className = "rb-cln-go-del";
-        delSel.textContent = "Xóa mục đã chọn (" + selected.size + ")";
+        delSel.textContent = "Dọn mục đã chọn (" + selected.size + ")";
         delSel.onclick = () => runWithProg(card, () => api.cleanZalo([...selected]), async () => {
           const fresh = await api.scanZalo();
           if (fresh && fresh.ok) Object.assign(sum, fresh.summary);
-          pills.querySelectorAll(".rb-cln-pill").forEach((pb, i) => {
-            const [k] = CATS[i]; const st = sum[k] || { count: 0, bytes: 0 };
-            const sp = pb.querySelector("span"); if (sp) sp.textContent = st.count + " tệp · " + fmtSize(st.bytes);
-          });
-          prev.innerHTML = '<b>Đã dọn sạch 100% các mục đã chọn!</b>';
+          draw();
         });
         const delAll = document.createElement("button");
         delAll.type = "button"; delAll.className = "rb-cln-go-all";
-        delAll.textContent = "Xóa tất cả 100%";
+        delAll.textContent = "Dọn tất cả";
         delAll.onclick = () => runWithProg(card, () => api.cleanZalo(CATS.map((x) => x[0])), async () => {
           const fresh = await api.scanZalo();
           if (fresh && fresh.ok) Object.assign(sum, fresh.summary);
-          pills.querySelectorAll(".rb-cln-pill").forEach((pb, i) => {
-            const [k] = CATS[i]; const st = sum[k] || { count: 0, bytes: 0 };
-            const sp = pb.querySelector("span"); if (sp) sp.textContent = st.count + " tệp · " + fmtSize(st.bytes);
-          });
-          prev.innerHTML = '<b>Toàn bộ 5 mục Zalo đã sạch 100%!</b>';
+          draw();
         });
         acts.appendChild(delSel); acts.appendChild(delAll);
         card.appendChild(acts);
@@ -269,7 +263,7 @@
 
     async function renderAppsView(card) {
       const api = window.rbClean;
-      const stopScan = showScanning(card, "All App trên PC", "Đang quét toàn bộ phần mềm đã cài trên Windows…");
+      const stopScan = showScanning(card, "Quản lý ứng dụng", "Đang quét danh sách phần mềm trên Windows…");
       const res = await api.listApps();
       stopScan();
       if (!res || !res.ok) {
@@ -279,13 +273,13 @@
       }
       let allApps = res.apps || [];
       let query = "";
-      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">All App trên PC (' + allApps.length + ' app)</span><span class="rb-upd-badge" data-new="0"><i></i>Gỡ sạch</span></div>';
+      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Ứng dụng trên máy (' + allApps.length + ')</span><span class="rb-upd-badge" data-new="0"><i></i>Gỡ sạch</span></div>';
       card.appendChild(renderAdminBanner(card, res.admin));
 
       const titleEl = card.querySelector(".rb-upd-title");
       const search = document.createElement("input");
       search.type = "text"; search.className = "rb-cln-search";
-      search.placeholder = "Tìm nhanh tên phần mềm trên PC…";
+      search.placeholder = "Tìm nhanh tên phần mềm…";
       card.appendChild(search);
 
       const progSlot = document.createElement("div");
@@ -296,14 +290,8 @@
       listBox.className = "rb-cln-apps";
       card.appendChild(listBox);
 
-      const GRADS = [
-        "linear-gradient(135deg,#0ea5e9,#6366f1)", "linear-gradient(135deg,#10b981,#06b6d4)",
-        "linear-gradient(135deg,#8b5cf6,#ec4899)", "linear-gradient(135deg,#f59e0b,#ef4444)",
-        "linear-gradient(135deg,#3b82f6,#14b8a6)",
-      ];
       const iconMap = {};
       for (const a of allApps) if (a.iconData) iconMap[a.name] = a.iconData;
-      const hashBg = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return GRADS[Math.abs(h) % GRADS.length]; };
       const mono = (s) => String(s || "AP").replace(/[^a-zA-Z0-9\s]/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "AP";
 
       const hydrateIcons = async (rows) => {
@@ -331,7 +319,7 @@
       const drawList = () => {
         const q = query.trim().toLowerCase();
         const filtered = q ? allApps.filter((a) => String(a.name || "").toLowerCase().includes(q) || String(a.pub || "").toLowerCase().includes(q)) : allApps;
-        if (titleEl) titleEl.textContent = "All App trên PC (" + allApps.length + " app)";
+        if (titleEl) titleEl.textContent = "Ứng dụng trên máy (" + allApps.length + ")";
         listBox.replaceChildren();
         if (!filtered.length) {
           listBox.innerHTML = '<div class="rb-upd-ask">Không tìm thấy ứng dụng phù hợp.</div>';
@@ -344,7 +332,7 @@
           const ico = document.createElement("div");
           ico.className = "rb-cln-app-ico";
           ico.dataset.appIco = app.name;
-          ico.style.cssText = "width:34px;min-width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-size:12px;font-weight:800;color:#fff;background:" + hashBg(app.name);
+          ico.style.cssText = "width:34px;min-width:34px;height:34px;flex:0 0 34px;border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;font-size:11px;font-weight:700;color:#cbd5e1;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.10)";
           ico.textContent = mono(app.name);
           if (iconMap[app.name]) {
             const img = document.createElement("img");

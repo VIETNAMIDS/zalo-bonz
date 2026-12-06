@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.46",
+  "version": "25.2.2-glass.47",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thiết kế lại menu Lưu trữ & Dọn dẹp (/clean) theo bảng kính macOS gọn gàng, icon ổ SSD 3D & icon nét mảnh đồng bộ, bỏ các hộp màu loè loẹt và banner Admin thừa",
-    "Thêm icon ổ đĩa MacBook SSD 3D & sơ đồ Nguồn → Đích cho mục Chuyển ổ Ứng dụng",
-    "Dùng original-fs + Robocopy /MT:8 bất đồng bộ bỏ qua hook .asar ảo của Electron"
+    "Thiết kế lại toàn bộ giao diện con của /clean (Dọn dữ liệu Zalo dạng checklist macOS gọn gàng, Quản lý ứng dụng, bảng kết quả không dùng hộp màu loè loẹt)",
+    "Thiết kế lại menu Lưu trữ & Dọn dẹp với icon nét mảnh & icon ổ SSD nhôm 3D",
+    "Dùng original-fs + Robocopy /MT:8 bất đồng bộ cho Move App"
   ],
   "files": [
     "version.json",
