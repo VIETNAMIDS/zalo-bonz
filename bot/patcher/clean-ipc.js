@@ -8,6 +8,7 @@ const CLEAN_PRELOAD_SNIPPET = "\n" + CLEAN_PRELOAD_MARKER + "\n" + String.raw`tr
       scanZalo: () => _rbCE.ipcRenderer.invoke("rb-clean-scan-zalo"),
       cleanZalo: (cats) => _rbCE.ipcRenderer.invoke("rb-clean-zalo", cats),
       listApps: () => _rbCE.ipcRenderer.invoke("rb-clean-apps"),
+      getIcons: (items) => _rbCE.ipcRenderer.invoke("rb-clean-icons", items),
       uninstallApp: (appInfo) => _rbCE.ipcRenderer.invoke("rb-clean-uninstall", appInfo),
       deepClean: () => _rbCE.ipcRenderer.invoke("rb-clean-deep"),
       onProgress: (cb) => {
@@ -284,7 +285,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         const ps = [
           "$paths = @('HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*')",
           "$list = Get-ItemProperty $paths -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -and ($_.UninstallString -or $_.QuietUninstallString) -and $_.SystemComponent -ne 1 } | ForEach-Object {",
-          "  [PSCustomObject]@{ name=$_.DisplayName; ver=$_.DisplayVersion; pub=$_.Publisher; sizeMb=[math]::Round(([double]($_.EstimatedSize))/1024,1); uninst=$_.UninstallString; quiet=$_.QuietUninstallString; loc=$_.InstallLocation; reg=$_.PSPath }",
+          "  [PSCustomObject]@{ name=$_.DisplayName; ver=$_.DisplayVersion; pub=$_.Publisher; sizeMb=[math]::Round(([double]($_.EstimatedSize))/1024,1); uninst=$_.UninstallString; quiet=$_.QuietUninstallString; loc=$_.InstallLocation; icon=$_.DisplayIcon; reg=$_.PSPath }",
           "} | Sort-Object name -Unique",
           "$list | ConvertTo-Json -Depth 2 -Compress"
         ].join("\n");
@@ -292,6 +293,68 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         const parsed = raw && raw.trim() ? JSON.parse(raw.trim()) : [];
         const apps = Array.isArray(parsed) ? parsed : (parsed ? [parsed] : []);
         return { ok: true, admin, apps };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    });
+
+    const _iconCache = new Map();
+    _cIpc.handle("rb-clean-icons", async (_ev, items) => {
+      try {
+        const list = Array.isArray(items) ? items.slice(0, 48) : [];
+        const out = {};
+        const todo = [];
+        for (const it of list) {
+          if (!it || !it.name) continue;
+          if (_iconCache.has(it.name)) { out[it.name] = _iconCache.get(it.name); continue; }
+          todo.push(it);
+        }
+        if (todo.length) {
+          const b64In = Buffer.from(JSON.stringify(todo), "utf8").toString("base64");
+          const ps = [
+            "Add-Type -AssemblyName System.Drawing",
+            "$items = ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + b64In + "')) | ConvertFrom-Json)",
+            "$res = @{}",
+            "foreach ($it in $items) {",
+            "  $cand = @($it.icon, $it.uninst) | Where-Object { $_ }",
+            "  $exe = $null",
+            "  foreach ($c in $cand) {",
+            "    $p = ($c -replace '^\"([^\"]+)\".*','$1' -replace ',\\s*-?\\d+\\s*$','').Trim().Trim('\"')",
+            "    if ($p -match '\\.(exe|ico)$' -and (Test-Path -LiteralPath $p -PathType Leaf)) { $exe = $p; break }",
+            "  }",
+            "  if (-not $exe -and $it.loc -and (Test-Path -LiteralPath $it.loc -PathType Container)) {",
+            "    $f = Get-ChildItem -LiteralPath $it.loc -Filter '*.exe' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'unins|crash|update' } | Select-Object -First 1",
+            "    if ($f) { $exe = $f.FullName }",
+            "  }",
+            "  if ($exe) {",
+            "    try {",
+            "      $ic = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)",
+            "      if ($ic) {",
+            "        $bmp = New-Object System.Drawing.Bitmap(32, 32)",
+            "        $g = [System.Drawing.Graphics]::FromImage($bmp)",
+            "        $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic",
+            "        $g.DrawImage($ic.ToBitmap(), 0, 0, 32, 32)",
+            "        $ms = New-Object IO.MemoryStream",
+            "        $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)",
+            "        $res[$it.name] = 'data:image/png;base64,' + [Convert]::ToBase64String($ms.ToArray())",
+            "        $ms.Dispose(); $g.Dispose(); $bmp.Dispose(); $ic.Dispose()",
+            "      }",
+            "    } catch {}",
+            "  }",
+            "}",
+            "$res | ConvertTo-Json -Compress"
+          ].join("\n");
+          const raw = await _runPs(ps, 15000).catch(() => "");
+          if (raw && raw.trim().startsWith("{")) {
+            const parsed = JSON.parse(raw.trim());
+            for (const [k, v] of Object.entries(parsed)) {
+              _iconCache.set(k, v);
+              out[k] = v;
+            }
+          }
+          for (const it of todo) if (!_iconCache.has(it.name)) _iconCache.set(it.name, "");
+        }
+        return { ok: true, icons: out };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };
       }

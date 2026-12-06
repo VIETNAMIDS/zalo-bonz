@@ -57,8 +57,7 @@
 
     function renderProgBox() {
       const box = document.createElement("div");
-      box.className = "rb-upd-prog-box";
-      box.style.marginTop = "10px";
+      box.className = "rb-upd-prog-box rb-cln-prog-card";
       box.innerHTML =
         '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-cstep>Đang chuẩn bị…</span></div><span class="rb-upd-pct" data-cpct>0%</span></div>' +
         '<div class="rb-upd-track"><div class="rb-upd-bar" data-cbar style="width:0%"></div></div>' +
@@ -66,7 +65,7 @@
       return box;
     }
 
-    async function runWithProg(card, apiCall, doneCb) {
+    async function runWithProg(card, apiCall, doneCb, okTextFn) {
       if (busy) return;
       const api = window.rbClean;
       busy = true;
@@ -74,8 +73,11 @@
       if (oldProg) oldProg.remove();
       const prog = renderProgBox();
       prog.dataset.progWrap = "1";
+      const slot = card.querySelector("[data-prog-slot]");
       const foot = card.querySelector(".rb-back-row");
-      if (foot) card.insertBefore(prog, foot); else card.appendChild(prog);
+      if (slot) slot.replaceChildren(prog);
+      else if (foot) card.insertBefore(prog, foot);
+      else card.appendChild(prog);
       const stEl = prog.querySelector("[data-cstep]");
       const pEl = prog.querySelector("[data-cpct]");
       const bEl = prog.querySelector("[data-cbar]");
@@ -106,7 +108,7 @@
         }
         if (pEl) pEl.textContent = "100%";
         if (bEl) bEl.style.width = "100%";
-        if (stEl) stEl.textContent = "Clean sạch 100% · Đã xóa " + (res.removed || 0) + " tệp (" + fmtSize(res.freed || 0) + ")";
+        if (stEl) stEl.textContent = okTextFn ? okTextFn(res) : ("Clean sạch 100% · Đã xóa " + (res.removed || 0) + " tệp (" + fmtSize(res.freed || 0) + ")");
         const sp = prog.querySelector(".rb-upd-spin");
         if (sp) sp.remove();
         if (doneCb) doneCb(res);
@@ -232,28 +234,81 @@
       card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">All App trên PC (' + allApps.length + ' app)</span><span class="rb-upd-badge" data-new="0"><i></i>Gỡ sạch</span></div>';
       card.appendChild(renderAdminBanner(card, res.admin));
 
+      const titleEl = card.querySelector(".rb-upd-title");
       const search = document.createElement("input");
       search.type = "text"; search.className = "rb-cln-search";
       search.placeholder = "Tìm nhanh tên phần mềm trên PC…";
       card.appendChild(search);
 
+      const progSlot = document.createElement("div");
+      progSlot.dataset.progSlot = "1";
+      card.appendChild(progSlot);
+
       const listBox = document.createElement("div");
       listBox.className = "rb-cln-apps";
       card.appendChild(listBox);
 
+      const GRADS = [
+        "linear-gradient(135deg,#0ea5e9,#6366f1)", "linear-gradient(135deg,#10b981,#06b6d4)",
+        "linear-gradient(135deg,#8b5cf6,#ec4899)", "linear-gradient(135deg,#f59e0b,#ef4444)",
+        "linear-gradient(135deg,#3b82f6,#14b8a6)",
+      ];
+      const iconMap = {};
+      const hashBg = (s) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return GRADS[Math.abs(h) % GRADS.length]; };
+      const mono = (s) => String(s || "AP").replace(/[^a-zA-Z0-9\s]/g, "").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "AP";
+
+      const hydrateIcons = async (rows) => {
+        if (typeof api.getIcons !== "function") return;
+        const missing = rows.filter((a) => iconMap[a.name] === undefined);
+        for (let i = 0; i < missing.length; i += 24) {
+          if (!listBox.isConnected) return;
+          const chunk = missing.slice(i, i + 24);
+          const r = await api.getIcons(chunk.map((a) => ({ name: a.name, icon: a.icon, uninst: a.uninst, loc: a.loc }))).catch(() => null);
+          if (r && r.ok && r.icons) {
+            for (const a of chunk) iconMap[a.name] = r.icons[a.name] || "";
+            listBox.querySelectorAll("[data-app-ico]").forEach((box) => {
+              const src = iconMap[box.dataset.appIco];
+              if (src && !box.querySelector("img")) {
+                const img = document.createElement("img");
+                img.src = src; img.alt = "";
+                box.appendChild(img);
+              }
+            });
+          }
+        }
+      };
+
       const drawList = () => {
         const q = query.trim().toLowerCase();
         const filtered = q ? allApps.filter((a) => String(a.name || "").toLowerCase().includes(q) || String(a.pub || "").toLowerCase().includes(q)) : allApps;
+        if (titleEl) titleEl.textContent = "All App trên PC (" + allApps.length + " app)";
         listBox.replaceChildren();
         if (!filtered.length) {
           listBox.innerHTML = '<div class="rb-upd-ask">Không tìm thấy ứng dụng phù hợp.</div>';
           return;
         }
-        filtered.slice(0, 120).forEach((app) => {
+        const shown = filtered.slice(0, 120);
+        shown.forEach((app) => {
           const row = document.createElement("div");
           row.className = "rb-cln-app";
+          const ico = document.createElement("div");
+          ico.className = "rb-cln-app-ico";
+          ico.dataset.appIco = app.name;
+          ico.style.background = hashBg(app.name);
+          ico.textContent = mono(app.name);
+          if (iconMap[app.name]) {
+            const img = document.createElement("img");
+            img.src = iconMap[app.name]; img.alt = "";
+            ico.appendChild(img);
+          }
+          row.appendChild(ico);
+
+          const info = document.createElement("div");
+          info.className = "rb-cln-app-info";
           const meta = [app.pub, app.ver ? "v" + app.ver : "", app.sizeMb > 0 ? app.sizeMb + " MB" : ""].filter(Boolean).join(" · ");
-          row.innerHTML = '<div class="rb-cln-app-info"><b>' + esc(app.name) + '</b><span>' + esc(meta || "Ứng dụng Windows") + '</span></div>';
+          info.innerHTML = '<b>' + esc(app.name) + '</b><span>' + esc(meta || "Ứng dụng Windows") + '</span>';
+          row.appendChild(info);
+
           const del = document.createElement("button");
           del.type = "button"; del.className = "rb-cln-del-sm";
           del.textContent = "Xóa";
@@ -268,11 +323,12 @@
             runWithProg(card, () => api.uninstallApp(app), () => {
               allApps = allApps.filter((x) => x !== app);
               drawList();
-            });
+            }, (r) => "Đã gỡ sạch " + app.name + (r.freed > 0 ? " · Dọn " + fmtSize(r.freed) + " tàn dư" : " · Sạch 100%!"));
           };
           row.appendChild(del);
           listBox.appendChild(row);
         });
+        hydrateIcons(shown);
       };
       search.oninput = () => { query = search.value; drawList(); };
       drawList();
@@ -327,14 +383,14 @@
       const list = document.createElement("div");
       list.className = "rb-cln-list";
       const opts = [
-        ["1. Liệt kê & Clean Zalo riêng từng mục", "Ảnh · Voice · Link · Sticker · Cache (xem chi tiết & xóa riêng)", () => renderZaloView(card)],
-        ["2. Liệt kê All App trên PC & Xóa kế bên", "Hiển thị toàn bộ phần mềm Windows + nút Xóa sạch tàn dư", () => renderAppsView(card)],
-        ["3. Auto Clean Sạch 100%", "Tự động làm sạch toàn diện Zalo + rác Windows + Thùng rác", () => renderDeepView(card)],
+        ["1. Liệt kê & Clean Zalo riêng từng mục", "Ảnh · Voice · Link · Sticker · Cache (xem chi tiết & xóa riêng)", "linear-gradient(135deg,#0ea5e9,#2563eb)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M7 12h10M10 18h4"/></svg>', () => renderZaloView(card)],
+        ["2. Liệt kê All App trên PC & Xóa kế bên", "Hiển thị toàn bộ phần mềm + Avatar thật & nút Xóa tàn dư", "linear-gradient(135deg,#8b5cf6,#ec4899)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', () => renderAppsView(card)],
+        ["3. Auto Clean Sạch 100%", "Tự động làm sạch toàn diện Zalo + rác Windows + Thùng rác", "linear-gradient(135deg,#10b981,#14b8a6)", '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8L4.3 10.7l5.8 1.9L12 18.4l1.9-5.8 5.8-1.9-5.8-1.9z"/></svg>', () => renderDeepView(card)],
       ];
-      for (const [t, s, fn] of opts) {
+      for (const [t, s, bg, ico, fn] of opts) {
         const btn = document.createElement("button");
         btn.type = "button"; btn.className = "rb-cln-opt";
-        btn.innerHTML = '<div><strong>' + t + '</strong><small>' + s + '</small></div><span>›</span>';
+        btn.innerHTML = '<div style="display:flex;align-items:center;gap:11px;min-width:0"><div class="rb-cln-opt-ico" style="background:' + bg + '">' + ico + '</div><div><strong>' + t + '</strong><small>' + s + '</small></div></div><span>›</span>';
         btn.onclick = fn;
         list.appendChild(btn);
       }

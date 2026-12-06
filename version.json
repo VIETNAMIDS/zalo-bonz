@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.31",
+  "version": "25.2.2-glass.32",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa triệt để lỗi bấm Cấp quyền Admin bị tắt app do child_process.spawn bị kẹt Job Object khi Zalo thoát (dùng Start-Process -Verb RunAs tách tiến trình sạch rồi mới đóng bản cũ & mở lại Zalo Admin)",
-    "Nếu hủy UAC bản Zalo đang mở sẽ giữ nguyên không bị văng",
+    "Trích xuất & hiển thị Avatar thật (.exe/.ico) cho toàn bộ ứng dụng trong danh sách All App trên PC (/clean), kèm badge Apple Glass & đặt thanh tiến trình gỡ gọn phía trên không bị che",
+    "Thêm icon Apple Glass cho 3 lựa chọn Clean List & tăng độ mượt thanh tiến trình xóa",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
