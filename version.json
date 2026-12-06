@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.44",
+  "version": "25.2.2-glass.45",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thiết kế lại giao diện Chuyển ổ Ứng dụng & thẻ Hoàn tất theo phong cách bảng thông số macOS Glass gọn gàng, cập nhật đúng tiêu đề/trạng thái sau khi hoàn tất",
-    "Dùng original-fs + Robocopy /MT:8 bất đồng bộ bỏ qua hook .asar ảo của Electron",
-    "Sửa nhận diện app cài sát gốc ổ đĩa & thêm nút chọn thư mục trực tiếp"
+    "Thêm icon ổ đĩa MacBook SSD 3D & sơ đồ trực quan Nguồn → Đích cho mục Chuyển ổ Ứng dụng, hiển thị tên phân vùng & thanh dung lượng từng ổ",
+    "Thiết kế lại thẻ hoàn tất gọn gàng, cập nhật đúng tiêu đề & trạng thái sau khi chuyển",
+    "Dùng original-fs + Robocopy /MT:8 bất đồng bộ bỏ qua hook .asar ảo của Electron"
   ],
   "files": [
     "version.json",

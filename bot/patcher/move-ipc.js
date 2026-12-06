@@ -145,7 +145,7 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
 
     _mIpc.handle("rb-move-drives", async () => {
       try {
-        const raw = await _mRunPs("Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Free -gt 0 } | ForEach-Object { [PSCustomObject]@{ id=($_.Name + ':'); freeGb=[math]::Round($_.Free/1GB, 1); usedGb=[math]::Round($_.Used/1GB, 1) } } | ConvertTo-Json -Compress", 8000);
+        const raw = await _mRunPs("[System.IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady } | ForEach-Object { $tot=$_.TotalSize; $free=$_.AvailableFreeSpace; [PSCustomObject]@{ id=$_.Name.Substring(0,2); label=$_.VolumeLabel; freeGb=[math]::Round($free/1GB, 1); usedGb=[math]::Round(($tot-$free)/1GB, 1); totalGb=[math]::Round($tot/1GB, 1); pct=$(if($tot -gt 0){[math]::Round((($tot-$free)*100.0)/$tot)}else{0}) } } | ConvertTo-Json -Compress", 8000);
         const p = raw && raw.trim() ? JSON.parse(raw.trim()) : [];
         return { ok: true, drives: Array.isArray(p) ? p : (p ? [p] : []) };
       } catch (err) {
