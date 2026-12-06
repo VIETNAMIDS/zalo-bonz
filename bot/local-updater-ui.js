@@ -258,57 +258,70 @@
     } catch {}
   }
   setTimeout(显示更新完成提示, 1600);
-    return { 检查在线更新, 执行在线更新 };
-  };
-  window.__rbSysInfo = function ({ prefs, language }) {
-  function 获取系统与软件信息() {
-    const ua = navigator.userAgent || "";
-    const electronVer = (ua.match(/Electron\/([\d.]+)/i) || [])[1] || "N/A";
-    const chromeVer = (ua.match(/Chrome\/([\d.]+)/i) || [])[1] || "N/A";
-    const zaloVer = (ua.match(/Zalo(?:PC)?\/([\d.]+)/i) || [])[1] || window.$zapp?.appVersion || "25.2.2";
-    const platform = navigator.userAgentData?.platform || navigator.platform || "Windows";
-    const cores = navigator.hardwareConcurrency || "?";
-    const ram = navigator.deviceMemory ? `~${navigator.deviceMemory} GB+` : "N/A";
+  function 读取显卡信息() {
+    try {
+      const c = document.createElement("canvas");
+      const gl = c.getContext("webgl") || c.getContext("experimental-webgl");
+      if (!gl) return "Không xác định";
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || "Không xác định") : "WebGL";
+    } catch {
+      return "Không xác định";
+    }
+  }
+
+  async function 渲染系统信息卡片({ prefs, language }) {
+    const card = 构建更新卡片();
+    card.className = "rb-sys-card";
+    card.innerHTML =
+      '<div class="rb-upd-head"><span class="rb-upd-title">Thông tin máy & Zalo PC</span><span class="rb-upd-badge" data-new="1"><i></i>Đang đọc…</span></div>' +
+      '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step">Đang lấy thông số phần cứng & Zalo…</span></div></div>';
+    entries.scrollTop = entries.scrollHeight;
+
+    const perf = window.__rbLocalPerformanceState?.() || { turbo: prefs.lowPower === true, mediaDefer: prefs.lowPower === true || prefs.dataSaver === true, tunedMedia: 0, parkedVideos: 0 };
+    const gpu = 读取显卡信息();
+    const screenInfo = `${screen.width}×${screen.height} (${window.devicePixelRatio || 1}x)`;
     const heap = performance.memory
       ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} / ${(performance.memory.jsHeapSizeLimit / 1048576).toFixed(0)} MB`
       : "N/A";
-    const screenInfo = `${screen.width}x${screen.height} (${window.devicePixelRatio || 1}x)`;
-    const gpu = getGpuInfo();
-    const theme = document.documentElement.getAttribute("data-theme") || "default";
-    const perf = window.__rbLocalPerformanceState?.() || { turbo: prefs.lowPower === true, mediaDefer: prefs.lowPower === true || prefs.dataSaver === true };
-    if (language === "en") {
-      return [
-        "=== SYSTEM INFO ===",
-        `• OS / Platform: ${platform}`,
-        `• CPU threads: ${cores}`,
-        `• Device RAM: ${ram}`,
-        `• GPU: ${gpu}`,
-        `• Screen: ${screenInfo}`,
-        `• JS Heap: ${heap}`,
-        "=== ZALO PC INFO ===",
-        `• App: ruaxbonz Zalo PC v${zaloVer}`,
-        `• Engine: Electron ${electronVer} · Chromium ${chromeVer}`,
-        `• Theme: ${theme}`,
-        `• Turbo: ${perf.turbo ? "On" : "Off"} · Data saver: ${perf.mediaDefer ? "On" : "Off"}`,
-      ].join("\n");
-    }
-    return [
-      "=== THÔNG TIN MÁY ===",
-      `• Hệ điều hành: ${platform}`,
-      `• CPU: ${cores} luồng`,
-      `• RAM máy: ${ram}`,
-      `• GPU: ${gpu}`,
-      `• Màn hình: ${screenInfo}`,
-      `• JS Heap: ${heap}`,
-      "=== THÔNG TIN ZALO PC ===",
-      `• Ứng dụng: ruaxbonz Zalo PC v${zaloVer}`,
-      `• Nhân chạy: Electron ${electronVer} · Chromium ${chromeVer}`,
-      `• Giao diện: ${theme}`,
-      `• Siêu mượt: ${perf.turbo ? "Bật" : "Tắt"} · Tiết kiệm mạng: ${perf.mediaDefer ? "Bật" : "Tắt"}`,
-    ].join("\n");
+    let sys = null;
+    try {
+      if (window.rbUpdater && typeof window.rbUpdater.getSysInfo === "function") {
+        const res = await window.rbUpdater.getSysInfo();
+        if (res && res.ok) sys = res;
+      }
+    } catch {}
+    const esc = (v) => String(v ?? "N/A").replace(/[<>&"]/g, "");
+    const osText = sys ? `${sys.os} [${sys.arch}]` : (navigator.userAgentData?.platform || navigator.platform || "Windows");
+    const cpuText = sys ? `${sys.cpuModel} (${sys.cpuThreads} luồng)` : `${navigator.hardwareConcurrency || "?"} luồng`;
+    const ramText = sys ? `${sys.ramUsedGb} / ${sys.ramTotalGb} GB (${sys.ramPct}%)` : (navigator.deviceMemory ? `~${navigator.deviceMemory} GB+` : "N/A");
+    const ramPct = sys ? Math.max(4, Math.min(100, sys.ramPct || 0)) : 50;
+    const verText = sys ? `ruaxbonz ${sys.version}` : "ruaxbonz Zalo PC v25.2.2";
+    const engineText = sys ? `Electron ${sys.electron} · Chrome ${sys.chrome}` : "Electron / Chromium";
+    const turboBadge = perf.turbo ? "Siêu mượt: Đang bật" : "Siêu mượt: Tắt";
+
+    card.innerHTML =
+      '<div class="rb-upd-head">' +
+        '<span class="rb-upd-title">Thông tin máy & Zalo PC</span>' +
+        '<span class="rb-upd-badge" data-new="' + (perf.turbo ? "0" : "1") + '"><i></i>' + turboBadge + '</span>' +
+      '</div>' +
+      '<div class="rb-sys-grid">' +
+        '<div class="rb-sys-item full"><span>Hệ điều hành</span><strong>' + esc(osText) + '</strong></div>' +
+        '<div class="rb-sys-item full"><span>Bộ xử lý (CPU)</span><strong>' + esc(cpuText) + '</strong></div>' +
+        '<div class="rb-sys-item full"><span>Bộ nhớ RAM</span><strong>' + esc(ramText) + '</strong><div class="rb-sys-ram-track"><div class="rb-sys-ram-bar" style="width:' + ramPct + '%"></div></div></div>' +
+        '<div class="rb-sys-item full"><span>Card đồ họa (GPU)</span><strong>' + esc(gpu) + '</strong></div>' +
+        '<div class="rb-sys-item"><span>Phiên bản</span><strong>' + esc(verText) + '</strong></div>' +
+        '<div class="rb-sys-item"><span>Màn hình</span><strong>' + esc(screenInfo) + '</strong></div>' +
+        '<div class="rb-sys-item"><span>JS Heap Zalo</span><strong>' + esc(heap) + '</strong></div>' +
+        '<div class="rb-sys-item"><span>Tiết kiệm mạng</span><strong>' + (perf.mediaDefer ? "Đang bật" : "Tắt") + '</strong></div>' +
+        '<div class="rb-sys-item full"><span>Nhân chạy</span><strong>' + esc(engineText) + '</strong></div>' +
+      '</div>';
+    entries.scrollTop = entries.scrollHeight;
   }
-    return 获取系统与软件信息();
+
+  return { 检查在线更新, 执行在线更新, 渲染系统信息卡片 };
   };
+  window.__rbSysInfo = function () { return ""; };
   window.__rbInitScanner = function ({ prefs, getSidebar, 播放提示音, getAudioCtx, setAudioCtx }) {
   let scanTimer;
   let initialized = false;

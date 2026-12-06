@@ -1,12 +1,12 @@
 {
-  "version": "25.2.2-glass.9",
+  "version": "25.2.2-glass.10",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Hien thi day du logo tron RUAXBONZ.COM phat sang trong man hinh Welcome to ruaxbonz Zalo",
-    "Cap nhat tu dong qua /capnhat voi cua so con & man hinh chao 2 buoc Apple Liquid Glass",
-    "Toan bo ma nguon gon <= 500 dong moi file"
+    "Sửa nút Thông tin máy & Zalo trình bày dạng thẻ kính Apple Liquid Glass đầy đủ CPU, RAM, GPU, phiên bản",
+    "Nâng cấp chế độ Siêu mượt (Turbo): bật content-visibility, tắt bóng đổ/hiệu ứng nặng & tự dọn cache RAM Chromium",
+    "Thiết kế lại /menu dạng Trung tâm điều khiển Apple Glass gọn đẹp, đầy đủ tiếng Việt có dấu"
   ],
   "files": [
     "version.json",

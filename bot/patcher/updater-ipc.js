@@ -26,6 +26,8 @@ try {
       check: () => _rbElec.ipcRenderer.invoke("rb-check-update"),
       apply: () => _rbElec.ipcRenderer.invoke("rb-apply-update"),
       consumeResult: () => _rbElec.ipcRenderer.invoke("rb-consume-update-result"),
+      getSysInfo: () => _rbElec.ipcRenderer.invoke("rb-sys-info"),
+      trimRam: () => _rbElec.ipcRenderer.invoke("rb-trim-ram"),
       onProgress: (cb) => {
         if (typeof cb !== "function") return () => {};
         const fn = (_ev, data) => { try { cb(data); } catch {} };
@@ -39,7 +41,8 @@ try {
 const UPDATER_MAIN_MARKER = "/* rb-updater-main */";
 const UPDATER_MAIN_SNIPPET = `${UPDATER_MAIN_MARKER}
 try {
-  const { app: _rbUApp, ipcMain: _rbUIpc } = require("electron");
+  const { app: _rbUApp, ipcMain: _rbUIpc, session: _rbUSess } = require("electron");
+  const _rbOs = require("os");
   const _rbFs = require("fs");
   const _rbPath = require("path");
   const _rbHttps = require("https");
@@ -85,6 +88,46 @@ try {
 
   if (_rbUIpc && typeof _rbUIpc.handle === "function") {
     _rbUIpc.handle("rb-get-version", async () => ({ ok: true, local: _rbReadLocalVer(), repo: _RB_REPO }));
+    _rbUIpc.handle("rb-sys-info", async () => {
+      try {
+        const cpus = _rbOs.cpus() || [];
+        const totalRam = _rbOs.totalmem();
+        const freeRam = _rbOs.freemem();
+        const usedRam = totalRam - freeRam;
+        const local = _rbReadLocalVer();
+        return {
+          ok: true,
+          hostname: _rbOs.hostname(),
+          user: (_rbOs.userInfo && _rbOs.userInfo().username) || "user",
+          os: (typeof _rbOs.version === "function" ? _rbOs.version() : _rbOs.type()) + " (" + _rbOs.release() + ")",
+          arch: _rbOs.arch(),
+          cpuModel: cpus[0] ? cpus[0].model.trim() : "Unknown CPU",
+          cpuThreads: cpus.length || 0,
+          ramUsedGb: (usedRam / 1073741824).toFixed(2),
+          ramTotalGb: (totalRam / 1073741824).toFixed(2),
+          ramPct: totalRam ? Math.round((usedRam / totalRam) * 100) : 0,
+          uptimeMin: Math.floor(_rbOs.uptime() / 60),
+          version: local.version || "25.2.2",
+          electron: process.versions.electron || "N/A",
+          chrome: process.versions.chrome || "N/A",
+          node: process.versions.node || "N/A",
+        };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    });
+    _rbUIpc.handle("rb-trim-ram", async () => {
+      try {
+        if (_rbUSess && _rbUSess.defaultSession) await _rbUSess.defaultSession.clearCache();
+        if (_rbUSess && typeof _rbUSess.fromPartition === "function") {
+          const zSess = _rbUSess.fromPartition("persist:zalo");
+          if (zSess) await zSess.clearCache();
+        }
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    });
     _rbUIpc.handle("rb-check-update", async () => {
       try {
         const local = _rbReadLocalVer();

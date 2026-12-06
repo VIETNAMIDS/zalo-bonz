@@ -264,6 +264,7 @@
       document.querySelectorAll(VIDEO_SELECTOR).forEach(监控视频元素);
       document.addEventListener("visibilitychange", onVisibilityChange);
       if (document.hidden) pauseAllPlayingVideos();
+      try { window.rbUpdater?.trimRam?.(); } catch {}
     } else {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       root.classList.remove("rb-app-hidden");
@@ -300,4 +301,12 @@
 
   window.__rbLocalPerformance = applyPreferences;
   window.__rbLocalPerformanceState = applyPreferences.getState;
+  window.__rbPerf = {
+    toggle: () => {
+      const next = !turbo;
+      setTurbo(next);
+      setMediaDefer(next);
+      return next;
+    },
+  };
 })();

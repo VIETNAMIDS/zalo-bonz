@@ -214,9 +214,20 @@
     entries.scrollTop = entries.scrollHeight;
   }
   function menu() {
-    const bubble = addMessage(copy[language].menu);
-    const actions = document.createElement("div");
-    actions.className = "rb-local-choices";
+    const bubble = addMessage("");
+    const card = document.createElement("div");
+    card.className = "rb-menu-card";
+    bubble.replaceChildren(card);
+    const head = document.createElement("div");
+    head.className = "rb-upd-head";
+    head.innerHTML = '<span class="rb-upd-title">ruaxbonz.com · Trung tâm điều khiển</span><span class="rb-upd-badge" data-new="0"><i></i>Apple Glass</span>';
+    card.appendChild(head);
+
+    const secLang = document.createElement("div");
+    secLang.className = "rb-menu-sec";
+    secLang.innerHTML = '<div class="rb-menu-lbl">' + (language === "en" ? "Language" : "Ngôn ngữ giao diện") + '</div>';
+    const langRow = document.createElement("div");
+    langRow.className = "rb-menu-row";
     const controls = [["vi", "Tiếng Việt"], ["en", "English"]].map(([code, name]) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -224,12 +235,17 @@
       button.textContent = name;
       button.setAttribute("aria-pressed", String(code === language));
       button.onclick = () => choose(code, controls);
-      actions.appendChild(button);
+      langRow.appendChild(button);
       return button;
     });
-    bubble.appendChild(actions);
-    const performance = document.createElement("div");
-    performance.className = "rb-local-choices rb-local-perf-choices";
+    secLang.appendChild(langRow);
+    card.appendChild(secLang);
+
+    const secPerf = document.createElement("div");
+    secPerf.className = "rb-menu-sec";
+    secPerf.innerHTML = '<div class="rb-menu-lbl">' + (language === "en" ? "Performance & Optimization" : "Tối ưu & Hiệu năng") + '</div>';
+    const perfRow = document.createElement("div");
+    perfRow.className = "rb-menu-row";
     for (const field of ["lowPower", "dataSaver"]) {
       const button = document.createElement("button");
       button.type = "button";
@@ -241,26 +257,32 @@
           addMessage(extra[language].error);
         } else {
           const labels = perfLabels[language];
-          addMessage(labels.toggled(labels[field], next));
+          addMessage(labels.toggled(labels[field], next) + (field === "lowPower" && next ? " · Đã tắt hiệu ứng nặng & dọn cache RAM." : ""));
         }
         entries.scrollTop = entries.scrollHeight;
       };
-      performance.appendChild(button);
+      perfRow.appendChild(button);
     }
+    secPerf.appendChild(perfRow);
+    card.appendChild(secPerf);
+
+    const secTools = document.createElement("div");
+    secTools.className = "rb-menu-sec";
+    secTools.innerHTML = '<div class="rb-menu-lbl">' + (language === "en" ? "System & Updates" : "Hệ thống & Cập nhật") + '</div>';
+    const toolsRow = document.createElement("div");
+    toolsRow.className = "rb-menu-row";
     const infoBtn = document.createElement("button");
     infoBtn.type = "button";
     infoBtn.textContent = perfLabels[language].info;
-    infoBtn.onclick = () => {
-      addMessage(获取系统与软件信息());
-      entries.scrollTop = entries.scrollHeight;
-    };
-    performance.appendChild(infoBtn);
+    infoBtn.onclick = () => { if (__rbUpd) __rbUpd.渲染系统信息卡片({ prefs, language }); };
+    toolsRow.appendChild(infoBtn);
     const updBtn = document.createElement("button");
     updBtn.type = "button";
     updBtn.textContent = language === "en" ? "Update (GitHub)" : "Cập nhật (GitHub)";
-    updBtn.onclick = () => { 检查在线更新(false); };
-    performance.appendChild(updBtn);
-    bubble.appendChild(performance);
+    updBtn.onclick = () => { 检查在线更新(); };
+    toolsRow.appendChild(updBtn);
+    secTools.appendChild(toolsRow);
+    card.appendChild(secTools);
   }
   const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries }) : null;
   const 检查在线更新 = () => { if (__rbUpd) __rbUpd.检查在线更新(); };
@@ -387,7 +409,7 @@
       const state = window.__rbLocalPerformanceState?.() || { turbo: prefs.lowPower === true, mediaDefer: prefs.lowPower === true || prefs.dataSaver === true, tunedMedia: 0, parkedVideos: 0 };
       addMessage(perfLabels[language].status(state));
     } else if (command === "/info") {
-      addMessage(获取系统与软件信息());
+      if (__rbUpd) __rbUpd.渲染系统信息卡片({ prefs, language });
     } else if (command === "/capnhat" || command === "capnhat" || command === "/update" || command === "/capnhat check" || command === "/checkupdate") {
       检查在线更新();
     } else addMessage(copy[language].help);
