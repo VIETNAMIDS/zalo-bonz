@@ -320,11 +320,29 @@
           return `<div><b>[${esc(r.sha)}]</b> ${esc(r.msg)}${isCur ? ' <span style="color:#30d158">● Đang dùng</span>' : ""}${dt ? ' <span style="opacity:.6">(' + esc(dt) + ')</span>' : ""}</div>`;
         }).join("") + '</div>'
       : "<div>Chưa tải được lịch sử từ GitHub</div>";
+    const macDiskSvg = (dp, i) => {
+      const led = dp >= 80 ? "#f59e0b" : "#30d158";
+      return `<svg viewBox="0 0 36 36"><defs>` +
+        `<linearGradient id="rbMacT${i}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f8fafc"/><stop offset="48%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient>` +
+        `<linearGradient id="rbMacF${i}" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#94a3b8"/><stop offset="45%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>` +
+        `</defs>` +
+        `<path d="M7.5 6.5Q8 4.5 10.5 4.5H25.5Q28 4.5 28.5 6.5L32.4 22.8Q32.7 24.2 31 24.2H5Q3.3 24.2 3.6 22.8Z" fill="url(#rbMacT${i})" stroke="rgba(255,255,255,0.65)" stroke-width="0.6"/>` +
+        `<path d="M10.5 4.8H18.5L12.5 23.6H6Z" fill="rgba(255,255,255,0.28)"/>` +
+        `<g transform="translate(13.4,7.4) scale(0.38)" fill="#475569" opacity="0.62">` +
+          `<path d="M14.9 4.5c.6-.7 1-1.7.9-2.7-.9.1-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 1.9-.5 2.5-1.2z"/>` +
+          `<path d="M17.3 12.6c0-2 1.6-2.9 1.7-3-.9-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7c-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2.1 2.5 2 1 0 1.4-.7 2.6-.7s1.5.7 2.6.7 1.8-1 2.5-2c.8-1.1 1.1-2.2 1.1-2.3 0-.1-2.2-.8-2.2-3.1z"/>` +
+        `</g>` +
+        `<rect x="3.5" y="22.4" width="29" height="8.2" rx="2.5" fill="url(#rbMacF${i})" stroke="rgba(255,255,255,0.28)" stroke-width="0.5"/>` +
+        `<rect x="6.5" y="26.1" width="16" height="1.5" rx="0.75" fill="#0f172a" opacity="0.68"/>` +
+        `<circle cx="28" cy="26.8" r="1.4" fill="${led}"/>` +
+        `<circle cx="28" cy="26.8" r="2.8" fill="${led}" opacity="0.28"/>` +
+      `</svg>`;
+    };
     const diskArr = sys && Array.isArray(sys.disks) ? sys.disks : [];
     const diskHtml = diskArr.length
-      ? diskArr.map((d) => {
+      ? diskArr.map((d, idx) => {
           const dp = Math.max(2, Math.min(100, Number(d.pct) || 0));
-          return '<div style="margin-top:4px"><div style="display:flex;justify-content:space-between;font-size:12px"><b>' + esc(d.id) + ' ' + esc(d.label) + '</b><span>' + esc(d.usedGb) + ' / ' + esc(d.totalGb) + ' GB (' + dp + '%)</span></div><div class="rb-sys-ram-track"><div class="rb-sys-ram-bar" style="width:' + dp + '%"></div></div></div>';
+          return '<div class="rb-disk-row"><div class="rb-disk-ico">' + macDiskSvg(dp, idx) + '</div><div class="rb-disk-meta"><div class="rb-disk-head"><b>' + esc(d.id) + (d.label ? ' ' + esc(d.label) : '') + '</b><span>' + esc(d.usedGb) + ' / ' + esc(d.totalGb) + ' GB (' + dp + '%)</span></div><div class="rb-sys-ram-track"><div class="rb-sys-ram-bar" style="width:' + dp + '%"></div></div></div></div>';
         }).join("")
       : "<div>Không đọc được danh sách ổ đĩa</div>";
 

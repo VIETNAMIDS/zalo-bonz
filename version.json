@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.24",
+  "version": "25.2.2-glass.25",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Chu trình đồng hồ Speedtest chuẩn Ookla: đo Download vạch xanh dương xong thu kim mượt về 0 rồi chuyển sang đo Upload vạch tím",
-    "Cập nhật tiến trình liveUpload mượt theo thời gian thực và giữ màu tím sau khi hoàn tất",
+    "Thêm logo ổ đĩa Macintosh HD kiểu MacBook (nhôm bạc 3D + logo Táo khắc + đèn LED trạng thái) cho danh sách ổ đĩa trong /info",
+    "Chu trình đồng hồ Speedtest chuẩn Ookla: vạch xanh dương -> về 0 -> vạch tím",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
