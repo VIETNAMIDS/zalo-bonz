@@ -412,6 +412,22 @@ html body .login-page [class*="title"] {
   font-size: 12px;
   color: rgba(203, 213, 225, 0.88);
 }
+.rb-upd-log {
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: rgba(7, 11, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font: 11.5px/1.55 Consolas, "Cascadia Mono", monospace;
+  color: rgba(203, 213, 225, 0.92);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rb-upd-log div { white-space: pre-wrap; word-break: break-word; }
+.rb-upd-log b { color: #7dd3fc; font-weight: 600; }
 .rb-upd-toast {
   position: fixed;
   top: 52px;

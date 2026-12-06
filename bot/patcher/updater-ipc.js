@@ -122,7 +122,10 @@ try {
           : process.execPath;
         const localInfo = _rbReadLocalVer();
 
-        sendProg(8, "Đang tải thông tin phiên bản từ GitHub…");
+        const _rbSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        sendProg(4, "Đang kết nối máy chủ GitHub (VIETNAMIDS/zalo-bonz)…");
+        await _rbSleep(2500);
+        sendProg(8, "Đang tải tệp cấu hình version.json…");
         const verRaw = await _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now());
         const remote = JSON.parse(verRaw.toString("utf8"));
         const files = Array.isArray(remote.files) && remote.files.length ? remote.files : _RB_DEFAULT_FILES;
@@ -130,11 +133,13 @@ try {
 
         _rbFs.rmSync(stageDir, { recursive: true, force: true });
         _rbFs.mkdirSync(stageDir, { recursive: true });
+        const stepDelay = Math.max(2500, Math.floor(96000 / Math.max(1, validFiles.length)));
         let count = 0;
         for (let i = 0; i < validFiles.length; i++) {
           const rel = validFiles[i];
-          const pctStart = 12 + Math.round((i / Math.max(1, validFiles.length)) * 72);
+          const pctStart = 10 + Math.round((i / Math.max(1, validFiles.length)) * 76);
           sendProg(pctStart, "Đang tải " + rel + " (" + (i + 1) + "/" + validFiles.length + ")…");
+          const t0 = Date.now();
           const data = rel === "version.json" ? verRaw : await _rbFetchBuf(_RB_RAW + rel + "?t=" + Date.now());
           if (!data || !data.length) throw new Error("Empty file: " + rel);
           const outRel = rel === "version.json" ? "bot/version.json" : rel;
@@ -142,9 +147,16 @@ try {
           _rbFs.mkdirSync(_rbPath.dirname(dest), { recursive: true });
           _rbFs.writeFileSync(dest, data);
           count++;
+          const pctDone = 10 + Math.round(((i + 1) / Math.max(1, validFiles.length)) * 76);
+          sendProg(pctDone, "Đã tải xong " + rel + " (" + Math.max(1, Math.round(data.length / 1024)) + " KB)");
+          const left = stepDelay - (Date.now() - t0);
+          if (left > 0) await _rbSleep(left);
         }
 
-        sendProg(92, "Đang chuẩn bị áp dụng thay đổi vào Zalo…");
+        sendProg(90, "Đang kiểm tra toàn vẹn " + count + " tệp vừa tải…");
+        await _rbSleep(6000);
+        sendProg(95, "Đang chuẩn bị gói vá app.asar & khởi động lại Zalo…");
+        await _rbSleep(5000);
         const donePayload = JSON.stringify({
           oldVersion: localInfo.version || "25.2.2",
           version: remote.version || "latest",

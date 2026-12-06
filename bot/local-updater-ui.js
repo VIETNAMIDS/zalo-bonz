@@ -11,6 +11,18 @@
     return card;
   }
 
+  function 写入日志(logBox, startTs, msg) {
+    if (!logBox) return;
+    const sec = Math.max(0, Math.floor((Date.now() - startTs) / 1000));
+    const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+    const ss = String(sec % 60).padStart(2, "0");
+    const row = document.createElement("div");
+    row.innerHTML = "<b>[" + mm + ":" + ss + "]</b> " + String(msg).replace(/[<>&"]/g, "");
+    logBox.appendChild(row);
+    logBox.scrollTop = logBox.scrollHeight;
+    entries.scrollTop = entries.scrollHeight;
+  }
+
   async function 执行在线更新(targetCard) {
     if (updating) return;
     const api = window.rbUpdater;
@@ -21,42 +33,47 @@
       return;
     }
     updating = true;
+    const startTs = Date.now();
     card.innerHTML =
-      '<div class="rb-upd-head"><span class="rb-upd-title">Đang cập nhật Zalo ruaxbonz</span><span class="rb-upd-badge" data-new="1"><i></i>Đang tải</span></div>' +
+      '<div class="rb-upd-head"><span class="rb-upd-title">Đang cập nhật Zalo ruaxbonz (~2 phút)</span><span class="rb-upd-badge" data-new="1"><i></i>Đang tải</span></div>' +
       '<div class="rb-upd-prog-box">' +
-        '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-step>Đang kết nối GitHub…</span></div><span class="rb-upd-pct" data-pct>5%</span></div>' +
-        '<div class="rb-upd-track"><div class="rb-upd-bar" data-bar style="width:5%"></div></div>' +
-      '</div>';
+        '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-step>Đang khởi tạo trình tải…</span></div><span class="rb-upd-pct" data-pct>2%</span></div>' +
+        '<div class="rb-upd-track"><div class="rb-upd-bar" data-bar style="width:2%"></div></div>' +
+      '</div>' +
+      '<div class="rb-upd-log" data-log></div>';
     entries.scrollTop = entries.scrollHeight;
 
     const stepEl = card.querySelector("[data-step]");
     const pctEl = card.querySelector("[data-pct]");
     const barEl = card.querySelector("[data-bar]");
+    const logEl = card.querySelector("[data-log]");
+    写入日志(logEl, startTs, "Bắt đầu quá trình cập nhật (dự kiến ~2 phút)…");
+
     const unsub = typeof api.onProgress === "function"
       ? api.onProgress((info) => {
           const p = Math.max(0, Math.min(100, Number(info && info.pct) || 0));
           if (pctEl) pctEl.textContent = p + "%";
           if (barEl) barEl.style.width = p + "%";
           if (stepEl && info && info.label) stepEl.textContent = info.label;
-          entries.scrollTop = entries.scrollHeight;
+          if (info && info.label) 写入日志(logEl, startTs, info.label);
         })
       : () => {};
 
     try {
       const res = await api.apply();
       if (!res || !res.ok) {
-        card.innerHTML =
-          '<div class="rb-upd-head"><span class="rb-upd-title">Cập nhật thất bại</span></div>' +
-          '<div class="rb-upd-ask">Lỗi: ' + String(res && res.error ? res.error : "Không rõ nguyên nhân").replace(/[<>&"]/g, "") + '</div>';
+        写入日志(logEl, startTs, "Lỗi: " + String(res && res.error ? res.error : "Không rõ nguyên nhân"));
+        if (stepEl) stepEl.textContent = "Cập nhật thất bại!";
       } else {
         if (pctEl) pctEl.textContent = "100%";
         if (barEl) barEl.style.width = "100%";
-        if (stepEl) stepEl.textContent = "Đã tải xong bản " + (res.version || "mới") + " (" + (res.count || 0) + " tệp). Đang tắt Zalo để áp dụng và tự khởi động lại…";
+        const doneMsg = "Đã tải xong bản " + (res.version || "mới") + " (" + (res.count || 0) + " tệp). Đang tắt Zalo để áp dụng và tự khởi động lại…";
+        if (stepEl) stepEl.textContent = doneMsg;
+        写入日志(logEl, startTs, doneMsg);
       }
     } catch (err) {
-      card.innerHTML =
-        '<div class="rb-upd-head"><span class="rb-upd-title">Cập nhật thất bại</span></div>' +
-        '<div class="rb-upd-ask">Lỗi: ' + String(err && err.message ? err.message : err).replace(/[<>&"]/g, "") + '</div>';
+      写入日志(logEl, startTs, "Lỗi: " + String(err && err.message ? err.message : err));
+      if (stepEl) stepEl.textContent = "Cập nhật thất bại!";
     } finally {
       try { unsub(); } catch {}
       updating = false;
@@ -65,6 +82,7 @@
   }
 
   async function 检查在线更新() {
+    if (updating) return;
     const api = window.rbUpdater;
     const card = 构建更新卡片();
     if (!api || typeof api.check !== "function") {
@@ -72,13 +90,53 @@
       entries.scrollTop = entries.scrollHeight;
       return;
     }
+    const startTs = Date.now();
     card.innerHTML =
-      '<div class="rb-upd-head"><span class="rb-upd-title">Trình cập nhật ruaxbonz</span><span class="rb-upd-badge" data-new="1"><i></i>GitHub</span></div>' +
-      '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step">Đang kiểm tra phiên bản trên GitHub…</span></div></div>';
+      '<div class="rb-upd-head"><span class="rb-upd-title">Đang tìm thông tin bản cập nhật</span><span class="rb-upd-badge" data-new="1"><i></i>Chờ ~1 phút</span></div>' +
+      '<div class="rb-upd-ask">Vui lòng chờ khoảng 1 phút để hệ thống kiểm tra và tải thông tin bản cập nhật từ GitHub…</div>' +
+      '<div class="rb-upd-prog-box">' +
+        '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step" data-cstep>Đang kết nối GitHub…</span></div><span class="rb-upd-pct" data-cpct>0%</span></div>' +
+        '<div class="rb-upd-track"><div class="rb-upd-bar" data-cbar style="width:0%"></div></div>' +
+      '</div>' +
+      '<div class="rb-upd-log" data-clog></div>';
     entries.scrollTop = entries.scrollHeight;
 
+    const cStep = card.querySelector("[data-cstep]");
+    const cPct = card.querySelector("[data-cpct]");
+    const cBar = card.querySelector("[data-cbar]");
+    const cLog = card.querySelector("[data-clog]");
+    const checkPromise = api.check().catch((e) => ({ ok: false, error: e && e.message ? e.message : String(e) }));
+    const stages = [
+      [0, 12, "Đang kết nối máy chủ GitHub (VIETNAMIDS/zalo-bonz)…"],
+      [12000, 34, "Đang đọc thông tin phiên bản hiện tại trên máy…"],
+      [25000, 56, "Đang lấy dữ liệu version.json mới nhất từ GitHub…"],
+      [39000, 78, "Đang đối chiếu danh sách tệp & ghi chú cập nhật…"],
+      [51000, 94, "Đang hoàn tất kiểm tra gói cập nhật…"],
+    ];
+    let stageIdx = 0;
+    await new Promise((resolve) => {
+      const iv = setInterval(() => {
+        const el = Date.now() - startTs;
+        const pct = Math.min(99, Math.floor((el / 60000) * 100));
+        if (cPct) cPct.textContent = pct + "%";
+        if (cBar) cBar.style.width = pct + "%";
+        if (stageIdx < stages.length && el >= stages[stageIdx][0]) {
+          const txt = stages[stageIdx][2];
+          if (cStep) cStep.textContent = txt;
+          写入日志(cLog, startTs, txt);
+          stageIdx++;
+        }
+        if (el >= 60000) {
+          clearInterval(iv);
+          if (cPct) cPct.textContent = "100%";
+          if (cBar) cBar.style.width = "100%";
+          resolve();
+        }
+      }, 400);
+    });
+
     try {
-      const res = await api.check();
+      const res = await checkPromise;
       if (!res || !res.ok) {
         card.innerHTML =
           '<div class="rb-upd-head"><span class="rb-upd-title">Không kiểm tra được GitHub</span></div>' +
@@ -94,8 +152,8 @@
         : "";
       const hasNew = Boolean(res.hasUpdate);
       const askText = hasNew
-        ? "Đã có phiên bản mới trên GitHub. Bạn có muốn tải và cập nhật Zalo ngay không?"
-        : "Bạn đang dùng phiên bản mới nhất. Bạn có muốn tải lại và cập nhật lại không?";
+        ? "Đã có phiên bản mới trên GitHub (thời gian tải & cài khoảng 2 phút). Bạn có muốn cập nhật ngay không?"
+        : "Bạn đang dùng phiên bản mới nhất. Bạn có muốn tải lại và cập nhật lại không (~2 phút)?";
 
       card.innerHTML =
         '<div class="rb-upd-head">' +

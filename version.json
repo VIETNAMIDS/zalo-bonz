@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.4",
+  "version": "25.2.2-glass.5",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sua loi khong tu khoi dong lai Zalo sau khi cap nhat (Join-Path & try/finally)",
-    "Tach gon toan bo ma nguon thanh cac module <= 500 dong, giu nguyen giao dien Apple Liquid Glass"
+    "Kiem tra ban cap nhat ~1 phut va tai cap nhat ~2 phut co khung log truc tiep trong Bot local",
+    "Giu nguyen toan bo file <= 500 dong va giao dien Apple Liquid Glass"
   ],
   "files": [
     "version.json",
