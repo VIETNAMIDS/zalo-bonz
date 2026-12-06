@@ -300,9 +300,26 @@
     const engineText = sys ? `Electron ${sys.electron} · Chrome ${sys.chrome}` : "Electron / Chromium";
     const turboBadge = perf.turbo ? "Siêu mượt: Đang bật" : "Siêu mượt: Tắt";
     const netArr = sys && Array.isArray(sys.networks) ? sys.networks : [];
-    const netHtml = netArr.length
-      ? netArr.map((n) => `<div>• <b>${esc(n.name)}</b>: ${esc(n.ip)}${n.mac ? " (" + esc(n.mac) + ")" : ""}</div>`).join("")
-      : `<div>${navigator.onLine ? "Đang kết nối mạng" : "Ngoại tuyến"}</div>`;
+    const pub = sys && sys.pubNet ? sys.pubNet : null;
+    const netLines = [];
+    if (pub) {
+      netLines.push(`<div>• <b>IP Public</b>: ${esc(pub.ip)}${sys.pingMs ? " (" + sys.pingMs + " ms)" : ""}</div>`);
+      if (pub.isp) netLines.push(`<div>• <b>Nhà mạng</b>: ${esc(pub.isp)}</div>`);
+      if (pub.city || pub.country) netLines.push(`<div>• <b>Vị trí</b>: ${esc([pub.city, pub.country].filter(Boolean).join(", "))}</div>`);
+    }
+    if (sys && sys.wifiSsid) netLines.push(`<div>• <b>Wi-Fi SSID</b>: ${esc(sys.wifiSsid)}</div>`);
+    for (const n of netArr) {
+      netLines.push(`<div>• <b>${esc(n.name)}</b>: ${esc(n.ip)}${n.mask ? " / " + esc(n.mask) : ""}${n.mac ? " (" + esc(n.mac) + ")" : ""}</div>`);
+    }
+    const netHtml = netLines.length ? netLines.join("") : `<div>${navigator.onLine ? "Đang kết nối mạng" : "Ngoại tuyến"}</div>`;
+    const relArr = sys && Array.isArray(sys.releases) ? sys.releases : [];
+    const relHtml = relArr.length
+      ? '<div class="rb-upd-log" style="max-height:130px;margin-top:4px">' + relArr.map((r) => {
+          const isCur = sys && sys.version && r.msg.includes(sys.version);
+          const dt = r.date ? r.date.slice(0, 16).replace("T", " ") : "";
+          return `<div><b>[${esc(r.sha)}]</b> ${esc(r.msg)}${isCur ? ' <span style="color:#30d158">● Đang dùng</span>' : ""}${dt ? ' <span style="opacity:.6">(' + esc(dt) + ')</span>' : ""}</div>`;
+        }).join("") + '</div>'
+      : "<div>Chưa tải được lịch sử từ GitHub</div>";
     const diskArr = sys && Array.isArray(sys.disks) ? sys.disks : [];
     const diskHtml = diskArr.length
       ? diskArr.map((d) => {
@@ -321,8 +338,9 @@
         '<div class="rb-sys-item full"><span>Bộ xử lý (CPU)</span><strong>' + esc(cpuText) + '</strong></div>' +
         '<div class="rb-sys-item full"><span>Bộ nhớ RAM</span><strong>' + esc(ramText) + '</strong><div class="rb-sys-ram-track"><div class="rb-sys-ram-bar" style="width:' + ramPct + '%"></div></div></div>' +
         '<div class="rb-sys-item full"><span>Card đồ họa (GPU)</span><strong>' + esc(gpu) + '</strong></div>' +
-        '<div class="rb-sys-item full"><span>Thông tin mạng (' + (navigator.onLine ? "Trực tuyến" : "Ngoại tuyến") + ')</span><div style="font-size:12px;line-height:1.5;color:#e2e8f0">' + netHtml + '</div></div>' +
+        '<div class="rb-sys-item full"><span>Thông tin mạng (' + (navigator.onLine ? "Trực tuyến" : "Ngoại tuyến") + ')</span><div style="font-size:12px;line-height:1.55;color:#e2e8f0">' + netHtml + '</div></div>' +
         '<div class="rb-sys-item full"><span>Tất cả ổ đĩa (' + diskArr.length + ' ổ)</span>' + diskHtml + '</div>' +
+        '<div class="rb-sys-item full"><span>Danh sách các bản đã cập nhật trên GitHub (' + relArr.length + ' bản)</span>' + relHtml + '</div>' +
         '<div class="rb-sys-item"><span>Phiên bản</span><strong>' + esc(verText) + '</strong></div>' +
         '<div class="rb-sys-item"><span>Màn hình</span><strong>' + esc(screenInfo) + '</strong></div>' +
         '<div class="rb-sys-item"><span>JS Heap Zalo</span><strong>' + esc(heap) + '</strong></div>' +

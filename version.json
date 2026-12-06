@@ -1,11 +1,12 @@
 {
-  "version": "25.2.2-glass.12",
+  "version": "25.2.2-glass.13",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa quét toàn bộ ổ đĩa bằng wmic (hiển thị tức thì đầy đủ C:, D:, E:, F:, G:... kèm thanh % dung lượng)",
-    "Giữ nguyên thông tin mạng, thẻ kính Apple Liquid Glass và mã nguồn gọn dưới 500 dòng mỗi file"
+    "Nâng cấp thông tin mạng chi tiết: IP Public, nhà mạng (ISP), vị trí, Ping (ms), Wi-Fi SSID, Netmask & MAC",
+    "Thêm danh sách lịch sử các phiên bản ruaxbonz Zalo đã cập nhật trực tiếp từ GitHub",
+    "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file & giao diện Apple Liquid Glass"
   ],
   "files": [
     "version.json",

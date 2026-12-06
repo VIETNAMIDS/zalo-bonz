@@ -100,10 +100,44 @@ try {
         for (const [name, list] of Object.entries(netIfs)) {
           for (const item of (list || [])) {
             if (item && item.family === "IPv4" && !item.internal) {
-              networks.push({ name, ip: item.address, mac: item.mac || "" });
+              networks.push({ name, ip: item.address, mask: item.netmask || "", mac: item.mac || "" });
             }
           }
         }
+        let wifiSsid = "";
+        try {
+          const w = _rbCp.execFileSync("netsh", ["wlan", "show", "interfaces"], { encoding: "utf8", timeout: 2000, windowsHide: true });
+          const m = w.match(/^\s*SSID\s*:\s*(.+)$/m);
+          if (m && m[1]) wifiSsid = m[1].trim();
+        } catch {}
+        let pubNet = null;
+        let pingMs = 0;
+        try {
+          const tNet = Date.now();
+          const rawIp = await _rbFetchBuf("https://ipwho.is/");
+          pingMs = Date.now() - tNet;
+          const j = JSON.parse(rawIp.toString("utf8"));
+          if (j && j.ip) {
+            pubNet = {
+              ip: j.ip,
+              isp: (j.connection && (j.connection.isp || j.connection.org)) || "",
+              city: j.city || "",
+              country: j.country || "",
+            };
+          }
+        } catch {}
+        let releases = [];
+        try {
+          const rawC = await _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/commits?per_page=12");
+          const arr = JSON.parse(rawC.toString("utf8"));
+          if (Array.isArray(arr)) {
+            releases = arr.map((c) => ({
+              sha: (c.sha || "").slice(0, 7),
+              msg: (c.commit && c.commit.message ? c.commit.message.split("\\n")[0] : "").trim(),
+              date: (c.commit && c.commit.author && c.commit.author.date) || "",
+            }));
+          }
+        } catch {}
         const disks = [];
         try {
           const rawDisk = _rbCp.execFileSync("wmic", ["logicaldisk", "get", "DeviceID,FreeSpace,Size,VolumeName", "/format:csv"], { encoding: "utf8", timeout: 4000, windowsHide: true });
@@ -139,6 +173,10 @@ try {
           chrome: process.versions.chrome || "N/A",
           node: process.versions.node || "N/A",
           networks,
+          wifiSsid,
+          pubNet,
+          pingMs,
+          releases,
           disks,
         };
       } catch (err) {
