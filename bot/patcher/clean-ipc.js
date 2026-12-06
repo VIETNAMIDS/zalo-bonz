@@ -40,15 +40,17 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       });
     });
 
+    let _adminCached = null;
     const _checkAdmin = async () => {
+      if (_adminCached !== null) return _adminCached;
       try {
-        await new Promise((res, rej) => _cCp.execFile("net", ["session"], { windowsHide: true, timeout: 4000 }, (e) => e ? rej(e) : res()));
-        return true;
+        await new Promise((res, rej) => _cCp.execFile("net", ["session"], { windowsHide: true, timeout: 2500 }, (e) => e ? rej(e) : res()));
+        return (_adminCached = true);
       } catch {
         try {
-          const out = await _runPs("([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)");
-          return out.trim().toLowerCase() === "true";
-        } catch { return false; }
+          const out = await _runPs("([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)", 8000);
+          return (_adminCached = out.trim().toLowerCase() === "true");
+        } catch { return (_adminCached = false); }
       }
     };
 

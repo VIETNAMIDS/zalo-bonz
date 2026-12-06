@@ -117,10 +117,31 @@
       }
     }
 
+    function showScanning(card, title, stepText) {
+      card.innerHTML =
+        '<div class="rb-upd-head"><span class="rb-upd-title">' + esc(title) + '</span><span class="rb-upd-badge" data-new="1"><i></i>Đang quét…</span></div>' +
+        '<div class="rb-upd-prog-box">' +
+          '<div class="rb-upd-prog-top"><div style="display:flex;align-items:center;gap:8px"><span class="rb-upd-spin"></span><span class="rb-upd-step">' + esc(stepText) + '</span></div><span class="rb-upd-pct" data-spct>18%</span></div>' +
+          '<div class="rb-upd-track"><div class="rb-upd-bar" data-sbar style="width:18%;transition:width .5s ease"></div></div>' +
+        '</div>';
+      attachFoot(card);
+      entries.scrollTop = entries.scrollHeight;
+      let p = 18;
+      const iv = setInterval(() => {
+        if (!card.isConnected || !card.querySelector("[data-sbar]")) { clearInterval(iv); return; }
+        p = Math.min(92, p + Math.max(4, Math.round((92 - p) * 0.28)));
+        const pe = card.querySelector("[data-spct]"); const be = card.querySelector("[data-sbar]");
+        if (pe) pe.textContent = p + "%";
+        if (be) be.style.width = p + "%";
+      }, 180);
+      return () => clearInterval(iv);
+    }
+
     async function renderZaloView(card) {
       const api = window.rbClean;
-      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Clean dữ liệu Zalo</span><span class="rb-upd-badge" data-new="0"><i></i>5 mục</span></div><div class="rb-upd-ask">Đang quét Ảnh, Voice, Link, Sticker & Cache…</div>';
+      const stopScan = showScanning(card, "Clean dữ liệu Zalo", "Đang quét Ảnh, Voice, Link, Sticker & Cache…");
       const res = await api.scanZalo();
+      stopScan();
       if (!res || !res.ok) {
         card.innerHTML += '<div class="rb-upd-ask">Lỗi quét: ' + esc(res && res.error) + '</div>';
         attachFoot(card, () => renderCleanMenu(card));
@@ -198,8 +219,9 @@
 
     async function renderAppsView(card) {
       const api = window.rbClean;
-      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">All App trên PC</span><span class="rb-upd-badge" data-new="1"><i></i>Đang quét…</span></div><div class="rb-upd-ask">Đang đọc danh sách phần mềm đã cài trên Windows…</div>';
+      const stopScan = showScanning(card, "All App trên PC", "Đang quét toàn bộ phần mềm đã cài trên Windows…");
       const res = await api.listApps();
+      stopScan();
       if (!res || !res.ok) {
         card.innerHTML += '<div class="rb-upd-ask">Lỗi đọc App: ' + esc(res && res.error) + '</div>';
         attachFoot(card, () => renderCleanMenu(card));
@@ -260,7 +282,9 @@
 
     async function renderDeepView(card) {
       const api = window.rbClean;
+      const stopScan = showScanning(card, "Auto Clean Sạch 100%", "Đang quét quyền Admin & dung lượng rác hệ thống…");
       const admRes = await api.isAdmin();
+      stopScan();
       const admin = !!(admRes && admRes.admin);
       card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Auto Clean Sạch 100%</span><span class="rb-upd-badge" data-new="1"><i></i>Dọn sâu</span></div>';
       card.appendChild(renderAdminBanner(card, admin));
@@ -294,7 +318,9 @@
         attachFoot(card);
         return;
       }
+      const stopScan = showScanning(card, "ruaxbonz · Clean List", "Đang quét quyền Admin & chuẩn bị Clean List…");
       const admRes = await api.isAdmin().catch(() => ({ admin: false }));
+      stopScan();
       card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">ruaxbonz · Clean List (3 Lựa chọn)</span><span class="rb-upd-badge" data-new="0"><i></i>System Clean</span></div>';
       card.appendChild(renderAdminBanner(card, !!(admRes && admRes.admin)));
 

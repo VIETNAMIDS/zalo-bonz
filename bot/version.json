@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.28",
+  "version": "25.2.2-glass.29",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa lỗi chuỗi backslash PowerShell khiến danh sách All App trả về 0 app và bổ sung quét link IndexedDB / .rescache / video trong /clean",
-    "Sửa tràn viền ô tìm kiếm trong /clean và đồng bộ nút ← Quay trở về tiếng Việt",
+    "Hiển thị thanh tiến trình & spinner Đang quét… ngay lập tức ở mọi màn hình /clean (không bị khung trống khi chờ quét app/quyền Admin)",
+    "Cache kết quả kiểm tra quyền Admin trong tiến trình giúp chuyển giữa các mục /clean tức thì",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
