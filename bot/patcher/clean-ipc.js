@@ -201,9 +201,24 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
       try {
         const instDir = _cPath.resolve(_cPath.dirname(process.execPath), "..");
         const exe = _cFs.existsSync(_cPath.join(instDir, "Zalo.exe")) ? _cPath.join(instDir, "Zalo.exe") : process.execPath;
-        const ps = "Start-Process -FilePath '" + exe.replace(/'/g, "''") + "' -WorkingDirectory '" + instDir.replace(/'/g, "''") + "' -Verb RunAs -ErrorAction Stop";
-        await _runPs(ps, 15000);
-        setTimeout(() => { try { _cApp.quit(); } catch {} }, 600);
+        const psFile = _cPath.join(_cOs.tmpdir(), "rb_uac_relaunch.ps1");
+        const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+        const script = [
+          "for ($i = 0; $i -lt 30; $i++) {",
+          "  $p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue",
+          "  if (-not $p) { break }",
+          "  if ($i -ge 6) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }",
+          "  Start-Sleep -Milliseconds 250",
+          "}",
+          "Start-Sleep -Milliseconds 250",
+          "try { Start-Process -FilePath " + q(exe) + " -WorkingDirectory " + q(instDir) + " -Verb RunAs -ErrorAction Stop }",
+          "catch { Start-Process -FilePath " + q(exe) + " -WorkingDirectory " + q(instDir) + " }",
+          "Remove-Item -LiteralPath " + q(psFile) + " -Force -ErrorAction SilentlyContinue"
+        ].join("\r\n");
+        _cFs.writeFileSync(psFile, "\uFEFF" + script, "utf8");
+        const ch = _cCp.spawn(_psExe, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", psFile], { detached: true, stdio: "ignore", windowsHide: true });
+        ch.unref();
+        setTimeout(() => { try { _cApp.exit(0); } catch {} }, 180);
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : "Đã hủy cấp quyền Admin (UAC)." };

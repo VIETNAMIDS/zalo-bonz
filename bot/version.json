@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.29",
+  "version": "25.2.2-glass.30",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Hiển thị thanh tiến trình & spinner Đang quét… ngay lập tức ở mọi màn hình /clean (không bị khung trống khi chờ quét app/quyền Admin)",
-    "Cache kết quả kiểm tra quyền Admin trong tiến trình giúp chuyển giữa các mục /clean tức thì",
+    "Sửa lỗi bấm Cấp quyền Admin xong bị xung đột SingleInstanceLock khiến Zalo tắt cả hai tiến trình (thoát sạch tiến trình cũ trước rồi mới mở UAC RunAs đúng bản ruaxbonz)",
+    "Nếu hủy hộp thoại UAC sẽ tự mở lại Zalo bình thường thay vì bị tắt app",
     "Giữ toàn bộ mã nguồn gọn dưới 500 dòng mỗi file"
   ],
   "files": [
