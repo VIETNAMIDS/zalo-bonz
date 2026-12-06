@@ -284,26 +284,19 @@
     secTools.innerHTML = '<div class="rb-menu-lbl">' + (language === "en" ? "System & Updates" : "Hệ thống & Cập nhật") + '</div>';
     const toolsRow = document.createElement("div");
     toolsRow.className = "rb-menu-row";
-    const infoBtn = document.createElement("button");
-    infoBtn.type = "button";
-    infoBtn.textContent = perfLabels[language].info;
-    infoBtn.onclick = () => { 清屏(); if (__rbUpd) __rbUpd.渲染系统信息卡片({ prefs, language }); };
-    toolsRow.appendChild(infoBtn);
-    const updBtn = document.createElement("button");
-    updBtn.type = "button";
-    updBtn.textContent = language === "en" ? "Update (GitHub)" : "Cập nhật (GitHub)";
-    updBtn.onclick = () => { 清屏(); 检查在线更新(); };
-    toolsRow.appendChild(updBtn);
-    const speedBtn = document.createElement("button");
-    speedBtn.type = "button";
-    speedBtn.textContent = language === "en" ? "Speedtest (/speed)" : "Đo tốc độ (/speed)";
-    speedBtn.onclick = () => { 清屏(); 运行测速(); };
-    toolsRow.appendChild(speedBtn);
-    const cleanBtn = document.createElement("button");
-    cleanBtn.type = "button";
-    cleanBtn.textContent = language === "en" ? "Clean PC (/clean)" : "Dọn dẹp (/clean)";
-    cleanBtn.onclick = () => { 清屏(); 运行清理(); };
-    toolsRow.appendChild(cleanBtn);
+    const en = language === "en";
+    for (const [lbl, act, full] of [
+      [perfLabels[language].info, () => __rbUpd && __rbUpd.渲染系统信息卡片({ prefs, language })],
+      [en ? "Update (GitHub)" : "Cập nhật (GitHub)", 检查在线更新],
+      [en ? "Speedtest (/speed)" : "Đo tốc độ (/speed)", 运行测速],
+      [en ? "Clean PC (/clean)" : "Dọn dẹp (/clean)", 运行清理],
+      [en ? "Account Settings (setting account)" : "Cài đặt tài khoản (setting account)", 运行设置, true],
+    ]) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = lbl;
+      if (full) b.style.gridColumn = "1 / -1";
+      b.onclick = () => { 清屏(); act(); };
+      toolsRow.appendChild(b);
+    }
     secTools.appendChild(toolsRow);
     card.appendChild(secTools);
   }
@@ -311,9 +304,11 @@
   const __rbUpd = window.__rbInitUpdaterUi ? window.__rbInitUpdaterUi({ addMessage, entries, onBack: __rbBack, getLang: () => language, onNotify: (t, v) => { 触发回复提醒(t); if (v) { const sm = row.querySelector("small"); if (sm) sm.textContent = "Có bản mới " + v + " · Bấm để xem"; } } }) : null;
   const __rbSpd = window.__rbInitSpeedUi ? window.__rbInitSpeedUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
   const __rbCln = window.__rbInitCleanUi ? window.__rbInitCleanUi({ addMessage, entries, onBack: __rbBack, getLang: () => language, onNotify: (t) => 触发回复提醒(t) }) : null;
+  const __rbSet = window.__rbInitSettingUi ? window.__rbInitSettingUi({ addMessage, entries, onBack: __rbBack, onSyncLang: (n) => { language = n; persist({ language: n }); translate(); }, onNotify: (t) => 触发回复提醒(t) }) : null;
   const 检查在线更新 = () => { if (__rbUpd) __rbUpd.检查在线更新(); };
   const 运行测速 = () => { if (__rbSpd) __rbSpd.运行测速(); };
   const 运行清理 = () => { if (__rbCln) __rbCln.renderCleanMenu(); };
+  const 运行设置 = () => { if (__rbSet) __rbSet.renderSettingAccount(); };
   function position() {
     if (!sidebar?.isConnected) return;
     const bounds = sidebar.getBoundingClientRect();
@@ -445,6 +440,8 @@
       运行测速();
     } else if (command === "clean" || command === "/clean") {
       运行清理();
+    } else if (/^\/?(?:setting(?:\s+account)?|account|caidat)$/.test(command)) {
+      运行设置();
     } else addBack(addMessage(copy[language].help));
     触发回复提醒();
     entries.scrollTop = entries.scrollHeight;

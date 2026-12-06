@@ -1,13 +1,13 @@
 {
-  "version": "25.2.2-glass.50",
+  "version": "25.2.2-glass.51",
   "author": "ruaxbonz",
   "buildDate": "2026-12-06",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Bot tự động kiểm tra bản mới ngầm khi mở Zalo & mỗi 4 giờ, tự thông báo Dynamic Island + thanh bên kèm thông tin tác giả, ngày phát hành, dung lượng gói & ổ đĩa cài đặt",
-    "Thẻ thông báo riêng sau khi xóa/gỡ app kèm avatar, thông tin app & ổ đĩa 3D",
-    "Nâng cấp toàn diện giao diện Lưu trữ & Dọn dẹp + Robocopy chuyển ổ không đơ"
+    "Thêm lệnh 'setting account' (và nút trong /menu) bê nguyên Cài đặt chung & tài khoản của Zalo vào Bot: Danh bạ, Ngôn ngữ, Khởi động cùng máy & Ghi nhớ đăng nhập — đồng bộ trực tiếp vào cấu hình thật của Zalo",
+    "Bot tự động kiểm tra bản mới ngầm khi mở Zalo & mỗi 4 giờ, thông báo kèm tác giả, ngày phát hành, dung lượng & ổ đĩa",
+    "Thẻ thông báo riêng sau khi gỡ app kèm avatar, thông tin app & ổ đĩa 3D"
   ],
   "files": [
     "version.json",
@@ -29,6 +29,7 @@
     "bot/local-clean-ui.js",
     "bot/local-clean.css",
     "bot/local-move-ui.js",
+    "bot/local-setting-ui.js",
     "bot/local-chat.js",
     "bot/local-chat.css",
     "bot/local-performance.js",
