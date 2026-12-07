@@ -41,24 +41,24 @@
         return;
       }
 
-      const models = st.models && st.models.length ? st.models : [{ id: "combo:combo-free", name: "Auto Free & Dự phòng" }];
-      const curModel = st.activeTarget && models.some((m) => m.id === st.activeTarget) ? st.activeTarget : models[0].id;
+      const models = st.models && st.models.length ? st.models : [{ id: "deepseek/deepseek-r1:free", name: "DeepSeek R1 (Free)", ready: false }];
+      const curModel = st.activeModel && models.some((m) => m.id === st.activeModel) ? st.activeModel : (models.find((m) => m.ready) || models[0]).id;
       const hasAcc = st.accounts && st.accounts.length > 0;
 
       card.innerHTML =
         '<div class="rb-upd-head">' +
-          '<span class="rb-upd-title">Trợ lý AI · 9Router</span>' +
-          '<span class="rb-r9-pill ' + (hasAcc ? "is-on" : "is-warn") + '">' + (hasAcc ? (st.accounts.length + " tài khoản") : "Chưa có Key/Login") + '</span>' +
+          '<span class="rb-upd-title">Trợ lý AI · 100 Models</span>' +
+          '<span class="rb-r9-pill ' + (hasAcc ? "is-on" : "is-warn") + '">' + (hasAcc ? (st.accounts.length + " API Key") : "Chưa gắn API Key") + '</span>' +
         '</div>' +
         '<div class="rb-r9-row" style="margin-bottom:8px;gap:6px">' +
-          '<select class="rb-r9-sel" data-mod style="flex:1">' + models.map((m) => '<option value="' + m.id + '"' + (m.id === curModel ? " selected" : "") + '>' + m.id + '</option>').join("") + '</select>' +
-          '<button type="button" class="rb-r9-btn" data-cfg>9Router</button>' +
+          '<select class="rb-r9-sel" data-mod style="flex:1">' + models.map((m) => '<option value="' + m.id + '"' + (m.id === curModel ? " selected" : "") + '>' + (m.ready ? "✓ " : "○ ") + m.name + ' (' + m.id + ')</option>').join("") + '</select>' +
+          '<button type="button" class="rb-r9-btn" data-cfg>Kho Model &amp; API</button>' +
           '<button type="button" class="rb-r9-btn" data-clr>Xoá</button>' +
         '</div>' +
         '<div class="rb-ai-log" data-log></div>' +
         '<div class="rb-r9-stat" data-stat></div>' +
         '<div class="rb-ai-compose">' +
-          '<textarea class="rb-ai-ta" data-inp placeholder="' + (hasAcc ? "Nhập câu hỏi cho AI (Enter gửi, Shift+Enter xuống dòng)..." : "Hãy bấm 9Router để Login hoặc thêm API Key trước...") + '"></textarea>' +
+          '<textarea class="rb-ai-ta" data-inp placeholder="' + (hasAcc ? "Nhập câu hỏi cho AI (Enter gửi, Shift+Enter xuống dòng)..." : "Hãy bấm Kho Model & API để dán API Key trước...") + '"></textarea>' +
           '<button type="button" class="rb-r9-btn is-primary" data-send>Gửi</button>' +
         '</div>' +
         '<div class="rb-back-row" style="gap:8px"><button type="button" class="rb-back-btn" data-res>Tài nguyên</button><button type="button" class="rb-back-btn" data-back>← Quay trở về</button></div>';
@@ -98,7 +98,7 @@
       }
 
       paintHistory();
-      sel.onchange = () => api.setSettings({ activeTarget: sel.value });
+      sel.onchange = () => api.setSettings({ activeModel: sel.value });
       card.querySelector("[data-clr]").onclick = () => { if (!busy) { history.length = 0; paintHistory(); stat.textContent = ""; } };
       card.querySelector("[data-res]").onclick = () => onOpenResources && onOpenResources(card);
       card.querySelector("[data-back]").onclick = () => onBack && onBack();

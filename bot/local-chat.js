@@ -444,7 +444,7 @@
     else if (/^\/?speed(?:test)?$/.test(command)) 运行测速();
     else if (/^\/?clean$/.test(command)) 运行清理();
     else if (/^\/?(?:setting(?:\s+account)?|account|caidat)$/.test(command)) 运行设置();
-    else if (/^\/?(?:tainguyen|resources|9router)$/.test(command)) { if (__rbRes) __rbRes.renderTainguyen(); }
+    else if (/^\/?(?:tainguyen|resources|9router|models?)$/.test(command)) { if (__rbRes) __rbRes.renderTainguyen(); }
     else if (/^\/?(?:ai|ask)$/.test(command)) { if (__rbAi) __rbAi.renderAi(); }
     else if (/^\/?(?:help|hotro|support)$/.test(command)) 运行帮助();
     else addBack(addMessage(copy[language].help));

@@ -46,9 +46,9 @@
       const installed = !!(st && st.installed && st.activated);
       const running = !!(st && st.running);
       const accCount = st && Array.isArray(st.accounts) ? st.accounts.length : 0;
-      const ver = (st && st.engineVersion) ? (" · v" + st.engineVersion) : "";
+      const modCount = st && Array.isArray(st.models) ? st.models.length : 100;
       const pillCls = running ? "is-on" : (installed ? "" : "is-warn");
-      const pillTxt = running ? ("9Router :" + (st.port || 20128)) : (installed ? "9Router Tạm dừng" : "Chưa kích hoạt");
+      const pillTxt = running ? ("API :" + (st.port || 20128)) : (installed ? "Đã tạm dừng" : "Chưa kích hoạt");
 
       card.innerHTML =
         '<div class="rb-upd-head">' +
@@ -65,35 +65,36 @@
       const progBar = card.querySelector("[data-progbar]");
       let busy = false;
 
-      const r9Row = document.createElement("button");
-      r9Row.type = "button";
-      r9Row.className = "rb-cln-opt";
-      r9Row.innerHTML =
+      const hubRow = document.createElement("button");
+      hubRow.type = "button";
+      hubRow.className = "rb-cln-opt";
+      hubRow.innerHTML =
         '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
-          '<div class="rb-r9-logo">9R</div>' +
+          '<div class="rb-r9-logo">100</div>' +
           '<div style="min-width:0">' +
-            '<strong>9Router AI Gateway' + ver + '</strong>' +
+            '<strong>Kho 100 Model AI &amp; Gắn API</strong>' +
             '<small>' + (installed
-              ? ('Bấm để mở Dashboard 9Router · ' + accCount + ' tài khoản · ' + (running ? 'Đang chạy ngầm' : 'Đang tắt'))
-              : 'Chưa kích hoạt · Bấm để tải gói chạy ngầm về máy') + '</small>' +
+              ? ('Bấm để mở · ' + modCount + ' model · ' + accCount + ' API Key · ' + (running ? 'Đang chạy ngầm' : 'Đang tắt'))
+              : 'Chưa kích hoạt · Bấm để tải thư mục model & bật chạy ngầm') + '</small>' +
           '</div>' +
         '</div>' +
         (installed ? chev : '<span class="rb-r9-pill is-on" style="flex:none">Kích hoạt</span>');
 
-      r9Row.onclick = async () => {
-        if (busy) return;
-        if (installed) {
-          if (window.__rbOpenR9Dash) {
-            window.__rbOpenR9Dash({
-              api,
-              state: st,
-              onChanged: (next) => { if (next && next.ok) renderContent(card, next); },
-              onOpenAi: () => onOpenAi && onOpenAi(card),
-              onNotify
-            });
-          }
-          return;
+      const openHub = (curSt) => {
+        if (window.__rbOpenR9Dash) {
+          window.__rbOpenR9Dash({
+            api,
+            state: curSt,
+            onChanged: (next) => { if (next && next.ok) renderContent(card, next); },
+            onOpenAi: () => onOpenAi && onOpenAi(card),
+            onNotify
+          });
         }
+      };
+
+      hubRow.onclick = async () => {
+        if (busy) return;
+        if (installed) { openHub(st); return; }
         busy = true;
         progWrap.style.display = "block";
         const off = api.onProgress((p) => {
@@ -107,19 +108,11 @@
           stat.textContent = "Lỗi kích hoạt: " + (res && res.error ? res.error : "Không rõ");
           return;
         }
-        if (onNotify) onNotify("Đã tải và bật chạy ngầm 9Router");
+        if (onNotify) onNotify("Đã tải kho 100 Model AI & bật chạy ngầm");
         renderContent(card, res);
-        if (window.__rbOpenR9Dash) {
-          window.__rbOpenR9Dash({
-            api,
-            state: res,
-            onChanged: (next) => { if (next && next.ok) renderContent(card, next); },
-            onOpenAi: () => onOpenAi && onOpenAi(card),
-            onNotify
-          });
-        }
+        openHub(res);
       };
-      list.appendChild(r9Row);
+      list.appendChild(hubRow);
 
       const aiRow = document.createElement("button");
       aiRow.type = "button";
@@ -129,7 +122,7 @@
           '<div class="rb-r9-logo is-ai">AI</div>' +
           '<div style="min-width:0">' +
             '<strong>Trợ lý AI (/ai)</strong>' +
-            '<small>Chat trực tiếp với các model đã kết nối trong 9Router</small>' +
+            '<small>Chọn bất kỳ model nào trong 100 model để chat ngay</small>' +
           '</div>' +
         '</div>' + chev;
       aiRow.onclick = () => { if (typeof onOpenAi === "function") onOpenAi(card); };

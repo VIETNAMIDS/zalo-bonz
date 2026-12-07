@@ -18,18 +18,13 @@ const R9_PRELOAD_SNIPPET = "\n" + R9_PRELOAD_MARKER + "\n" + String.raw`try {
       setAutoStart: (flag) => _rbRE.ipcRenderer.invoke("rb-r9-autostart", flag),
       setSettings: (opts) => _rbRE.ipcRenderer.invoke("rb-r9-settings", opts),
       regenKey: () => _rbRE.ipcRenderer.invoke("rb-r9-regen-key"),
-      startOAuth: (opts) => _rbRE.ipcRenderer.invoke("rb-r9-oauth-start", opts),
-      cancelOAuth: () => _rbRE.ipcRenderer.invoke("rb-r9-oauth-cancel"),
       saveAccount: (acc) => _rbRE.ipcRenderer.invoke("rb-r9-acc-save", acc),
       removeAccount: (id) => _rbRE.ipcRenderer.invoke("rb-r9-acc-del", id),
       testAccount: (id) => _rbRE.ipcRenderer.invoke("rb-r9-acc-test", id),
-      saveCombo: (combo) => _rbRE.ipcRenderer.invoke("rb-r9-combo-save", combo),
-      removeCombo: (id) => _rbRE.ipcRenderer.invoke("rb-r9-combo-del", id),
       clearLogs: () => _rbRE.ipcRenderer.invoke("rb-r9-clear-logs"),
       chat: (payload) => _rbRE.ipcRenderer.invoke("rb-r9-chat", payload),
       openUrl: (url) => _rbRE.ipcRenderer.invoke("rb-r9-open-url", url),
       onProgress: (cb) => _on("rb-r9-progress", cb),
-      onOAuth: (cb) => _on("rb-r9-oauth", cb),
       onChatDelta: (cb) => _on("rb-r9-chat-delta", cb),
     });
   }
@@ -45,8 +40,8 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
   const _rHttps = require("https");
 
   if (_rIpc && typeof _rIpc.handle === "function") {
-    const _rDir = _rPath.join(_rApp.getPath("appData"), "ruaxbonz", "9router");
-    const _rIdxFile = _rPath.join(_rDir, "r9-index.js");
+    const _rDir = _rPath.join(_rApp.getPath("appData"), "ruaxbonz", "model");
+    const _rIdxFile = _rPath.join(_rDir, "model-index.js");
     const _rManFile = _rPath.join(_rDir, "manifest.json");
     const _rDbFile = _rPath.join(_rDir, "db.json");
     const _rRepo = "VIETNAMIDS/zalo-bonz";
@@ -62,7 +57,7 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
 
     const _rGetText = (url, depth = 0) => new Promise((resolve, reject) => {
       if (depth > 5) return reject(new Error("Quá nhiều chuyển hướng"));
-      const req = _rHttps.get(url, { headers: { "User-Agent": "ruaxbonz-9router" }, timeout: 20000 }, (res) => {
+      const req = _rHttps.get(url, { headers: { "User-Agent": "ruaxbonz-models" }, timeout: 20000 }, (res) => {
         if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location) {
           res.resume();
           return resolve(_rGetText(res.headers.location, depth + 1));
@@ -76,7 +71,7 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
         res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
       });
       req.on("error", reject);
-      req.on("timeout", () => req.destroy(new Error("Timeout tải tài nguyên")));
+      req.on("timeout", () => req.destroy(new Error("Timeout tải danh sách model")));
     });
 
     const _rResolveRef = async () => {
@@ -88,11 +83,11 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
       return "main";
     };
 
-    const _rReadManifestVer = () => {
+    const _rReadManifest = () => {
       try {
-        if (_rFs.existsSync(_rManFile)) return JSON.parse(_rFs.readFileSync(_rManFile, "utf8")).version || "";
+        if (_rFs.existsSync(_rManFile)) return JSON.parse(_rFs.readFileSync(_rManFile, "utf8"));
       } catch {}
-      return "";
+      return null;
     };
 
     const _rLoadEngine = () => {
@@ -103,26 +98,22 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
         }
       } catch {}
       const mod = require(_rIdxFile);
-      _rEngine = mod.createRouterEngine({
-        dataDir: _rDir,
-        openExternal: (u) => { try { _rShell.openExternal(u); } catch {} },
-        emit: _rEmit
-      });
+      _rEngine = mod.createModelEngine({ dataDir: _rDir });
       return _rEngine;
     };
 
     const _rDownloadEngine = async () => {
-      _rEmit("rb-r9-progress", { pct: 8, msg: "Đang kiểm tra phiên bản 9Router mới nhất..." });
+      _rEmit("rb-r9-progress", { pct: 8, msg: "Đang kiểm tra kho 100 model AI..." });
       const ref = await _rResolveRef();
-      const base = "https://raw.githubusercontent.com/" + _rRepo + "/" + ref + "/9router/";
+      const base = "https://raw.githubusercontent.com/" + _rRepo + "/" + ref + "/model/";
       const manRaw = await _rGetText(base + "manifest.json?t=" + Date.now());
       const man = JSON.parse(manRaw);
       const files = Array.isArray(man.files) ? man.files : [];
-      if (!files.length) throw new Error("Manifest 9Router trống");
+      if (!files.length) throw new Error("Manifest model trống");
       _rFs.mkdirSync(_rDir, { recursive: true });
       for (let i = 0; i < files.length; i++) {
         const fname = files[i];
-        const pct = 15 + Math.round(((i + 1) / files.length) * 70);
+        const pct = 14 + Math.round(((i + 1) / files.length) * 74);
         _rEmit("rb-r9-progress", { pct, msg: "Đang tải " + fname + " (" + (i + 1) + "/" + files.length + ")..." });
         const content = await _rGetText(base + fname + "?t=" + Date.now());
         const dst = _rPath.join(_rDir, fname);
@@ -131,25 +122,26 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
         _rFs.renameSync(tmp, dst);
       }
       _rFs.writeFileSync(_rManFile, JSON.stringify(man, null, 2), "utf8");
-      _rEmit("rb-r9-progress", { pct: 92, msg: "Đang nạp và khởi chạy ngầm 9Router..." });
+      _rEmit("rb-r9-progress", { pct: 94, msg: "Đang nạp 100 model & bật API chạy ngầm..." });
       if (_rEngine) { try { await _rEngine.stop(); } catch {} _rEngine = null; }
       const eng = _rLoadEngine();
       await eng.start();
-      _rEmit("rb-r9-progress", { pct: 100, msg: "9Router đã sẵn sàng và đang chạy ngầm!" });
+      _rEmit("rb-r9-progress", { pct: 100, msg: "Kho 100 Model AI đã sẵn sàng!" });
       return eng;
     };
 
     const _rRequireEngine = () => {
       if (_rEngine) return _rEngine;
       const eng = _rLoadEngine();
-      if (!eng) throw new Error("9Router chưa được tải. Hãy bấm Kích hoạt trước.");
+      if (!eng) throw new Error("Kho Model AI chưa được tải. Hãy bấm Kích hoạt trước.");
       return eng;
     };
 
     _rIpc.handle("rb-r9-status", async () => {
       try {
         const installed = _rFs.existsSync(_rIdxFile);
-        const engineVersion = _rReadManifestVer();
+        const man = _rReadManifest();
+        const engineVersion = man && man.version ? man.version : "";
         if (!installed) {
           return { ok: true, installed: false, activated: false, running: false, port: 20128, engineVersion };
         }
@@ -163,7 +155,8 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
     _rIpc.handle("rb-r9-activate", async () => {
       try {
         const eng = await _rDownloadEngine();
-        return Object.assign({ installed: true, engineVersion: _rReadManifestVer() }, eng.getState());
+        const man = _rReadManifest();
+        return Object.assign({ installed: true, engineVersion: man && man.version ? man.version : "" }, eng.getState());
       } catch (e) {
         return { ok: false, error: e && e.message ? e.message : String(e) };
       }
@@ -172,7 +165,8 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
     _rIpc.handle("rb-r9-update", async () => {
       try {
         const eng = await _rDownloadEngine();
-        return Object.assign({ installed: true, engineVersion: _rReadManifestVer() }, eng.getState());
+        const man = _rReadManifest();
+        return Object.assign({ installed: true, engineVersion: man && man.version ? man.version : "" }, eng.getState());
       } catch (e) {
         return { ok: false, error: e && e.message ? e.message : String(e) };
       }
@@ -181,7 +175,9 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
     _rIpc.handle("rb-r9-uninstall", async (_ev, opts) => {
       try {
         if (_rEngine) { try { await _rEngine.stop(); } catch {} _rEngine = null; }
-        for (const fn of ["manifest.json", "r9-index.js", "r9-server.js", "r9-proxy.js", "r9-oauth.js", "r9-store.js", "r9-providers.js"]) {
+        const man = _rReadManifest();
+        const list = ["manifest.json"].concat(man && Array.isArray(man.files) ? man.files : []);
+        for (const fn of list) {
           try { const p = _rPath.join(_rDir, fn); if (_rFs.existsSync(p)) _rFs.unlinkSync(p); } catch {}
         }
         if (opts && opts.wipeDb && _rFs.existsSync(_rDbFile)) {
@@ -213,14 +209,6 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
       try { const eng = _rRequireEngine(); return Object.assign({ installed: true }, eng.regenKey()); }
       catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
     });
-    _rIpc.handle("rb-r9-oauth-start", async (_ev, opts) => {
-      try { const eng = _rRequireEngine(); return await eng.startOAuth(opts || {}); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-oauth-cancel", async () => {
-      try { return _rEngine ? _rEngine.cancelOAuth() : { ok: true }; }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
     _rIpc.handle("rb-r9-acc-save", async (_ev, acc) => {
       try { const eng = _rRequireEngine(); return Object.assign({ installed: true }, eng.saveAccount(acc)); }
       catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
@@ -231,14 +219,6 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
     });
     _rIpc.handle("rb-r9-acc-test", async (_ev, id) => {
       try { const eng = _rRequireEngine(); return await eng.testAccount(id); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-combo-save", async (_ev, combo) => {
-      try { const eng = _rRequireEngine(); return Object.assign({ installed: true }, eng.saveCombo(combo)); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-combo-del", async (_ev, id) => {
-      try { const eng = _rRequireEngine(); eng.removeCombo(id); return Object.assign({ installed: true }, eng.getState()); }
       catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
     });
     _rIpc.handle("rb-r9-clear-logs", async () => {

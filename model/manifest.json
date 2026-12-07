@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "name": "ruaxbonz-ai-models",
+  "files": [
+    "catalog-free.js",
+    "catalog-frontier.js",
+    "catalog-openrouter-pro.js",
+    "catalog-special.js",
+    "model-providers.js",
+    "model-store.js",
+    "model-client.js",
+    "model-server.js",
+    "model-index.js"
+  ]
+}

@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.74",
+  "version": "25.2.2-glass.75",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Làm mới /tainguyen tối giản gọn đẹp và thiết kế Dashboard 9Router toàn màn hình (Sidebar, Providers Grid, Login OAuth/API Key, Combos, Endpoint & Logs thời gian thực)"
+    "Tạo thư mục model/ với 100 model AI phổ biến hiện nay, gắn API Key nhanh 1 chạm Test & Lưu, sửa dứt điểm lỗi giao diện sidebar đè nhau và trình bày lại Kho 100 Model AI gọn đẹp"
   ],
   "files": [
     "version.json",
