@@ -20,6 +20,7 @@ const R9_PRELOAD_SNIPPET = "\n" + R9_PRELOAD_MARKER + "\n" + String.raw`try {
       setActive: (opts) => _rbRE.ipcRenderer.invoke("rb-r9-set-active", opts),
       captureScreen: () => _rbRE.ipcRenderer.invoke("rb-r9-capture"),
       chat: (payload) => _rbRE.ipcRenderer.invoke("rb-r9-chat", payload),
+      cancelChat: (reqId) => _rbRE.ipcRenderer.invoke("rb-r9-chat-cancel", reqId),
       openUrl: (url) => _rbRE.ipcRenderer.invoke("rb-r9-open-url", url),
       onProgress: (cb) => _on("rb-r9-progress", cb),
       onChatDelta: (cb) => _on("rb-r9-chat-delta", cb),
@@ -281,6 +282,10 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
       } catch (e) {
         return { ok: false, error: e && e.message ? e.message : String(e) };
       }
+    });
+    _rIpc.handle("rb-r9-chat-cancel", async (_ev, reqId) => {
+      try { return _rEngine && _rEngine.cancelChat ? _rEngine.cancelChat(reqId) : { ok: true }; }
+      catch { return { ok: true }; }
     });
 
     _rIpc.handle("rb-r9-open-url", async (_ev, url) => {

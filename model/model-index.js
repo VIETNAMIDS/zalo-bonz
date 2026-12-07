@@ -44,7 +44,8 @@ function createModelEngine({ dataDir }) {
     },
     removeConnection: (id) => { store.removeConnection(id); return getState(); },
     syncConnection: (id) => client.syncConnection(id),
-    runChat: (payload, onDelta) => client.runChat(payload || {}, onDelta)
+    runChat: (payload, onDelta) => client.runChat(payload || {}, onDelta),
+    cancelChat: (reqId) => client.cancelChat(reqId)
   };
 }
 

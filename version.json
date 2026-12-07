@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.82",
+  "version": "25.2.2-glass.83",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Nâng cấp mạnh khung chat /ai: hỗ trợ Chụp cắt vùng màn hình, chọn/dán ảnh Ctrl+V để hỏi AI Vision, tô màu code block kèm nút Copy code, và định dạng câu trả lời gọn đẹp sạch ký tự ##/**"
+    "Sửa lỗi đơ/aborted khi stream code trong /ai, thêm nút Dừng phản hồi, tự lọc bỏ tin lỗi khỏi ngữ cảnh và tự ưu tiên / chuyển sang model hỗ trợ Vision khi đính kèm ảnh"
   ],
   "files": [
     "version.json",

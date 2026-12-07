@@ -6,6 +6,16 @@
     "Khi giải thích hoặc viết code, trình bày gọn gàng, đặt toàn bộ mã nguồn trong fenced code block kèm tên ngôn ngữ (ví dụ ```js, ```python, ```html). " +
     "Không dùng ký tự trang trí thừa như %% hay tiêu đề rườm rà.";
 
+  const VISION_RE = /(gpt-4o|gpt-4\.1|gpt-5|o1|o3|o4|claude-3|claude-sonnet-4|claude-opus-4|gemini|grok-2-vision|grok-3|vision|vl|pixtral|multimodal)/i;
+
+  function rankMod(id) {
+    const s = String(id || "").toLowerCase();
+    if (/gpt-5|gpt-4\.1|gpt-4o(?!-audio)|claude-sonnet-4|claude-3-7|claude-3-5-sonnet|gemini-2\.5-flash|gemini-2\.5-pro|gemini-3/.test(s)) return 0;
+    if (/openai\/|anthropic\/|google\/gemini|deepseek/.test(s)) return 1;
+    if (VISION_RE.test(s) || /claude|gpt|gemini|grok|qwen/.test(s)) return 2;
+    return 3;
+  }
+
   async function copyText(txt, btn) {
     try {
       if (navigator.clipboard) await navigator.clipboard.writeText(txt);
@@ -32,6 +42,7 @@
     const history = [];
     const pendingImgs = [];
     let busy = false;
+    let activeReqId = "";
 
     function scrollBottom() {
       if (entries) entries.scrollTop = entries.scrollHeight;
@@ -77,12 +88,12 @@
       card.innerHTML =
         '<div class="rb-upd-head">' +
           '<div style="display:flex;align-items:center;gap:9px">' +
-            '<span data-cico style="display:inline-flex">' + ico(activeConn.type, 30) + '</span>' +
+            '<span data-cico style="display:inline-flex">' + ico(activeConn.type, 28) + '</span>' +
             '<div><div class="rb-upd-title">Trợ lý AI (/ai)</div><div class="rb-r9-muted" data-csub>' + activeConn.name + '</div></div>' +
           '</div>' +
           '<div style="display:flex;gap:6px"><button type="button" class="rb-r9-btn" data-res>Kết nối</button><button type="button" class="rb-r9-btn" data-clr>Xoá chat</button></div>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:1fr 0.9fr 1.5fr;gap:6px;margin-bottom:8px">' +
+        '<div style="display:grid;grid-template-columns:1fr 0.85fr 1.55fr;gap:6px;margin-bottom:7px">' +
           '<select class="rb-r9-sel" data-conn>' + conns.map((c) => '<option value="' + c.id + '"' + (c.id === activeConn.id ? " selected" : "") + '>' + c.name + '</option>').join("") + '</select>' +
           '<input class="rb-r9-inp" data-mfind placeholder="Lọc model...">' +
           '<select class="rb-r9-sel" data-mod></select>' +
@@ -111,22 +122,37 @@
       const inp = card.querySelector("[data-inp]");
       const sendBtn = card.querySelector("[data-send]");
 
+      function sortedModels(conn) {
+        const raw = conn && conn.models && conn.models.length ? conn.models : ["gpt-4o-mini"];
+        return raw.slice().sort((a, b) => {
+          const ra = rankMod(a), rb = rankMod(b);
+          return ra !== rb ? ra - rb : a.localeCompare(b);
+        });
+      }
+
+      function syncMeta() {
+        const m = modSel.value || "";
+        const vis = VISION_RE.test(m) ? " · Xem ảnh OK" : " · Chỉ văn bản";
+        cIco.innerHTML = ico(m || activeConn.type, 28);
+        cSub.textContent = activeConn.name + vis;
+      }
+
       function syncModelsDropdown() {
         activeConn = conns.find((c) => c.id === connSel.value) || conns[0];
-        const all = activeConn && activeConn.models && activeConn.models.length ? activeConn.models : ["gpt-4o-mini"];
+        const all = sortedModels(activeConn);
         const q = modFind.value.trim().toLowerCase();
         const list = q ? all.filter((m) => m.toLowerCase().includes(q)) : all;
         const shown = list.length ? list : all;
-        const chosen = shown.includes(modSel.value) ? modSel.value : (shown.includes(st.activeModel) ? st.activeModel : shown[0]);
-        modSel.innerHTML = shown.map((m) => '<option value="' + m + '"' + (m === chosen ? " selected" : "") + '>' + m + '</option>').join("");
-        cIco.innerHTML = ico(modSel.value || activeConn.type, 30);
-        cSub.textContent = activeConn.name + " · " + shown.length + "/" + all.length + " model";
+        let chosen = shown.includes(modSel.value) ? modSel.value : (shown.includes(st.activeModel) ? st.activeModel : shown[0]);
+        if (!modFind.value && rankMod(chosen) === 3 && rankMod(shown[0]) < 3) chosen = shown[0];
+        modSel.innerHTML = shown.map((m) => '<option value="' + m + '"' + (m === chosen ? " selected" : "") + '>' + (VISION_RE.test(m) ? "👁 " : "") + m + '</option>').join("");
+        syncMeta();
       }
       syncModelsDropdown();
 
       modFind.oninput = syncModelsDropdown;
       connSel.onchange = async () => { syncModelsDropdown(); await api.setActive({ connId: connSel.value, model: modSel.value }); };
-      modSel.onchange = async () => { cIco.innerHTML = ico(modSel.value || activeConn.type, 30); await api.setActive({ connId: connSel.value, model: modSel.value }); };
+      modSel.onchange = async () => { syncMeta(); await api.setActive({ connId: connSel.value, model: modSel.value }); };
 
       function paintThumbs() {
         thumbs.replaceChildren();
@@ -140,12 +166,28 @@
         });
       }
 
+      function ensureVisionModel() {
+        if (VISION_RE.test(modSel.value)) return "";
+        const all = sortedModels(activeConn);
+        const visMod = all.find((m) => VISION_RE.test(m));
+        if (visMod) {
+          modFind.value = "";
+          syncModelsDropdown();
+          modSel.value = visMod;
+          syncMeta();
+          api.setActive({ connId: connSel.value, model: visMod });
+          return " · Đã tự chuyển sang " + visMod + " để đọc ảnh";
+        }
+        return " · Lưu ý: model hiện tại có thể không đọc được ảnh";
+      }
+
       function addImg(url) {
         if (!url) return;
         if (pendingImgs.length >= 4) pendingImgs.shift();
         pendingImgs.push(url);
         paintThumbs();
-        stat.textContent = "Đã đính kèm " + pendingImgs.length + " ảnh. Nhập câu hỏi rồi bấm Gửi.";
+        const note = ensureVisionModel();
+        stat.textContent = "Đã đính kèm " + pendingImgs.length + " ảnh" + note + ".";
       }
 
       function paintHistory() {
@@ -177,7 +219,7 @@
           else bodyEl.textContent = msg.content || "";
           box.appendChild(bodyEl);
 
-          if (msg.role === "assistant" && msg.content) {
+          if (msg.role === "assistant" && msg.content && !msg.isError) {
             const ft = document.createElement("div");
             ft.className = "rb-ai-msg-foot";
             const cp = document.createElement("button");
@@ -202,10 +244,16 @@
       }
 
       paintHistory();
-      card.querySelector("[data-clr]").onclick = () => { if (!busy) { history.length = 0; pendingImgs.length = 0; paintThumbs(); paintHistory(); stat.textContent = ""; } };
+      card.querySelector("[data-clr]").onclick = () => {
+        if (busy && activeReqId && api.cancelChat) api.cancelChat(activeReqId);
+        history.length = 0; pendingImgs.length = 0; paintThumbs(); paintHistory(); stat.textContent = "";
+      };
       card.querySelector("[data-res]").onclick = () => onOpenResources && onOpenResources(card);
       card.querySelector("[data-res2]").onclick = () => onOpenResources && onOpenResources(card);
-      card.querySelector("[data-back]").onclick = () => { card.classList.remove("rb-r9c-wide"); onBack && onBack(); };
+      card.querySelector("[data-back]").onclick = () => {
+        if (busy && activeReqId && api.cancelChat) api.cancelChat(activeReqId);
+        card.classList.remove("rb-r9c-wide"); onBack && onBack();
+      };
       card.querySelector("[data-img]").onclick = () => fileInp.click();
 
       fileInp.onchange = async () => {
@@ -240,28 +288,40 @@
       };
 
       async function sendPrompt() {
+        if (busy) {
+          if (activeReqId && api.cancelChat) {
+            await api.cancelChat(activeReqId);
+            stat.textContent = "Đã dừng phản hồi.";
+          }
+          return;
+        }
         const text = inp.value.trim();
-        if ((!text && !pendingImgs.length) || busy) return;
+        if (!text && !pendingImgs.length) return;
         const imgs = pendingImgs.splice(0, pendingImgs.length);
         paintThumbs();
+        if (imgs.length) ensureVisionModel();
+
         busy = true;
-        sendBtn.disabled = true;
+        sendBtn.textContent = "Dừng";
+        sendBtn.className = "rb-r9-btn is-danger";
         inp.value = "";
-        stat.textContent = "Đang gọi " + modSel.value + "...";
+        const usedModel = modSel.value;
+        stat.textContent = "Đang gọi " + usedModel + "...";
         history.push({ role: "user", content: text || "Phân tích hình ảnh này.", images: imgs });
-        const botMsg = { role: "assistant", content: "", model: modSel.value || activeConn.type };
+        const botMsg = { role: "assistant", content: "", model: usedModel || activeConn.type, isError: false };
         history.push(botMsg);
         paintHistory();
 
         const lastRow = log.lastElementChild;
         const bodyEl = lastRow ? lastRow.querySelector(".rb-ai-mdbody") : null;
-        const reqId = "ai-" + Date.now();
+        activeReqId = "ai-" + Date.now();
+        const myReq = activeReqId;
         let lastRender = 0;
         const off = api.onChatDelta((d) => {
-          if (!d || d.reqId !== reqId) return;
+          if (!d || d.reqId !== myReq) return;
           botMsg.content += d.delta || "";
           const now = Date.now();
-          if (bodyEl && now - lastRender > 90) {
+          if (bodyEl && now - lastRender > 85) {
             lastRender = now;
             if (window.__rbRenderAiMd) window.__rbRenderAiMd(bodyEl, botMsg.content);
             else bodyEl.textContent = botMsg.content;
@@ -269,27 +329,32 @@
           }
         });
 
+        const cleanHist = history.slice(0, -1).filter((m) => !m.isError).slice(-10);
         const payloadMsgs = [{ role: "system", content: SYS_PROMPT }].concat(
-          history.slice(0, -1).slice(-10).map((m, idx, arr) => ({
+          cleanHist.map((m, idx, arr) => ({
             role: m.role,
             content: m.content,
             images: idx === arr.length - 1 ? m.images : undefined
           }))
         );
-        const res = await api.chat({ reqId, connId: connSel.value, model: modSel.value, stream: true, messages: payloadMsgs }).catch((e) => ({ ok: false, error: String(e) }));
+        const res = await api.chat({ reqId: myReq, connId: connSel.value, model: usedModel, stream: true, messages: payloadMsgs }).catch((e) => ({ ok: false, error: String(e) }));
         off();
+        activeReqId = "";
 
         if (!res || !res.ok) {
-          botMsg.content = "Lỗi: " + (res && res.error ? res.error : "Model không hỗ trợ ảnh hoặc mất kết nối.");
-          stat.textContent = "Nếu gửi ảnh bị lỗi, hãy chọn model hỗ trợ Vision (GPT-4o, Gemini, Claude).";
+          botMsg.isError = true;
+          botMsg.content = "Lỗi: " + (res && res.error ? res.error : "Kết nối bị gián đoạn. Thử chọn model khác (GPT-4o / Gemini / Claude).");
+          stat.textContent = "Yêu cầu bị gián đoạn — bạn có thể đổi model phía trên rồi thử lại.";
         } else {
           if (!botMsg.content && res.text) botMsg.content = res.text;
-          stat.textContent = "Xong · " + (res.connName || activeConn.name) + " (" + (res.model || modSel.value) + ")";
-          if (onNotify) onNotify("AI đã trả lời xong");
+          if (!botMsg.content) { botMsg.isError = true; botMsg.content = "(Đã dừng hoặc model chưa trả về nội dung)"; }
+          stat.textContent = "Xong · " + (res.connName || activeConn.name) + " (" + (res.model || usedModel) + ")";
+          if (onNotify && !botMsg.isError) onNotify("AI đã trả lời xong");
         }
         paintHistory();
         busy = false;
-        sendBtn.disabled = false;
+        sendBtn.textContent = "Gửi";
+        sendBtn.className = "rb-r9-btn is-primary";
         inp.focus();
       }
 
