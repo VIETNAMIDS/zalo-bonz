@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.66",
+  "version": "25.2.2-glass.67",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Bổ sung đầy đủ 10 tab Cài đặt Apple Liquid Glass (Giao diện, Thông báo, Tin nhắn, Cuộc gọi, Tiện ích), sửa lỗi kẹt quét 0 hội thoại ở Tin nhắn media và tự động đồng bộ lại toàn bộ shortcut Desktop/Start Menu/Taskbar sau cập nhật"
+    "Sửa khung thẻ chọn Giao diện (Sáng/Tối/Hệ thống) và Thông báo (Bật/Tắt) bị bo tròn quá mức thành thẻ kính mờ vuông vắn gọn đẹp"
   ],
   "files": [
     "version.json",

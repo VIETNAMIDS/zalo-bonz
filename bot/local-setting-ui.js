@@ -12,10 +12,11 @@
       .rb-st-chk.on::after { content: "✓"; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 1; }
       .rb-st-dbar { display: flex; height: 8px; border-radius: 999px; background: rgba(148,163,184,.24); overflow: hidden; }
       .rb-st-dbar i { display: block; height: 100%; }
-      .rb-st-pcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
-      .rb-st-pcard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 11px; background: rgba(15,23,42,.55); border: 1.5px solid rgba(255,255,255,.10); color: #cbd5e1; font-size: 11.5px; font-weight: 600; cursor: pointer; }
-      .rb-st-pcard.on { border-color: #38bdf8; background: rgba(14,165,233,.16); color: #f8fafc; box-shadow: 0 0 14px rgba(56,189,248,.22); }
-      .rb-st-mwin { width: 100%; height: 42px; border-radius: 7px; padding: 6px; box-sizing: border-box; display: flex; gap: 5px; align-items: center; border: 1px solid rgba(255,255,255,.12); }
+      .rb-st-pcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 8px; }
+      .rb-st-pcard { display: flex !important; flex-direction: column; align-items: center; gap: 7px; width: 100% !important; min-height: 0 !important; padding: 9px 9px 8px !important; border-radius: 14px !important; background: rgba(15,23,42,.58) !important; border: 1.5px solid rgba(255,255,255,.12) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.10); color: #cbd5e1 !important; font-size: 11.5px !important; font-weight: 600; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .14s ease; }
+      .rb-st-pcard:hover { background: rgba(255,255,255,.08) !important; border-color: rgba(125,211,252,.35) !important; }
+      .rb-st-pcard.on { border-color: #38bdf8 !important; background: linear-gradient(155deg, rgba(14,165,233,.20), rgba(59,130,246,.12)) !important; color: #f8fafc !important; box-shadow: 0 0 16px rgba(56,189,248,.22), inset 0 1px 0 rgba(255,255,255,.18); }
+      .rb-st-mwin { width: 100%; height: 48px; border-radius: 9px !important; padding: 7px 8px; box-sizing: border-box; display: flex; gap: 6px; align-items: center; border: 1px solid rgba(255,255,255,.14); overflow: hidden; }
       .rb-st-mwin.is-light { background: linear-gradient(135deg,#e0f2fe,#f8fafc); }
       .rb-st-mwin.is-dark { background: linear-gradient(135deg,#0f172a,#1e293b); }
       .rb-st-mwin.is-sys { background: linear-gradient(90deg,#f8fafc 50%,#0f172a 50%); }
