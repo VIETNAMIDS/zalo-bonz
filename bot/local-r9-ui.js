@@ -23,7 +23,7 @@
     let tab = initialTab || "models";
     let filter = "all";
     let query = "";
-    let selectedProv = "openrouter";
+    let selectedProv = "gemini";
 
     function scrollBottom() {
       if (entries) entries.scrollTop = entries.scrollHeight;
@@ -32,16 +32,16 @@
     function draw(initMsg) {
       const running = !!cur.running;
       const ver = cur.engineVersion ? ("v" + cur.engineVersion) : "";
-      const modCount = cur.models ? cur.models.length : 100;
+      const modCount = cur.models ? cur.models.length : 15;
       const accCount = cur.accounts ? cur.accounts.length : 0;
       const avSrc = getBotAv();
-      const avHtml = '<div class="rb-r9-avorb">' + (avSrc ? '<img src="' + avSrc + '" alt="avatar">' : 'AI') + '<span class="rb-r9-avbadge">100</span></div>';
+      const avHtml = '<div class="rb-r9-avorb">' + (avSrc ? '<img src="' + avSrc + '" alt="avatar">' : 'AI') + '<span class="rb-r9-avbadge">AI</span></div>';
 
       card.innerHTML =
         '<div class="rb-upd-head">' +
           '<div style="display:flex;align-items:center;gap:9px">' +
             avHtml +
-            '<div><div class="rb-upd-title">Kho ' + modCount + ' Model AI ' + ver + '</div><div class="rb-r9-muted">Gắn API nhanh · Chạy ngay trong chat</div></div>' +
+            '<div><div class="rb-upd-title">Gemini &amp; ChatGPT ' + ver + '</div><div class="rb-r9-muted">' + modCount + ' model · Gắn API nhanh · Chạy trong chat</div></div>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:6px">' +
             '<span class="rb-r9-pill ' + (running ? "is-on" : "is-warn") + '">' + (running ? ("API :" + cur.port) : "Tạm dừng") + '</span>' +

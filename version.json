@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.77",
+  "version": "25.2.2-glass.78",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thêm logo/avatar SVG thương hiệu riêng cho từng model trong Kho 100 Model AI và trong chat /ai (OpenAI, Claude, Gemini, DeepSeek, Grok, Qwen, Llama, Mistral, Groq, Perplexity...)"
+    "Thu gọn kho AI tập trung trước vào Google Gemini (7 model) & ChatGPT/OpenAI (8 model) với logo thương hiệu riêng, giao diện ngay trong đoạn chat và gắn API nhanh"
   ],
   "files": [
     "version.json",

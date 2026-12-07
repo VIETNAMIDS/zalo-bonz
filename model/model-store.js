@@ -17,7 +17,7 @@ function createStore(dataDir) {
       port: 20128,
       localApiKey: genKey(),
       requireAuth: false,
-      activeModel: "deepseek/deepseek-r1:free",
+      activeModel: "gemini-2.5-flash",
       accounts: [],
       stats: { totalReq: 0, okReq: 0, errReq: 0 },
       logs: []

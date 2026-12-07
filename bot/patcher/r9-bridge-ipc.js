@@ -103,7 +103,7 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
     };
 
     const _rDownloadEngine = async () => {
-      _rEmit("rb-r9-progress", { pct: 8, msg: "Đang kiểm tra kho 100 model AI..." });
+      _rEmit("rb-r9-progress", { pct: 8, msg: "Đang kiểm tra gói Gemini & ChatGPT..." });
       const ref = await _rResolveRef();
       const base = "https://raw.githubusercontent.com/" + _rRepo + "/" + ref + "/model/";
       const manRaw = await _rGetText(base + "manifest.json?t=" + Date.now());
@@ -122,11 +122,11 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
         _rFs.renameSync(tmp, dst);
       }
       _rFs.writeFileSync(_rManFile, JSON.stringify(man, null, 2), "utf8");
-      _rEmit("rb-r9-progress", { pct: 94, msg: "Đang nạp 100 model & bật API chạy ngầm..." });
+      _rEmit("rb-r9-progress", { pct: 94, msg: "Đang nạp Gemini & ChatGPT & bật API chạy ngầm..." });
       if (_rEngine) { try { await _rEngine.stop(); } catch {} _rEngine = null; }
       const eng = _rLoadEngine();
       await eng.start();
-      _rEmit("rb-r9-progress", { pct: 100, msg: "Kho 100 Model AI đã sẵn sàng!" });
+      _rEmit("rb-r9-progress", { pct: 100, msg: "Gemini & ChatGPT AI đã sẵn sàng!" });
       return eng;
     };
 

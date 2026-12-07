@@ -2,16 +2,9 @@
   if (typeof window === "undefined") return;
 
   const GROUPS = [
-    { id: "all", label: "Tất cả (100)" },
-    { id: "free", label: "Miễn phí" },
-    { id: "openai", label: "OpenAI" },
-    { id: "claude", label: "Claude" },
-    { id: "gemini", label: "Gemini" },
-    { id: "deepseek", label: "DeepSeek" },
-    { id: "grok", label: "Grok" },
-    { id: "qwen", label: "Qwen" },
-    { id: "llama", label: "Llama" },
-    { id: "other", label: "Khác" }
+    { id: "all", label: "Tất cả" },
+    { id: "gemini", label: "Google Gemini" },
+    { id: "openai", label: "ChatGPT (OpenAI)" }
   ];
 
   async function cp(txt) {
@@ -57,7 +50,7 @@
 
     body.innerHTML =
       '<div class="rb-r9-row" style="margin-bottom:9px;gap:8px">' +
-        '<input class="rb-r9-inp" data-q value="' + (query || "").replace(/"/g, "&quot;") + '" placeholder="Tìm nhanh trong ' + models.length + ' model (VD: gpt-4o, claude, gemini, deepseek, free...)" style="flex:1">' +
+        '<input class="rb-r9-inp" data-q value="' + (query || "").replace(/"/g, "&quot;") + '" placeholder="Tìm model Gemini hoặc ChatGPT..." style="flex:1">' +
         '<span class="rb-r9-pill">' + shown.length + ' / ' + models.length + ' model</span>' +
       '</div>' +
       '<div class="rb-r9d-filters">' + filtersHtml + '</div>' +
@@ -91,19 +84,19 @@
     const { body, api, cur, setCur, setStat, draw, selectedProv, setSelectedProv } = ctx;
     const providers = cur.providers || [];
     const accs = cur.accounts || [];
-    const curProv = selectedProv || (providers[0] ? providers[0].id : "openrouter");
+    const curProv = selectedProv || (providers[0] ? providers[0].id : "gemini");
     const provOpts = providers.map((p) => '<option value="' + p.id + '"' + (p.id === curProv ? " selected" : "") + '>' + p.name + '</option>').join("");
 
     body.innerHTML =
       '<div class="rb-r9-box rb-r9-col">' +
-        '<div class="rb-r9-lbl">Gắn API Key nhanh (1 chạm Test &amp; Lưu)</div>' +
-        '<div class="rb-r9-muted">Mẹo: Chỉ cần gắn 1 API Key <b>OpenRouter</b> là mở khoá gần như toàn bộ ~85/100 model trong kho (bao gồm rất nhiều model <code>:free</code>). Hoặc gắn key riêng của Gemini / Groq / OpenAI / DeepSeek / Claude.</div>' +
+        '<div class="rb-r9-lbl">Gắn API Key Gemini / ChatGPT</div>' +
+        '<div class="rb-r9-muted">Chọn hãng rồi dán API Key bên dưới để kiểm tra &amp; kích hoạt tất cả model tương ứng.</div>' +
         '<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px">' +
           '<select class="rb-r9-sel" data-prov>' + provOpts + '</select>' +
           '<input class="rb-r9-inp" data-lbl placeholder="Tên gợi nhớ (tự đặt nếu để trống)">' +
         '</div>' +
-        '<input class="rb-r9-inp" type="password" data-key placeholder="Dán API Key (sk-or-v1-..., AIza..., gsk_..., sk-...)">' +
-        '<input class="rb-r9-inp" data-base placeholder="Base URL (chỉ cần nhập nếu chọn Custom Endpoint)" style="display:' + (curProv === "custom" ? "block" : "none") + '">' +
+        '<input class="rb-r9-inp" type="password" data-key placeholder="Dán API Key (AIza... cho Gemini hoặc sk-... cho ChatGPT)">' +
+        '<input class="rb-r9-inp" data-base style="display:none">' +
         '<div class="rb-r9-row"><div class="rb-r9-muted" data-hint></div><button type="button" class="rb-r9-btn is-primary" data-save>Lưu &amp; Test ngay</button></div>' +
       '</div>' +
       '<div class="rb-r9-lbl" style="margin-bottom:7px">API Key đã gắn (' + accs.length + ')</div>' +

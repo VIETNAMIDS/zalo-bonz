@@ -20,7 +20,7 @@ function createModelEngine({ dataDir }) {
       baseUrl: "http://127.0.0.1:" + (server.getPort() || Number(db.port) || 20128) + "/v1",
       localApiKey: db.localApiKey,
       requireAuth: !!db.requireAuth,
-      activeModel: db.activeModel || (models[0] ? models[0].id : "deepseek/deepseek-r1:free"),
+      activeModel: db.activeModel || (models[0] ? models[0].id : "gemini-2.5-flash"),
       accounts: store.sanitizeAccounts(),
       models,
       providers: listProviders(),

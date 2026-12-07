@@ -55,7 +55,7 @@
         return;
       }
 
-      const models = st.models && st.models.length ? st.models : [{ id: "deepseek/deepseek-r1:free", name: "DeepSeek R1 (Free)", ready: false }];
+      const models = st.models && st.models.length ? st.models : [{ id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", ready: false }];
       const curModel = st.activeModel && models.some((m) => m.id === st.activeModel) ? st.activeModel : (models.find((m) => m.ready) || models[0]).id;
       const hasAcc = st.accounts && st.accounts.length > 0;
 
@@ -65,7 +65,7 @@
       card.classList.add("rb-r9c-wide");
       card.innerHTML =
         '<div class="rb-upd-head">' +
-          '<div style="display:flex;align-items:center;gap:9px">' + avOrb + '<span class="rb-upd-title">Trợ lý AI · 100 Models</span></div>' +
+          '<div style="display:flex;align-items:center;gap:9px">' + avOrb + '<span class="rb-upd-title">Trợ lý AI · Gemini &amp; ChatGPT</span></div>' +
           '<span class="rb-r9-pill ' + (hasAcc ? "is-on" : "is-warn") + '">' + (hasAcc ? (st.accounts.length + " API Key") : "Chưa gắn API Key") + '</span>' +
         '</div>' +
         '<div class="rb-r9-row" style="margin-bottom:8px;gap:6px">' +

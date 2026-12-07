@@ -1,6 +1,6 @@
 const http = require("http");
 const https = require("https");
-const { CATALOG, getProvider, toOpenRouterSlug, buildUpstreamRequest } = require("./model-providers");
+const { CATALOG, getProvider, buildUpstreamRequest } = require("./model-providers");
 
 function createClient({ store }) {
   let rr = 0;
@@ -13,11 +13,11 @@ function createClient({ store }) {
     const slash = clean.indexOf("/");
     if (slash > 0) {
       const p = clean.slice(0, slash).toLowerCase();
-      if (["openai", "gemini", "groq", "deepseek", "anthropic", "custom", "openrouter"].includes(p)) {
-        return { id: p === "openrouter" ? clean : clean.slice(slash + 1), provider: p };
+      if (["openai", "gemini"].includes(p)) {
+        return { id: clean.slice(slash + 1), provider: p };
       }
     }
-    return { id: clean, provider: "openrouter" };
+    return { id: clean, provider: clean.startsWith("gpt-") || /^o[134]/.test(clean) ? "openai" : "gemini" };
   }
 
   function pickAttempts(rawModel) {
@@ -26,20 +26,9 @@ function createClient({ store }) {
     if (!enabled.length) return [];
     const target = findCatalogModel(rawModel);
     const direct = enabled.filter((a) => a.provider === target.provider);
-    const openrouterAccs = target.provider !== "openrouter" ? enabled.filter((a) => a.provider === "openrouter") : [];
-    const customAccs = target.provider !== "custom" ? enabled.filter((a) => a.provider === "custom") : [];
-    const ordered = [];
-    const rot = (list, modelId) => {
-      if (!list.length) return;
-      const start = rr++ % list.length;
-      for (const a of list.slice(start).concat(list.slice(0, start))) {
-        ordered.push({ account: a, modelId });
-      }
-    };
-    rot(direct, target.id);
-    if (openrouterAccs.length) rot(openrouterAccs, toOpenRouterSlug(target.provider, target.id));
-    if (customAccs.length && !direct.length && !openrouterAccs.length) rot(customAccs, target.id);
-    return ordered;
+    if (!direct.length) return [];
+    const start = rr++ % direct.length;
+    return direct.slice(start).concat(direct.slice(0, start)).map((account) => ({ account, modelId: target.id }));
   }
 
   function sendRaw(reqSpec) {
@@ -185,11 +174,7 @@ function createClient({ store }) {
   function listCatalogWithStatus() {
     const db = store.get();
     const activeProvs = new Set(db.accounts.filter((a) => a.enabled !== false).map((a) => a.provider));
-    const hasOr = activeProvs.has("openrouter");
-    const hasCustom = activeProvs.has("custom");
-    return CATALOG.map((m) => Object.assign({}, m, {
-      ready: activeProvs.has(m.provider) || (hasOr && m.provider !== "custom") || hasCustom
-    }));
+    return CATALOG.map((m) => Object.assign({}, m, { ready: activeProvs.has(m.provider) }));
   }
 
   return { executeCompletion, testAccount, listCatalogWithStatus };
