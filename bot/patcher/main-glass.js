@@ -89,9 +89,143 @@ function 注入主界面玻璃(html, avatarDataUri) {
       });
     }
   }
+  let _rbWpReq = null;
+  const wpMod = (id) => {
+    if (!_rbWpReq && window.webpackJsonp && window.webpackJsonp.push !== Array.prototype.push) {
+      const k = "ruaxbonz/lock-guard";
+      try { window.webpackJsonp.push([[], { [k]: (_m, _e, r) => { _rbWpReq = r; } }, [[k]]]); } catch {}
+    }
+    if (!_rbWpReq || !_rbWpReq.m || !_rbWpReq.m[id]) return null;
+    try { return _rbWpReq(id); } catch { return null; }
+  };
+  const asciiCode = (s) => s.split("").map((c) => c.charCodeAt(0)).reduce((a, b) => a + "" + b);
+  const lockKey = () => {
+    const uid = wpMod("emRR")?.default?.getState?.()?.user?.userId || wpMod("PoHQ")?.p?.getSessionUserId?.() || "u";
+    return "rb_lock_guard_" + uid;
+  };
+  const readLockState = () => { try { return JSON.parse(localStorage.getItem(lockKey()) || "{}") || {}; } catch { return {}; } };
+  const writeLockState = (st) => { try { localStorage.setItem(lockKey(), JSON.stringify(st)); } catch {} };
+  const verifyLockPass = (val) => {
+    const cfg = wpMod("Enw1")?.g, crypt = wpMod("GbHB")?.a, st = wpMod("emRR")?.default;
+    const uid = st?.getState?.()?.user?.userId || wpMod("PoHQ")?.p?.getSessionUserId?.() || "";
+    const stored = cfg?.getPassCode?.()?.passCode;
+    if (!cfg || !crypt || !stored) return null;
+    const asc = asciiCode(val);
+    return crypt.encrypt(asc, uid, true) == stored || crypt.encryptcl(asc) == stored;
+  };
+  let lockCdTimer = 0;
+  function enhanceLockScreen() {
+    const lockEl = document.querySelector(".app-lock");
+    if (!lockEl) {
+      if (lockCdTimer) { clearInterval(lockCdTimer); lockCdTimer = 0; }
+      return;
+    }
+    const logoWrap = lockEl.querySelector(".app-lock__logo");
+    if (logoWrap && !logoWrap.querySelector(".rb-lk-orb")) {
+      const orb = document.createElement("div");
+      orb.className = "rb-lk-orb";
+      orb.innerHTML = '<div class="rb-lk-r1"></div><div class="rb-lk-r2"></div>' + (AVATAR ? '<img src="' + AVATAR + '" alt="ruaxbonz">' : '');
+      const brand = document.createElement("div");
+      brand.className = "rb-lk-brand";
+      brand.textContent = "ruaxbonz";
+      const tag = document.createElement("div");
+      tag.className = "rb-lk-tag";
+      tag.textContent = "Khóa màn hình · Bảo mật";
+      logoWrap.append(orb, brand, tag);
+    }
+    const inp = lockEl.querySelector("#passcode");
+    const box = lockEl.querySelector(".app-lock__main__input");
+    const btn = box ? box.querySelector("a") : null;
+    const alertBox = lockEl.querySelector(".app-lock__main__alert");
+    if (!inp || !btn || lockEl.dataset.rbGuard === "1") return;
+    lockEl.dataset.rbGuard = "1";
+    try { inp.removeAttribute("maxlength"); inp.maxLength = 32; } catch {}
+
+    let msgEl = lockEl.querySelector(".rb-lk-alert");
+    if (!msgEl && box) {
+      msgEl = document.createElement("div");
+      msgEl.className = "rb-lk-alert";
+      box.after(msgEl);
+    }
+    if (alertBox) alertBox.style.display = "none";
+
+    const syncUi = () => {
+      const st = readLockState();
+      const rem = st.lockUntil ? Math.ceil((st.lockUntil - Date.now()) / 1000) : 0;
+      if (rem > 0) {
+        inp.disabled = true; inp.classList.add("disableBtn"); btn.classList.add("disableBtn");
+        const mm = String(Math.floor(rem / 60)).padStart(2, "0");
+        const ss = String(rem % 60).padStart(2, "0");
+        if (msgEl) msgEl.textContent = "Nhập sai quá nhiều! Đã khóa " + mm + ":" + ss + " (" + rem + "s · sai thêm +100s)";
+        return true;
+      }
+      inp.disabled = false; inp.classList.remove("disableBtn");
+      if ((inp.value || "").length >= 4) btn.classList.remove("disableBtn");
+      if (st.fails > 0 && st.fails < 5 && msgEl && !msgEl.textContent) {
+        msgEl.textContent = "Sai mã khóa! Còn " + (5 - st.fails) + " lần thử (5 lần khóa 100s)";
+      } else if (st.fails >= 5 && msgEl) {
+        msgEl.textContent = "Hết thời gian khóa! Nhập lại — nếu sai thêm 1 lần sẽ khóa +" + ((st.fails - 4) * 100) + "s";
+      }
+      return false;
+    };
+    const ensureTimer = () => {
+      if (lockCdTimer) clearInterval(lockCdTimer);
+      if (syncUi()) lockCdTimer = setInterval(() => { if (!syncUi()) { clearInterval(lockCdTimer); lockCdTimer = 0; inp.focus(); } }, 250);
+    };
+    ensureTimer();
+
+    inp.addEventListener("input", () => {
+      if (readLockState().lockUntil > Date.now()) return;
+      if ((inp.value || "").length >= 4) btn.classList.remove("disableBtn");
+      else btn.classList.add("disableBtn");
+    });
+
+    const handleAttempt = (ev) => {
+      const st = readLockState();
+      if (st.lockUntil && st.lockUntil > Date.now()) {
+        ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+        ensureTimer(); return;
+      }
+      const val = inp.value || "";
+      if (!val) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); return; }
+      const ok = verifyLockPass(val);
+      if (ok === true) {
+        writeLockState({ fails: 0, lockUntil: 0 });
+        if (val.length !== 4) {
+          ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+          const store = wpMod("emRR")?.default;
+          const act = wpMod("97kL")?.GeneralActions?.APP_LOCK_STATUS_CHANGED;
+          if (store && act) store.dispatch({ type: act, payload: { isAppLock: false, convLock: false } });
+        }
+        return;
+      }
+      if (ok === false) {
+        ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+        const nextFails = (Number(st.fails) || 0) + 1;
+        inp.value = ""; btn.classList.add("disableBtn");
+        if (box) { box.classList.remove("rb-lk-shake"); void box.offsetWidth; box.classList.add("rb-lk-shake"); }
+        if (nextFails >= 5) {
+          const sec = nextFails === 5 ? 100 : 100 + (nextFails - 5) * 100;
+          writeLockState({ fails: nextFails, lockUntil: Date.now() + sec * 1000 });
+          ensureTimer();
+        } else {
+          writeLockState({ fails: nextFails, lockUntil: 0 });
+          if (msgEl) msgEl.textContent = "Sai mã khóa (" + nextFails + "/5)! Còn " + (5 - nextFails) + " lần trước khi khóa 100s";
+          inp.focus();
+        }
+      }
+    };
+    btn.addEventListener("click", handleAttempt, true);
+    lockEl.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.keyCode === 13) handleAttempt(ev);
+    }, true);
+    setTimeout(() => { if (!syncUi()) inp.focus(); }, 60);
+  }
   window.addEventListener("DOMContentLoaded", () => {
     renderWelcomeHero();
+    enhanceLockScreen();
     setInterval(renderWelcomeHero, 1200);
+    setInterval(enhanceLockScreen, 180);
   });
 })();
 </script>`;

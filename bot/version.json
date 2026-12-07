@@ -1,14 +1,12 @@
 {
-  "version": "25.2.2-glass.57",
+  "version": "25.2.2-glass.58",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Nâng cấp tab Tài khoản & Bảo mật trong 'setting account' dùng 100% Redux store (emRR) và module thật của Zalo",
-    "Bảo mật 2 lớp (2FA): xử lý đầy đủ quy trình OTP thật (Xác nhận gửi OTP -> Nhập mã OTP & đếm ngược gửi lại) trực tiếp với fi7C/updateTFASettings và đồng bộ trạng thái qua WAHU",
-    "Khóa màn hình (Ctrl+L): lấy userId thật từ Redux store, phát SET_PASS_CODE_STATUS_CHANGED để Ctrl+L hoạt động ngay lập tức và thêm nút Khóa ngay (Ctrl+L)",
-    "Đổi / Tạo mật khẩu: kiểm tra checkHasPassword() thật và hiển thị đúng thông báo lỗi từ ptcT"
+    "Thiết kế lại màn hình khóa Apple Liquid Glass với logo ruaxbonz xoay tròn và ô nhập mật khẩu rõ nét",
+    "Bổ sung khóa chống dò mật khẩu: nhập sai 5 lần khóa 100s, mỗi lần sai thêm sau đó tăng thêm +100s (200s, 300s...)"
   ],
   "files": [
     "version.json",

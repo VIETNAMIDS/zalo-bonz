@@ -225,4 +225,86 @@ module.exports = `    padding: 4px 12px;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
+
+  @keyframes rb-lk-spin { to { transform: rotate(360deg); } }
+  @keyframes rb-lk-spin-r { to { transform: rotate(-360deg); } }
+  @keyframes rb-lk-shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+  html body .app-lock {
+    position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+    z-index: 2147483000 !important; display: flex !important; align-items: center !important; justify-content: center !important;
+    background: radial-gradient(circle at 20% 18%, rgba(139,92,246,.32), transparent 46%),
+      radial-gradient(circle at 82% 82%, rgba(14,165,233,.28), transparent 48%),
+      linear-gradient(160deg, #0b1120 0%, #060913 100%) !important;
+    backdrop-filter: blur(28px) saturate(160%) !important; -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  }
+  html body .app-lock .app-lock__container {
+    width: min(410px, 90vw) !important; height: auto !important; min-height: 0 !important; margin: 0 !important;
+    padding: 32px 28px 24px !important; border-radius: 28px !important; box-sizing: border-box !important;
+    background: linear-gradient(155deg, rgba(255,255,255,.11) 0%, rgba(255,255,255,.03) 100%) !important;
+    backdrop-filter: blur(30px) saturate(185%) !important; -webkit-backdrop-filter: blur(30px) saturate(185%) !important;
+    border: 1px solid rgba(255,255,255,.22) !important;
+    box-shadow: 0 32px 72px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.32) !important;
+    display: flex !important; flex-direction: column !important; align-items: center !important; gap: 14px !important;
+  }
+  html body .app-lock .app-lock__logo {
+    margin: 0 !important; flex-grow: 0 !important; width: 100% !important;
+    display: flex !important; flex-direction: column !important; align-items: center !important; gap: 10px !important;
+  }
+  html body .app-lock .app-lock__logo > img { display: none !important; }
+  html body .app-lock .rb-lk-orb { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
+  html body .app-lock .rb-lk-r1 {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2.5px solid rgba(255,255,255,.08); border-top-color: #a78bfa; border-right-color: #38bdf8;
+    animation: rb-lk-spin 1.4s linear infinite; box-shadow: 0 0 22px rgba(56,189,248,.36);
+  }
+  html body .app-lock .rb-lk-r2 {
+    position: absolute; inset: 7px; border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,.06); border-bottom-color: #e879f9; border-left-color: #7dd3fc;
+    animation: rb-lk-spin-r 2.2s linear infinite;
+  }
+  html body .app-lock .rb-lk-orb img {
+    width: 68px; height: 68px; border-radius: 50%; object-fit: cover; position: relative; z-index: 2;
+    border: 1.5px solid rgba(220,200,255,.55); animation: rb-lk-spin 8s linear infinite;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  }
+  html body .app-lock .rb-lk-brand {
+    font-size: 20px; font-weight: 800; letter-spacing: .5px;
+    background: linear-gradient(135deg, #fff 0%, #ddd6fe 52%, #7dd3fc 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  html body .app-lock .rb-lk-tag {
+    font-size: 11px; font-weight: 600; color: #bae6fd; padding: 3px 11px; border-radius: 999px;
+    background: rgba(14,165,233,.14); border: 1px solid rgba(125,211,252,.28); margin-top: -4px;
+  }
+  html body .app-lock .app-lock__main { width: 100% !important; gap: 6px !important; flex-grow: 0 !important; }
+  html body .app-lock .app-lock__main .username { color: #f8fafc !important; font-weight: 600 !important; padding: 6px 0 8px !important; font-size: 15px !important; }
+  html body .app-lock .app-lock__main__input {
+    display: flex !important; align-items: stretch !important; width: 100% !important; max-width: 312px !important;
+    padding: 0 !important; border-radius: 14px !important; overflow: hidden !important;
+    background: rgba(10,15,28,.72) !important; border: 1px solid rgba(148,163,184,.28) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06) !important;
+  }
+  html body .app-lock .app-lock__main__input.rb-lk-shake { animation: rb-lk-shake .36s ease; border-color: rgba(248,113,113,.65) !important; }
+  html body .app-lock .app-lock__main__input input#passcode {
+    flex: 1 !important; width: auto !important; min-width: 0 !important; border: 0 !important; background: transparent !important;
+    color: #f8fafc !important; font-size: 14px !important; padding: 11px 14px !important; letter-spacing: 2px;
+  }
+  html body .app-lock .app-lock__main__input input#passcode::placeholder { letter-spacing: normal; color: rgba(148,163,184,.72) !important; }
+  html body .app-lock .app-lock__main__input a {
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    border-radius: 0 !important; padding: 0 18px !important; font-weight: 700 !important;
+    background: linear-gradient(180deg, #1a8cff 0%, #0066eb 100%) !important; color: #fff !important;
+  }
+  html body .app-lock .app-lock__main__input input.disableBtn,
+  html body .app-lock .app-lock__main__input a.disableBtn { opacity: .45 !important; pointer-events: none !important; }
+  html body .app-lock .app-lock__main__alert,
+  html body .app-lock .rb-lk-alert {
+    font-size: 12px !important; color: #fca5a5 !important; text-align: center !important;
+    min-height: 18px !important; margin-top: 6px !important; visibility: visible !important; line-height: 1.45 !important;
+  }
+  html body .app-lock .app-lock__logout { padding: 4px 0 0 !important; }
+  html body .app-lock .app-lock__logout a {
+    color: #93c5fd !important; text-decoration: none !important; font-size: 12.5px !important; font-weight: 600 !important;
+    padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+  }
 `;
