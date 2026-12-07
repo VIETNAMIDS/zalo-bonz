@@ -86,12 +86,21 @@
       await loadSecurityChunk();
 
       const stInst = (() => { try { return mod("igA5")?.default?.getInstance?.() || null; } catch { return null; } })();
-      const uid = (stInst && stInst.userScopedPrefix) || "";
+      const store = (() => { try { return mod("emRR")?.default || null; } catch { return null; } })();
+      const stState = (() => { try { return store?.getState?.() || null; } catch { return null; } })();
+      const uid = String(stState?.user?.userId || mod("PoHQ")?.p?.getSessionUserId?.() || stInst?.userScopedPrefix || "");
       const cfg = mod("Enw1")?.g || null;
       const langMod = mod("c51z")?.a || null;
       const idxMod = mod("1pet") || null;
+      const actMod = mod("97kL") || null;
+      const busMod = mod("Ydol")?.default || null;
       const tfaMod = mod("fi7C") || null;
       const authMod = mod("X4fA")?.default || null;
+      const apiD = mod("dThN")?.default || null;
+      const poHq = mod("PoHQ")?.p || null;
+      const errMod = mod("ptcT")?.a || null;
+      const errCodeMod = mod("kEG/")?.a || null;
+      const privacyMod = mod("WAHU")?.default || null;
       const modalMgr = mod("h0sc")?.ModalManagerV2 || null;
       const cryptMod = mod("GbHB")?.a || null;
 
@@ -103,11 +112,28 @@
       const showRemember = cfg && typeof cfg.isShowSettingRemember === "function" ? !!cfg.isShowSettingRemember() : true;
       const curIdx = langMod?.currentLanguage?.();
       let curLang = (langMod?.getCurrentLanguageName?.() === "en" || (idxMod && curIdx === idxMod.LANG_INDEX_EN)) ? "en" : "vi";
-      let hasPassLock = Boolean(cfg && cfg.getPassCode && cfg.getPassCode()?.passCode);
+      let hasPassLock = Boolean(stState?.status?.isSetPassCode ?? (cfg && cfg.isSetPassCode ? cfg.isSetPassCode() : cfg?.getPassCode?.()?.passCode));
+      let hasPw = Boolean(poHq && typeof poHq.hasPw === "function" ? (poHq.hasPw() !== false) : true);
+      if (poHq && typeof poHq.hasPw === "function" && poHq.hasPw() === undefined && apiD?.checkHasPassword) {
+        apiD.checkHasPassword().then((r) => {
+          hasPw = r && 1 === r.has_password;
+          try { poHq.checkHasPw(hasPw); } catch {}
+          if (card.isConnected && activeTab === "security") draw();
+        }).catch(() => {});
+      }
       const tfaCtrl = (() => { try { return tfaMod && typeof tfaMod.default === "function" ? tfaMod.default() : null; } catch { return null; } })();
+      if (privacyMod && typeof privacyMod.fetchSetting === "function") try { privacyMod.fetchSetting(); } catch {}
       let tfaOn = Boolean(tfaCtrl && tfaMod && tfaCtrl.getStatus() === tfaMod.TFAStatus?.ON);
       const showTfa = Boolean(tfaMod && (!tfaMod.isTFAEnabled || tfaMod.isTFAEnabled()));
-      const avImg = document.querySelector(".nav__tabs__zalo img, .zavatar img")?.src || "";
+      let tfaOtpState = null;
+      let tfaCdTimer = null;
+      if (tfaCtrl && typeof tfaCtrl.addEventListener === "function") {
+        tfaCtrl.addEventListener("onchange", (ev) => {
+          tfaOn = Boolean(ev && ev.status === tfaMod?.TFAStatus?.ON);
+          if (card.isConnected && activeTab === "security") draw();
+        });
+      }
+      const avImg = stState?.user?.avatar || document.querySelector(".nav__tabs__zalo img, .zavatar img")?.src || "";
       const chev = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
 
       const draw = (statusTxt, isErr) => {
@@ -138,10 +164,10 @@
 
         const pwFormHtml = openForm === "pw" ? (
           '<div class="rb-st-form">' +
-            '<input class="rb-st-inp" type="password" data-pw-old placeholder="Mật khẩu hiện tại (bỏ trống nếu chưa có)">' +
+            (hasPw ? '<input class="rb-st-inp" type="password" data-pw-old placeholder="Mật khẩu hiện tại">' : '') +
             '<input class="rb-st-inp" type="password" data-pw-new placeholder="Mật khẩu mới">' +
             '<input class="rb-st-inp" type="password" data-pw-re placeholder="Nhập lại mật khẩu mới">' +
-            '<div class="rb-st-fbtns"><button type="button" class="rb-st-btn-ok" data-pw-save>Cập nhật mật khẩu</button><button type="button" class="rb-st-btn-no" data-form-close>Hủy</button></div>' +
+            '<div class="rb-st-fbtns"><button type="button" class="rb-st-btn-ok" data-pw-save>' + (hasPw ? "Cập nhật mật khẩu" : "Tạo mật khẩu") + '</button><button type="button" class="rb-st-btn-no" data-form-close>Hủy</button></div>' +
           '</div>'
         ) : "";
 
@@ -149,7 +175,7 @@
           hasPassLock ? (
             '<div class="rb-st-form">' +
               '<input class="rb-st-inp" type="password" data-lk-cur placeholder="Nhập mã khóa hiện tại để tắt">' +
-              '<div class="rb-st-fbtns"><button type="button" class="rb-st-btn-ok" data-lk-off>Tắt mã khóa</button><button type="button" class="rb-st-btn-no" data-form-close>Hủy</button></div>' +
+              '<div class="rb-st-fbtns"><button type="button" class="rb-st-btn-ok" data-lk-lock-now>Khóa ngay (Ctrl+L)</button><button type="button" class="rb-st-btn-no" data-lk-off>Tắt mã khóa</button><button type="button" class="rb-st-btn-no" data-form-close>Hủy</button></div>' +
             '</div>'
           ) : (
             '<div class="rb-st-form">' +
@@ -160,11 +186,24 @@
           )
         ) : "";
 
+        const tfaOtpHtml = tfaOtpState ? (
+          '<div class="rb-st-form">' +
+            '<div style="font-size:11.5px;color:#cbd5e1;line-height:1.45">' + tfaOtpState.desc + '</div>' +
+            (tfaOtpState.needInput ? '<input class="rb-st-inp" type="text" inputmode="numeric" maxlength="10" data-tfa-otp placeholder="Nhập mã xác thực OTP">' : '') +
+            '<div class="rb-st-fbtns">' +
+              (tfaOtpState.needInput
+                ? '<button type="button" class="rb-st-btn-ok" data-tfa-submit>Xác nhận OTP</button><button type="button" class="rb-st-btn-no" data-tfa-resend' + (tfaOtpState.cd > 0 ? ' disabled style="opacity:.5"' : '') + '>' + (tfaOtpState.cd > 0 ? ('Gửi lại (' + tfaOtpState.cd + 's)') : 'Gửi lại OTP') + '</button>'
+                : '<button type="button" class="rb-st-btn-ok" data-tfa-send>Gửi mã OTP</button>') +
+              '<button type="button" class="rb-st-btn-no" data-tfa-cancel>Hủy</button>' +
+            '</div>' +
+          '</div>'
+        ) : "";
+
         const securityHtml =
           '<div class="rb-st-sec">' +
             '<div class="rb-st-lbl">Mật khẩu đăng nhập</div>' +
             '<div class="rb-st-box">' +
-              '<div class="rb-st-row" data-act="pw"><span>Đổi mật khẩu</span><span class="rb-st-val">' + chev + '</span></div>' +
+              '<div class="rb-st-row" data-act="pw"><span>' + (hasPw ? "Đổi mật khẩu" : "Tạo mật khẩu đăng nhập") + '</span><span class="rb-st-val">' + chev + '</span></div>' +
               pwFormHtml +
             '</div>' +
           '</div>' +
@@ -181,6 +220,7 @@
               '<div class="rb-st-lbl">Bảo mật 2 lớp</div>' +
               '<div class="rb-st-box">' +
                 '<div class="rb-st-row" data-act="tfa"><span style="line-height:1.45">Sau khi bật, bạn sẽ được yêu cầu nhập mã OTP hoặc xác thực từ thiết bị di động sau khi đăng nhập trên thiết bị lạ.</span><span class="rb-st-sw' + (tfaOn ? " on" : "") + '" role="switch" aria-checked="' + tfaOn + '"></span></div>' +
+                tfaOtpHtml +
               '</div>' +
             '</div>'
           ) : "");
@@ -273,25 +313,31 @@
         card.querySelector('[data-form-close]')?.addEventListener("click", () => { openForm = ""; draw(); });
 
         card.querySelector('[data-pw-save]')?.addEventListener("click", async () => {
-          const oldPw = card.querySelector('[data-pw-old]')?.value || "";
+          const oldPw = hasPw ? (card.querySelector('[data-pw-old]')?.value || "") : "";
           const newPw = card.querySelector('[data-pw-new]')?.value || "";
           const rePw = card.querySelector('[data-pw-re]')?.value || "";
+          if (hasPw && !oldPw) return flash("Vui lòng nhập mật khẩu hiện tại.", true);
           if (!newPw || newPw !== rePw) return flash("Mật khẩu mới và nhập lại không khớp.", true);
-          if (!authMod || !authMod.updatePassword) {
-            if (modalMgr && idxMod?.ModalIdentitiesDefine?.CHANGE_PW) {
-              modalMgr.openModal({ windowId: "1", name: idxMod.ModalIdentitiesDefine.CHANGE_PW, params: {} });
-              return flash("Đã mở cửa sổ Đổi mật khẩu gốc của Zalo.");
-            }
-            return flash("Chưa tải được mô-đun đổi mật khẩu.", true);
-          }
+          if (!authMod || !authMod.updatePassword) return flash("Chưa tải được mô-đun đổi mật khẩu.", true);
           try {
             await authMod.updatePassword(authMod.getZaloClientID(), oldPw, newPw, rePw);
+            hasPw = true; try { poHq?.checkHasPw?.(true); } catch {}
             openForm = "";
             draw("Đổi mật khẩu thành công.");
           } catch (err) {
-            flash("Lỗi đổi mật khẩu" + (err && err.error_code ? (" (mã " + err.error_code + ")") : " — kiểm tra lại mật khẩu."), true);
+            const p = errMod ? errMod(err) : null;
+            let msg = p?.errorMessageLocalize || "";
+            if (!msg && errCodeMod && p?.errorCode === errCodeMod.INVALID_PHONE_NUMBER_OR_PASSWORD) msg = "Mật khẩu hiện tại không đúng.";
+            flash(msg || ("Lỗi đổi mật khẩu" + (p?.errorCode ? (" (mã " + p.errorCode + ")") : " — kiểm tra lại mật khẩu.")), true);
           }
         });
+
+        const notifyPassLockChanged = () => {
+          const act = actMod?.GeneralActions?.SET_PASS_CODE_STATUS_CHANGED;
+          if (!act) return;
+          try { store?.dispatch?.({ type: act }); } catch {}
+          try { busMod?.send?.(act, null); } catch {}
+        };
 
         card.querySelector('[data-lk-on]')?.addEventListener("click", () => {
           const c1 = card.querySelector('[data-lk-new]')?.value || "";
@@ -301,9 +347,16 @@
           if (!cfg || !cryptMod || !uid) return flash("Chưa kết nối được bộ mã hóa khóa Zalo.", true);
           try {
             cfg.setPassCode(cryptMod.encrypt(asciiCode(c1), uid, true), true);
+            notifyPassLockChanged();
             hasPassLock = true; openForm = "";
-            draw("Đã bật khóa màn hình ruaxbonz (Ctrl + L).");
+            draw("Đã bật khóa màn hình ruaxbonz (nhấn Ctrl + L để khóa).");
           } catch { flash("Không lưu được mã khóa.", true); }
+        });
+
+        card.querySelector('[data-lk-lock-now]')?.addEventListener("click", () => {
+          const act = actMod?.GeneralActions?.APP_LOCK_STATUS_CHANGED;
+          if (!store || !act) return flash("Chưa kết nối được Redux khóa màn hình.", true);
+          store.dispatch({ type: act, payload: { isAppLock: true } });
         });
 
         card.querySelector('[data-lk-off]')?.addEventListener("click", () => {
@@ -314,28 +367,66 @@
           const match = cryptMod.encrypt(asc, uid, true) == stored || cryptMod.encryptcl(asc) == stored;
           if (!match) return flash("Mã khóa hiện tại không đúng.", true);
           cfg.setPassCode(cryptMod.encrypt(asc, uid, true), false);
+          notifyPassLockChanged();
           hasPassLock = false; openForm = "";
           draw("Đã tắt khóa màn hình ruaxbonz.");
         });
 
-        card.querySelector('[data-act="tfa"]')?.addEventListener("click", () => {
+        const stripHtml = (h) => String(h || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        const startTfaCd = (sec) => {
+          if (tfaCdTimer) { clearInterval(tfaCdTimer); tfaCdTimer = null; }
+          if (!tfaOtpState || !sec) return;
+          tfaOtpState.cd = Math.max(0, Math.round(sec));
+          tfaCdTimer = setInterval(() => {
+            if (!tfaOtpState) { clearInterval(tfaCdTimer); tfaCdTimer = null; return; }
+            tfaOtpState.cd = Math.max(0, tfaOtpState.cd - 1);
+            const rb = card.querySelector("[data-tfa-resend]");
+            if (rb) {
+              rb.textContent = tfaOtpState.cd > 0 ? ("Gửi lại (" + tfaOtpState.cd + "s)") : "Gửi lại OTP";
+              rb.disabled = tfaOtpState.cd > 0;
+              rb.style.opacity = tfaOtpState.cd > 0 ? ".5" : "1";
+            }
+            if (tfaOtpState.cd <= 0) { clearInterval(tfaCdTimer); tfaCdTimer = null; }
+          }, 1000);
+        };
+        const runTfa = (wantOn, otp = "", bypassConfirm = false) => {
           if (!tfaCtrl || !tfaMod) return flash("Chưa tải được mô-đun Bảo mật 2 lớp.", true);
-          const next = !tfaOn;
-          const fn = next ? tfaCtrl.turnOn() : tfaCtrl.turnOff();
-          fn.then(() => {
+          const req = wantOn ? tfaCtrl.turnOn(otp, bypassConfirm) : tfaCtrl.turnOff(otp, bypassConfirm);
+          req.then(() => {
+            tfaOtpState = null; if (tfaCdTimer) { clearInterval(tfaCdTimer); tfaCdTimer = null; }
             tfaOn = tfaCtrl.getStatus() === tfaMod.TFAStatus.ON;
-            draw(next ? "Đã bật Bảo mật 2 lớp." : "Đã tắt Bảo mật 2 lớp.");
+            draw(wantOn ? "Đã bật Bảo mật 2 lớp thành công." : "Đã tắt Bảo mật 2 lớp thành công.");
           }).catch((e) => {
             const code = e && e.code;
-            const otpName = idxMod?.ModalIdentitiesDefine?.TWO_FACTOR_AUTHENTICATION_OTP;
-            if (modalMgr && otpName && code) {
-              const step = code === tfaMod.Errors?.OPEN_CONFIRM_SEND_OTP ? 1 : (code === tfaMod.Errors?.OPEN_CONFIRM_OTP_CODE_MANUAL ? 3 : 2);
-              modalMgr.openModal({ windowId: "1", name: otpName, params: { step, contentOnly: false } });
-              flash("Đã mở xác thực OTP để hoàn tất Bảo mật 2 lớp.");
+            const E = tfaMod.Errors || {};
+            const phone = e?.data?.phone || tfaCtrl.getActivePhone?.() || stState?.user?.phoneNumber || "";
+            const intro = stripHtml(e?.data?.introduction?.formatted);
+            if (code === E.OPEN_CONFIRM_SEND_OTP) {
+              tfaOtpState = { wantOn, needInput: false, desc: "Gửi mã xác thực OTP về số " + (phone || "đăng ký") + " để " + (wantOn ? "bật" : "tắt") + " Bảo mật 2 lớp?", cd: 0 };
+              draw();
+            } else if ([E.OPEN_CONFIRM_OTP_CODE, E.OPEN_CONFIRM_OTP_CODE_MANUAL, E.REQUIRE_OTP_OFF_2FA_SETTING, E.SMS_QUOTA_LIMIT_EXCEEDED].includes(code)) {
+              const sec = code === E.OPEN_CONFIRM_OTP_CODE_MANUAL ? 0 : (tfaCtrl.getCountDownRequireOTP?.(phone) || 60);
+              tfaOtpState = { wantOn, needInput: true, desc: intro || ("Nhập mã OTP đã gửi về " + (phone || "điện thoại") + ":"), cd: Math.round(sec) };
+              draw(e?.message || "");
+              startTfaCd(sec);
             } else {
-              flash("Không thể thay đổi Bảo mật 2 lớp lúc này.", true);
+              flash(e?.message || "Mã OTP không đúng hoặc thao tác thất bại.", true);
             }
           });
+        };
+
+        card.querySelector('[data-act="tfa"]')?.addEventListener("click", () => runTfa(!tfaOn, "", false));
+        card.querySelector('[data-tfa-send]')?.addEventListener("click", () => tfaOtpState && runTfa(tfaOtpState.wantOn, "", true));
+        card.querySelector('[data-tfa-submit]')?.addEventListener("click", () => {
+          const v = (card.querySelector('[data-tfa-otp]')?.value || "").trim();
+          if (!v) return flash("Vui lòng nhập mã OTP.", true);
+          if (tfaOtpState) runTfa(tfaOtpState.wantOn, v, false);
+        });
+        card.querySelector('[data-tfa-resend]')?.addEventListener("click", () => tfaOtpState && runTfa(tfaOtpState.wantOn, "", true));
+        card.querySelector('[data-tfa-cancel]')?.addEventListener("click", () => {
+          tfaOtpState = null; if (tfaCdTimer) { clearInterval(tfaCdTimer); tfaCdTimer = null; }
+          tfaOn = Boolean(tfaCtrl && tfaCtrl.getStatus() === tfaMod?.TFAStatus?.ON);
+          draw();
         });
 
         if (typeof onBack === "function") {
