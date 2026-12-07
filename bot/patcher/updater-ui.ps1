@@ -182,23 +182,45 @@ if (Test-Path $stageBot) {
 }
 try {
   $wsh = New-Object -ComObject WScript.Shell
-  $lnkRoots = @(
-    [Environment]::GetFolderPath('Desktop'),
-    (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\ruaxbonz Zalo PC')
+  $icoCand = @(
+    (Join-Path (Join-Path $cfgInstallDir 'Zalo-25.2.2\resources') 'ruaxbonz.ico'),
+    (Join-Path (Join-Path $cfgBotDir 'installer') 'app-full.ico'),
+    $cfgLauncherExe
   )
-  foreach ($lr in $lnkRoots) {
-    if (Test-Path $lr) {
-      Get-ChildItem -Path $lr -Filter '*ruaxbonz*.lnk' -ErrorAction SilentlyContinue | ForEach-Object {
+  $useIco = ($icoCand | Where-Object { Test-Path $_ } | Select-Object -First 1) + ',0'
+  $deskUser = [Environment]::GetFolderPath('Desktop')
+  $lnkDirs = @(
+    $deskUser,
+    [Environment]::GetFolderPath('CommonDesktopDirectory'),
+    (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+    (Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar')
+  )
+  foreach ($lr in $lnkDirs) {
+    if ($lr -and (Test-Path $lr)) {
+      Get-ChildItem -Path $lr -Filter '*.lnk' -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
         try {
           $sc = $wsh.CreateShortcut($_.FullName)
           $tp = [string]$sc.TargetPath
-          if ($tp -match 'Zalo\.exe$|ruaxbonz\.exe$') {
-            $sc.TargetPath = $cfgLauncherExe
-            $sc.WorkingDirectory = $cfgInstallDir
-            $sc.Save()
+          if ($_.Name -match 'ruaxbonz|zalo' -or $tp -match 'ruaxbonz|Zalo-\d') {
+            if ($_.Name -notmatch 'Gỡ cài') {
+              $sc.TargetPath = $cfgLauncherExe
+              $sc.WorkingDirectory = $cfgInstallDir
+              $sc.IconLocation = $useIco
+              $sc.Save()
+            }
           }
         } catch {}
       }
+    }
+  }
+  if ($deskUser -and (Test-Path $deskUser)) {
+    $hasDesk = @(Get-ChildItem -Path $deskUser -Filter '*ruaxbonz*.lnk' -ErrorAction SilentlyContinue).Count -gt 0
+    if (-not $hasDesk) {
+      $scNew = $wsh.CreateShortcut((Join-Path $deskUser 'ruaxbonz Zalo PC.lnk'))
+      $scNew.TargetPath = $cfgLauncherExe
+      $scNew.WorkingDirectory = $cfgInstallDir
+      $scNew.IconLocation = $useIco
+      $scNew.Save()
     }
   }
 } catch {}

@@ -225,6 +225,9 @@
     if (tab === "data" && window.__rbRenderSettingDataSub) {
       return window.__rbRenderSettingDataSub({ mod, flash, draw, ex, chev, fmtSize });
     }
+    if (window.__rbRenderSettingMoreSub) {
+      return window.__rbRenderSettingMoreSub({ tab, mod, uid, flash, draw, modalMgr, idxMod, chev });
+    }
     return null;
   };
 

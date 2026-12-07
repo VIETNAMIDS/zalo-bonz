@@ -69,7 +69,7 @@
 
     const getConvs = () => {
       const live = rGet("convs") || [];
-      const base = live.length ? live : (Array.isArray(det.convs) ? det.convs : []);
+      const base = live.length ? live : (Array.isArray(det.convs) && det.convs.length ? det.convs : (Array.isArray(ex.fallbackConvs) ? ex.fallbackConvs : []));
       const hid = ex.mediaHidden ? (resCtrl?.dataHiddenConversations?.length ? resCtrl.dataHiddenConversations : (Array.isArray(det.dataHiddenConversations) ? det.dataHiddenConversations : [])) : [];
       const zMap = ex.mediaZero || {};
       const seen = new Set();
@@ -163,8 +163,18 @@
     if (ex.dataSub === "media") {
       if (resCtrl && !ex.mediaScanInit) {
         ex.mediaScanInit = true;
-        try { resCtrl.fastCalculate(idxMod?.ResMntTriggerSource?.RESMGMT_TAB_MOUNTED || "RESMGMT_TAB_MOUNTED"); } catch {}
-        try { if (!getConvs().length) resCtrl.calculate?.("ROUTINE"); } catch {}
+        try {
+          resCtrl._abortDBScan = false; resCtrl._abortQuickScan = false; resCtrl._isMounted = true;
+          if (!resCtrl._listeningEvents) resCtrl._listenEvents?.();
+          resCtrl.fastCalculate(idxMod?.ResMntTriggerSource?.RESMGMT_TAB_MOUNTED || "RESMGMT_TAB_MOUNTED");
+          if (!getConvs().length) {
+            resCtrl.manualCalculate?.();
+            resCtrl.calculate?.(idxMod?.ResMntTriggerSource?.RESMGMT_TAB_MOUNTED || "RESMGMT_TAB_MOUNTED", true);
+            resCtrl._resConvDataManager?.getConvs?.().then((l) => {
+              if (Array.isArray(l) && l.length && !rGet("convs")?.length) { ex.fallbackConvs = l; draw(); }
+            }).catch(() => {});
+          }
+        } catch {}
       }
       const rawConvs = getConvs();
       const renderRows = () => {
@@ -244,7 +254,11 @@
         bindRows(card);
         card.querySelector("[data-mback]")?.addEventListener("click", () => { ex.dataSub = "overview"; ex.mediaDelConfirm = false; draw(); });
         card.querySelector("[data-mscan]")?.addEventListener("click", () => {
-          try { resCtrl?.manualCalculate?.(); resCtrl?.calculate?.("ROUTINE"); } catch {}
+          try {
+            resCtrl._abortDBScan = false; resCtrl._abortQuickScan = false;
+            resCtrl?.manualCalculate?.();
+            resCtrl?.calculate?.(idxMod?.ResMntTriggerSource?.RESMGMT_TAB_MOUNTED || "RESMGMT_TAB_MOUNTED", true);
+          } catch {}
           draw("Đang quét lại media trò chuyện…");
         });
         card.querySelector("[data-msearch]")?.addEventListener("input", (e) => {
@@ -348,14 +362,15 @@
         draw();
       });
       card.querySelector("[data-dmedia]")?.addEventListener("click", () => {
-        ex.dataSub = "media";
+        ex.dataSub = "media"; ex.mediaScanInit = false;
         draw();
         let n = 0;
         const poll = setInterval(() => {
           n++;
-          if (ex.dataSub !== "media" || n > 10) return clearInterval(poll);
-          if ((rGet("convs") || []).length) { draw(); clearInterval(poll); }
-        }, 700);
+          if (ex.dataSub !== "media" || n > 45) return clearInterval(poll);
+          const has = (rGet("convs") || []).length || (ex.fallbackConvs || []).length;
+          if (has) { draw(); clearInterval(poll); }
+        }, 500);
       });
       card.querySelector("[data-dref]")?.addEventListener("click", () => {
         ex.resRefreshing = true; draw();

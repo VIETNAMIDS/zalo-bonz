@@ -12,6 +12,19 @@
       .rb-st-chk.on::after { content: "✓"; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 1; }
       .rb-st-dbar { display: flex; height: 8px; border-radius: 999px; background: rgba(148,163,184,.24); overflow: hidden; }
       .rb-st-dbar i { display: block; height: 100%; }
+      .rb-st-pcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+      .rb-st-pcard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 11px; background: rgba(15,23,42,.55); border: 1.5px solid rgba(255,255,255,.10); color: #cbd5e1; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+      .rb-st-pcard.on { border-color: #38bdf8; background: rgba(14,165,233,.16); color: #f8fafc; box-shadow: 0 0 14px rgba(56,189,248,.22); }
+      .rb-st-mwin { width: 100%; height: 42px; border-radius: 7px; padding: 6px; box-sizing: border-box; display: flex; gap: 5px; align-items: center; border: 1px solid rgba(255,255,255,.12); }
+      .rb-st-mwin.is-light { background: linear-gradient(135deg,#e0f2fe,#f8fafc); }
+      .rb-st-mwin.is-dark { background: linear-gradient(135deg,#0f172a,#1e293b); }
+      .rb-st-mwin.is-sys { background: linear-gradient(90deg,#f8fafc 50%,#0f172a 50%); }
+      .rb-st-mwin span { width: 10px; height: 10px; border-radius: 50%; background: #38bdf8; flex-shrink: 0; }
+      .rb-st-mwin div { flex: 1; display: grid; gap: 3px; }
+      .rb-st-mwin b, .rb-st-mwin i { display: block; height: 5px; border-radius: 3px; background: rgba(148,163,184,.45); }
+      .rb-st-mwin i { width: 65%; background: #38bdf8; margin-left: auto; }
+      .rb-st-kchip { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); color: #94a3b8; }
+      .rb-st-kchip.on { background: rgba(14,165,233,.24); border-color: #38bdf8; color: #f8fafc; }
       .rb-st-tab.on { background: rgba(10,132,255,.22) !important; color: #f8fafc !important; box-shadow: inset 0 0 0 1px rgba(56,189,248,.35); }
       .rb-st-sec { margin-top: 10px; }
       .rb-st-sec:first-of-type { margin-top: 2px; }
@@ -254,6 +267,11 @@
             '<button type="button" class="rb-st-tab' + (activeTab === "privacy" ? " on" : "") + '" data-tab="privacy">3. Riêng tư</button>' +
             '<button type="button" class="rb-st-tab' + (activeTab === "sync" ? " on" : "") + '" data-tab="sync">4. Đồng bộ</button>' +
             '<button type="button" class="rb-st-tab' + (activeTab === "data" ? " on" : "") + '" data-tab="data">5. Dữ liệu</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "appearance" ? " on" : "") + '" data-tab="appearance">6. Giao diện</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "notifications" ? " on" : "") + '" data-tab="notifications">7. Thông báo</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "messages" ? " on" : "") + '" data-tab="messages">8. Tin nhắn</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "calls" ? " on" : "") + '" data-tab="calls">9. Cuộc gọi</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "utilities" ? " on" : "") + '" data-tab="utilities">10. Tiện ích</button>' +
           '</div>' +
           (activeTab === "general" ? generalHtml : activeTab === "security" ? securityHtml : (extraTab ? extraTab.html : "")) +
           '<div class="rb-st-foot-msg" data-stmsg></div>';

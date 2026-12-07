@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.65",
+  "version": "25.2.2-glass.66",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa triệt để lỗi cập nhật tạm/trở về bản cũ khi mở shortcut (vá lại cả các bản trước đã cài sẵn marker cũ + cập nhật version.json & shortcut Desktop/Start Menu) và sửa nút Xác nhận xoá Tin nhắn media"
+    "Bổ sung đầy đủ 10 tab Cài đặt Apple Liquid Glass (Giao diện, Thông báo, Tin nhắn, Cuộc gọi, Tiện ích), sửa lỗi kẹt quét 0 hội thoại ở Tin nhắn media và tự động đồng bộ lại toàn bộ shortcut Desktop/Start Menu/Taskbar sau cập nhật"
   ],
   "files": [
     "version.json",
@@ -31,6 +31,7 @@
     "bot/local-move-ui.js",
     "bot/local-setting-ui.js",
     "bot/local-setting-data.js",
+    "bot/local-setting-more.js",
     "bot/local-setting-extra.js",
     "bot/local-chat.js",
     "bot/local-chat.css",

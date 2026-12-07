@@ -34,11 +34,12 @@ function assets() {
   const moveUi = 读取资源("local-move-ui.js");
   const settingUi = 读取资源("local-setting-ui.js");
   const settingData = 读取资源("local-setting-data.js");
+  const settingMore = 读取资源("local-setting-more.js");
   const settingExtra = 读取资源("local-setting-extra.js");
   const chat = 读取资源("local-chat.js");
   return {
     css: 读取资源("local-chat.css") + "\n" + 读取资源("local-updater.css") + "\n" + 读取资源("local-clean.css"),
-    js: performance + "\n" + updaterUi + "\n" + speedUi + "\n" + cleanUi + "\n" + moveUi + "\n" + settingUi + "\n" + settingData + "\n" + settingExtra + "\n" + chat,
+    js: performance + "\n" + updaterUi + "\n" + speedUi + "\n" + cleanUi + "\n" + moveUi + "\n" + settingUi + "\n" + settingData + "\n" + settingMore + "\n" + settingExtra + "\n" + chat,
   };
 }
 
