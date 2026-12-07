@@ -290,7 +290,8 @@
       [en ? "Update (GitHub)" : "Cập nhật (GitHub)", 检查在线更新],
       [en ? "Speedtest (/speed)" : "Đo tốc độ (/speed)", 运行测速],
       [en ? "Clean PC (/clean)" : "Dọn dẹp (/clean)", 运行清理],
-      [en ? "Account Settings (setting account)" : "Cài đặt tài khoản (setting account)", 运行设置, true],
+      [en ? "Account Settings (setting account)" : "Cài đặt tài khoản (setting account)", 运行设置],
+      [en ? "Help & Support (/help)" : "Hỗ trợ & Báo lỗi (/help)", 运行帮助],
     ]) {
       const b = document.createElement("button"); b.type = "button"; b.textContent = lbl;
       if (full) b.style.gridColumn = "1 / -1";
@@ -309,6 +310,7 @@
   const 运行测速 = () => { if (__rbSpd) __rbSpd.运行测速(); };
   const 运行清理 = () => { if (__rbCln) __rbCln.renderCleanMenu(); };
   const 运行设置 = () => { if (__rbSet) __rbSet.renderSettingAccount(); };
+  const 运行帮助 = () => { if (window.__rbShowHelpCard) window.__rbShowHelpCard({ addMessage, entries, onBack: __rbBack }); };
   function position() {
     if (!sidebar?.isConnected) return;
     const bounds = sidebar.getBoundingClientRect();
@@ -442,6 +444,8 @@
       运行清理();
     } else if (/^\/?(?:setting(?:\s+account)?|account|caidat)$/.test(command)) {
       运行设置();
+    } else if (/^\/?(?:help|hotro|support)$/.test(command)) {
+      运行帮助();
     } else addBack(addMessage(copy[language].help));
     触发回复提醒();
     entries.scrollTop = entries.scrollHeight;

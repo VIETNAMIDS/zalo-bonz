@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.71",
+  "version": "25.2.2-glass.72",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa nút Xác nhận xoá Tin nhắn media phản hồi tức thì, chạy xoá theo từng lô có timeout chống treo với danh sách nhiều hội thoại và căn đẹp nút chọn Ảnh/Video/File"
+    "Thêm lệnh /help và nút Hỗ trợ & Báo lỗi hiển thị card liên hệ Admin ruaxbonz (Inbox Zalo, Telegram @Nhicutexinkgai, ruaxbonz.com, subre3s.com, gdvantoan.com)"
   ],
   "files": [
     "version.json",
@@ -33,6 +33,7 @@
     "bot/local-setting-data.js",
     "bot/local-setting-more.js",
     "bot/local-setting-extra.js",
+    "bot/local-help-ui.js",
     "bot/local-chat.js",
     "bot/local-chat.css",
     "bot/local-performance.js",
