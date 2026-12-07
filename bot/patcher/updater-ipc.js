@@ -291,17 +291,23 @@ try {
       try {
         const local = _rbReadLocalVer(), installDir = _rbInstallDir(), drvId = installDir.slice(0, 2).toUpperCase(), disks = _rbReadDisks();
         const disk = disks.find((d) => d.id.toUpperCase() === drvId) || disks[0] || null;
-        const raw = await _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now());
+        let freshBase = _RB_RAW, headSha = "";
+        try {
+          const atom = (await _rbFetchBuf("https://github.com/" + _RB_REPO + "/commits/" + _RB_BRANCH + ".atom?t=" + Date.now())).toString("utf8");
+          const hm = atom.match(/Commit\\/([0-9a-f]{40})/i);
+          if (hm && hm[1]) { headSha = hm[1]; freshBase = "https://raw.githubusercontent.com/" + _RB_REPO + "/" + headSha + "/"; }
+        } catch {}
+        const raw = await _rbFetchBuf(freshBase + "version.json?t=" + Date.now());
         const _rbIsNewer = (r, l) => { const a = (String(r || "").match(/\\d+/g) || []).map(Number), b = (String(l || "").match(/\\d+/g) || []).map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; };
         const remote = JSON.parse(raw.toString("utf8")), hasUpdate = Boolean(remote && remote.version && _rbIsNewer(remote.version, local.version));
         const files = Array.isArray(remote.files) && remote.files.length ? remote.files : _RB_DEFAULT_FILES;
-        let author = remote.author || "ruaxbonz", releaseDate = remote.buildDate || "", sha = "", totalBytes = 0;
+        let author = remote.author || "ruaxbonz", releaseDate = remote.buildDate || "", sha = headSha ? headSha.slice(0, 7) : "", totalBytes = 0;
         if (hasUpdate || (opts && opts.manual)) {
           const [rawCommit, rawTree] = await Promise.all([
-            _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/commits/" + _RB_BRANCH).catch(() => null),
-            _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/git/trees/" + _RB_BRANCH + "?recursive=1").catch(() => null),
+            _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/commits/" + (headSha || _RB_BRANCH)).catch(() => null),
+            _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/git/trees/" + (headSha || _RB_BRANCH) + "?recursive=1").catch(() => null),
           ]);
-          try { const jc = rawCommit && JSON.parse(rawCommit.toString("utf8")); if (jc && jc.commit) { author = (jc.commit.author && jc.commit.author.name) || author; releaseDate = (jc.commit.author && jc.commit.author.date) || releaseDate; sha = (jc.sha || "").slice(0, 7); } } catch {}
+          try { const jc = rawCommit && JSON.parse(rawCommit.toString("utf8")); if (jc && jc.commit) { author = (jc.commit.author && jc.commit.author.name) || author; releaseDate = (jc.commit.author && jc.commit.author.date) || releaseDate; sha = (jc.sha || "").slice(0, 7) || sha; } } catch {}
           try { const jt = rawTree && JSON.parse(rawTree.toString("utf8")); if (jt && Array.isArray(jt.tree)) { const sz = {}; for (const t of jt.tree) if (t.path) sz[t.path] = t.size || 0; for (const f of files) totalBytes += sz[f] || 0; } } catch {}
         }
         return { ok: true, local, remote, hasUpdate, repo: _RB_REPO, meta: { author, releaseDate, sha, totalBytes, fileCount: files.length, installDir, disk } };
@@ -335,23 +341,29 @@ try {
 
         const _rbSleep = (ms) => new Promise((r) => setTimeout(r, ms));
         sendProg(4, "Đang kết nối máy chủ GitHub (VIETNAMIDS/zalo-bonz)…");
-        await _rbSleep(2500);
+        let freshBase = _RB_RAW;
+        try {
+          const atom = (await _rbFetchBuf("https://github.com/" + _RB_REPO + "/commits/" + _RB_BRANCH + ".atom?t=" + Date.now())).toString("utf8");
+          const hm = atom.match(/Commit\\/([0-9a-f]{40})/i);
+          if (hm && hm[1]) freshBase = "https://raw.githubusercontent.com/" + _RB_REPO + "/" + hm[1] + "/";
+        } catch {}
+        await _rbSleep(1200);
         sendProg(8, "Đang tải tệp cấu hình version.json…");
-        const verRaw = await _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now());
+        const verRaw = await _rbFetchBuf(freshBase + "version.json?t=" + Date.now());
         const remote = JSON.parse(verRaw.toString("utf8"));
         const files = Array.isArray(remote.files) && remote.files.length ? remote.files : _RB_DEFAULT_FILES;
         const validFiles = files.filter((rel) => typeof rel === "string" && !rel.includes("..") && !rel.startsWith("/"));
 
         _rbFs.rmSync(stageDir, { recursive: true, force: true });
         _rbFs.mkdirSync(stageDir, { recursive: true });
-        const stepDelay = Math.max(2500, Math.floor(96000 / Math.max(1, validFiles.length)));
+        const stepDelay = Math.max(1200, Math.floor(42000 / Math.max(1, validFiles.length)));
         let count = 0;
         for (let i = 0; i < validFiles.length; i++) {
           const rel = validFiles[i];
           const pctStart = 10 + Math.round((i / Math.max(1, validFiles.length)) * 76);
           sendProg(pctStart, "Đang tải " + rel + " (" + (i + 1) + "/" + validFiles.length + ")…");
           const t0 = Date.now();
-          const data = rel === "version.json" ? verRaw : await _rbFetchBuf(_RB_RAW + rel + "?t=" + Date.now());
+          const data = rel === "version.json" ? verRaw : await _rbFetchBuf(freshBase + rel + "?t=" + Date.now());
           if (!data || !data.length) throw new Error("Empty file: " + rel);
           const outRel = rel === "version.json" ? "bot/version.json" : rel;
           const dest = _rbPath.join(stageDir, outRel);

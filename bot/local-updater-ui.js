@@ -223,7 +223,7 @@
     } catch {}
   }
   setTimeout(tuDongKiemTraCapNhat, 3000);
-  setInterval(tuDongKiemTraCapNhat, 120 * 1000);
+  setInterval(tuDongKiemTraCapNhat, 60 * 1000);
 
   async function 显示更新完成提示() {
     const api = window.rbUpdater;

@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.68",
+  "version": "25.2.2-glass.69",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Dùng đúng hình máy tính SVG thật của Zalo trong tab Thông báo (Bật/Tắt) và ảnh mẫu Giao diện Sáng/Tối/Hệ thống thật kèm nút chọn tròn đồng bộ"
+    "Sửa triệt để lỗi cache 5 phút của raw.githubusercontent.com bằng cách đọc thẳng SHA commit mới nhất từ commits/main.atom để tự động thông báo có bản mới ngay lập tức (60s/lần)"
   ],
   "files": [
     "version.json",
