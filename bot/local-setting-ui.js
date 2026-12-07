@@ -16,10 +16,10 @@
       .rb-st-radio { width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid rgba(148,163,184,.55); display: grid; place-items: center; flex-shrink: 0; transition: border-color .15s ease; }
       .rb-st-radio.on { border-color: #0a84ff; }
       .rb-st-radio.on::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #0a84ff; }
-      .rb-st-sw { position: relative; width: 34px; height: 19px; border-radius: 999px; background: rgba(148,163,184,.32); border: 0; padding: 0; cursor: pointer; flex-shrink: 0; transition: background .16s ease; }
-      .rb-st-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .16s ease; }
-      .rb-st-sw.on { background: #0a84ff; }
-      .rb-st-sw.on::after { transform: translateX(15px); }
+      .rb-st-sw { display: inline-block; position: relative; width: 38px !important; height: 22px !important; min-width: 38px !important; min-height: 22px !important; border-radius: 999px !important; background: rgba(148,163,184,.34); border: 1px solid rgba(255,255,255,.10); padding: 0; cursor: pointer; flex-shrink: 0; box-sizing: border-box; transition: background .16s ease, border-color .16s ease; }
+      .rb-st-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.45); transition: transform .16s ease; }
+      .rb-st-sw.on { background: #0a84ff; border-color: rgba(56,189,248,.45); }
+      .rb-st-sw.on::after { transform: translateX(16px); }
       .rb-st-sel { min-width: 118px; padding: 5px 10px; border-radius: 8px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.15); color: #f8fafc; font-size: 12px; cursor: pointer; outline: none; }
       .rb-st-sel option { background: #0f172a; color: #f8fafc; }
       .rb-st-foot-msg { margin-top: 8px; font-size: 11px; color: #86efac; min-height: 15px; }
@@ -97,8 +97,8 @@
         '<div class="rb-st-sec">' +
           '<div class="rb-st-lbl">Khởi động &amp; ghi nhớ tài khoản</div>' +
           '<div class="rb-st-box" style="margin-top:6px">' +
-            '<div class="rb-st-row" data-act="launch"><span>Khởi động ruaxbonz khi mở máy</span><button type="button" class="rb-st-sw' + (autoLaunch ? " on" : "") + '" aria-pressed="' + autoLaunch + '"></button></div>' +
-            (showRemember ? '<div class="rb-st-row" data-act="remember"><span>Ghi nhớ tài khoản đăng nhập</span><button type="button" class="rb-st-sw' + (rememberMe ? " on" : "") + '" aria-pressed="' + rememberMe + '"></button></div>' : '') +
+            '<div class="rb-st-row" data-act="launch"><span>Khởi động ruaxbonz khi mở máy</span><span class="rb-st-sw' + (autoLaunch ? " on" : "") + '" role="switch" aria-checked="' + autoLaunch + '"></span></div>' +
+            (showRemember ? '<div class="rb-st-row" data-act="remember"><span>Ghi nhớ tài khoản đăng nhập</span><span class="rb-st-sw' + (rememberMe ? " on" : "") + '" role="switch" aria-checked="' + rememberMe + '"></span></div>' : '') +
           '</div>' +
         '</div>' +
         '<div class="rb-st-foot-msg" data-stmsg></div>';
@@ -153,12 +153,12 @@
         window.$zconfig.checkAutoLaunchEnable().then((en) => {
           autoLaunch = !!en;
           if (cfg) cfg.setLaunch(autoLaunch);
-          if (launchSw) { launchSw.classList.toggle("on", autoLaunch); launchSw.setAttribute("aria-pressed", String(autoLaunch)); }
+          if (launchSw) { launchSw.classList.toggle("on", autoLaunch); launchSw.setAttribute("aria-checked", String(autoLaunch)); }
         }).catch(() => {});
       }
       launchRow?.addEventListener("click", () => {
         autoLaunch = !autoLaunch;
-        if (launchSw) { launchSw.classList.toggle("on", autoLaunch); launchSw.setAttribute("aria-pressed", String(autoLaunch)); }
+        if (launchSw) { launchSw.classList.toggle("on", autoLaunch); launchSw.setAttribute("aria-checked", String(autoLaunch)); }
         try { window.$zconfig?.toggleAutoLaunch?.(autoLaunch); } catch {}
         try { cfg?.setLaunch?.(autoLaunch); } catch {}
         try { mod("Yi2m")?.default?.logAction?.(autoLaunch ? 248010301 : 248010302); } catch {}
@@ -170,7 +170,7 @@
       remRow?.addEventListener("click", () => {
         if (!cfg) return flash("Chưa kết nối được cấu hình tài khoản.", true);
         rememberMe = !rememberMe;
-        if (remSw) { remSw.classList.toggle("on", rememberMe); remSw.setAttribute("aria-pressed", String(rememberMe)); }
+        if (remSw) { remSw.classList.toggle("on", rememberMe); remSw.setAttribute("aria-checked", String(rememberMe)); }
         try { cfg.setRememberMe(rememberMe); } catch {}
         try { mod("Yi2m")?.default?.logAction?.(rememberMe ? 248010303 : 248010304); } catch {}
         flash(rememberMe ? "Đã bật ghi nhớ tài khoản đăng nhập." : "Đã tắt ghi nhớ tài khoản đăng nhập.");

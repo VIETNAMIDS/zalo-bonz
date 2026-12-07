@@ -1,13 +1,13 @@
 {
-  "version": "25.2.2-glass.52",
+  "version": "25.2.2-glass.53",
   "author": "ruaxbonz",
-  "buildDate": "2026-12-06",
+  "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Khi có bản cập nhật mới, tự bật bảng thông báo nổi macOS kèm nút [Cập nhật ngay] / [Xem chi tiết], gắn huy hiệu đỏ 'Mới' trên thanh Bot local & nút 'Bản mới' trên tiêu đề",
-    "Thêm lệnh 'setting account' bê nguyên Cài đặt chung & tài khoản của Zalo vào Bot",
-    "Thẻ thông báo riêng sau khi gỡ app kèm avatar, thông tin app & ổ đĩa 3D"
+    "Sửa nút gạt công tắc trong 'setting account' bị CSS nút chung của khung chat kéo thành hình tròn lệch — đổi sang switch 38×22 chuẩn macOS",
+    "Tự bật popup thông báo cập nhật nổi + huy hiệu 'Mới' khi có phiên bản mới trên GitHub",
+    "Bế nguyên Cài đặt chung & tài khoản của Zalo vào lệnh setting account"
   ],
   "files": [
     "version.json",
