@@ -24,7 +24,7 @@ try {
   if (_rbElec && _rbElec.contextBridge && _rbElec.ipcRenderer) {
     _rbElec.contextBridge.exposeInMainWorld("rbUpdater", {
       getVersion: () => _rbElec.ipcRenderer.invoke("rb-get-version"),
-      check: () => _rbElec.ipcRenderer.invoke("rb-check-update"),
+      check: (opts) => _rbElec.ipcRenderer.invoke("rb-check-update", opts),
       apply: () => _rbElec.ipcRenderer.invoke("rb-apply-update"),
       consumeResult: () => _rbElec.ipcRenderer.invoke("rb-consume-update-result"),
       getSysInfo: () => _rbElec.ipcRenderer.invoke("rb-sys-info"),
@@ -58,12 +58,15 @@ try {
   const _RB_REPO = "VIETNAMIDS/zalo-bonz";
   const _RB_BRANCH = "main";
   const _RB_RAW = "https://raw.githubusercontent.com/" + _RB_REPO + "/" + _RB_BRANCH + "/";
+  const _RB_BAKED_VER = "__RB_BAKED_VER__";
   const _RB_DEFAULT_FILES = ["version.json","bot/patcher/cli.js","bot/local-chat.js","bot/local-chat.css","bot/local-performance.js","bot/installer/avatar.png","bot/installer/app-full.ico"];
   const _rbInstallDir = () => _rbPath.resolve(_rbPath.dirname(process.execPath), "..");
   const _rbReadLocalVer = () => {
     const p = _rbPath.join(_rbInstallDir(), "bot", "version.json");
-    try { if (_rbFs.existsSync(p)) return JSON.parse(_rbFs.readFileSync(p, "utf8")); } catch {}
-    return { version: "25.2.2-glass.1", repo: _RB_REPO, branch: _RB_BRANCH };
+    let d = { version: "25.2.2-glass.1", repo: _RB_REPO, branch: _RB_BRANCH };
+    try { if (_rbFs.existsSync(p)) d = JSON.parse(_rbFs.readFileSync(p, "utf8")); } catch {}
+    if (!_RB_BAKED_VER.includes("RB_BAKED_VER")) d.version = _RB_BAKED_VER;
+    return d;
   };
   const _rbReadDisks = () => {
     const disks = [];
@@ -272,27 +275,23 @@ try {
         return { ok: true, pingMs, jitterMs, downMbps, upMbps, ip, isp, loc };
       } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
-    _rbUIpc.handle("rb-check-update", async () => {
+    _rbUIpc.handle("rb-check-update", async (_ev, opts) => {
       try {
         const local = _rbReadLocalVer(), installDir = _rbInstallDir(), drvId = installDir.slice(0, 2).toUpperCase(), disks = _rbReadDisks();
         const disk = disks.find((d) => d.id.toUpperCase() === drvId) || disks[0] || null;
-        const [raw, rawCommit, rawTree] = await Promise.all([
-          _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now()),
-          _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/commits/" + _RB_BRANCH).catch(() => null),
-          _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/git/trees/" + _RB_BRANCH + "?recursive=1").catch(() => null),
-        ]);
+        const raw = await _rbFetchBuf(_RB_RAW + "version.json?t=" + Date.now());
         const _rbIsNewer = (r, l) => { const a = (String(r || "").match(/\\d+/g) || []).map(Number), b = (String(l || "").match(/\\d+/g) || []).map(Number); for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; };
         const remote = JSON.parse(raw.toString("utf8")), hasUpdate = Boolean(remote && remote.version && _rbIsNewer(remote.version, local.version));
         const files = Array.isArray(remote.files) && remote.files.length ? remote.files : _RB_DEFAULT_FILES;
         let author = remote.author || "ruaxbonz", releaseDate = remote.buildDate || "", sha = "", totalBytes = 0;
-        try {
-          const jc = rawCommit && JSON.parse(rawCommit.toString("utf8"));
-          if (jc && jc.commit) { author = (jc.commit.author && jc.commit.author.name) || author; releaseDate = (jc.commit.author && jc.commit.author.date) || releaseDate; sha = (jc.sha || "").slice(0, 7); }
-        } catch {}
-        try {
-          const jt = rawTree && JSON.parse(rawTree.toString("utf8"));
-          if (jt && Array.isArray(jt.tree)) { const sz = {}; for (const t of jt.tree) if (t.path) sz[t.path] = t.size || 0; for (const f of files) totalBytes += sz[f] || 0; }
-        } catch {}
+        if (hasUpdate || (opts && opts.manual)) {
+          const [rawCommit, rawTree] = await Promise.all([
+            _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/commits/" + _RB_BRANCH).catch(() => null),
+            _rbFetchBuf("https://api.github.com/repos/" + _RB_REPO + "/git/trees/" + _RB_BRANCH + "?recursive=1").catch(() => null),
+          ]);
+          try { const jc = rawCommit && JSON.parse(rawCommit.toString("utf8")); if (jc && jc.commit) { author = (jc.commit.author && jc.commit.author.name) || author; releaseDate = (jc.commit.author && jc.commit.author.date) || releaseDate; sha = (jc.sha || "").slice(0, 7); } } catch {}
+          try { const jt = rawTree && JSON.parse(rawTree.toString("utf8")); if (jt && Array.isArray(jt.tree)) { const sz = {}; for (const t of jt.tree) if (t.path) sz[t.path] = t.size || 0; for (const f of files) totalBytes += sz[f] || 0; } } catch {}
+        }
         return { ok: true, local, remote, hasUpdate, repo: _RB_REPO, meta: { author, releaseDate, sha, totalBytes, fileCount: files.length, installDir, disk } };
       } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
@@ -478,7 +477,11 @@ function 修补预加载脚本(source) {
 function 修补引导脚本(source) {
   let out = source;
   if (!out.includes(GPU_SWITCH_MARKER)) out = GPU_SWITCH_SNIPPET + out;
-  if (!out.includes(UPDATER_MAIN_MARKER)) out = UPDATER_MAIN_SNIPPET + out;
+  if (!out.includes(UPDATER_MAIN_MARKER)) {
+    let ver = "25.2.2";
+    try { ver = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "version.json"), "utf8")).version || ver; } catch {}
+    out = UPDATER_MAIN_SNIPPET.replace("__RB_BAKED_VER__", ver) + out;
+  }
   return 注入清理引导(out);
 }
 

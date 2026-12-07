@@ -171,7 +171,7 @@
     addBack(card);
     entries.scrollTop = entries.scrollHeight;
     try {
-      const res = await api.check();
+      const res = await api.check({ manual: true });
       if (!res || !res.ok) {
         card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Không kiểm tra được GitHub</span></div><div class="rb-upd-ask">' + escHtml(res && res.error ? res.error : "Lỗi kết nối mạng") + '</div>';
         addBack(card);
@@ -222,8 +222,8 @@
       if (typeof onNotify === "function") onNotify("Có bản mới " + ver, ver);
     } catch {}
   }
-  setTimeout(tuDongKiemTraCapNhat, 3500);
-  setInterval(tuDongKiemTraCapNhat, 4 * 3600 * 1000);
+  setTimeout(tuDongKiemTraCapNhat, 3000);
+  setInterval(tuDongKiemTraCapNhat, 120 * 1000);
 
   async function 显示更新完成提示() {
     const api = window.rbUpdater;

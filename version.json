@@ -1,13 +1,13 @@
 {
-  "version": "25.2.2-glass.53",
+  "version": "25.2.2-glass.54",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa nút gạt công tắc trong 'setting account' bị CSS nút chung của khung chat kéo thành hình tròn lệch — đổi sang switch 38×22 chuẩn macOS",
-    "Tự bật popup thông báo cập nhật nổi + huy hiệu 'Mới' khi có phiên bản mới trên GitHub",
-    "Bế nguyên Cài đặt chung & tài khoản của Zalo vào lệnh setting account"
+    "Gắn cứng mã phiên bản đã vá trực tiếp vào bootstrap app.asar (_RB_BAKED_VER) & tự kiểm tra ngầm mỗi 2 phút không tốn giới hạn API GitHub để popup/huy hiệu 'Mới' tự bật chuẩn xác ngay khi có bản mới",
+    "Sửa nút công tắc gạt macOS 38×22 chuẩn trong lệnh 'setting account'",
+    "Bế nguyên Cài đặt chung & tài khoản của Zalo vào Bot"
   ],
   "files": [
     "version.json",
