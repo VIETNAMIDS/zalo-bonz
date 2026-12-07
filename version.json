@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.70",
+  "version": "25.2.2-glass.71",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa đúng hàm bật/tắt Thông báo (ntMod.setEnabled) và đọc đúng trường theme_setting trong tab Giao diện"
+    "Sửa nút Xác nhận xoá Tin nhắn media phản hồi tức thì, chạy xoá theo từng lô có timeout chống treo với danh sách nhiều hội thoại và căn đẹp nút chọn Ảnh/Video/File"
   ],
   "files": [
     "version.json",
