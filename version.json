@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.60",
+  "version": "25.2.2-glass.61",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thiết kế lại giao diện Quản lý dữ liệu (cả Cài đặt Zalo gốc lẫn tab 5. Dữ liệu trong Bot) phong cách Apple Liquid Glass với logo ruaxbonz xoay, thanh dung lượng phát sáng và nút Thay đổi pill"
+    "Đồng bộ 100% số liệu & tiến trình Đồng bộ/Dữ liệu trong Bot với Zalo gốc; bổ sung trang Tin nhắn media ngay trong Bot kèm ảnh đại diện, xem lưới ảnh cục bộ, xoá media và chuyển ổ đĩa trực tiếp"
   ],
   "files": [
     "version.json",
@@ -28,6 +28,7 @@
     "bot/local-clean.css",
     "bot/local-move-ui.js",
     "bot/local-setting-ui.js",
+    "bot/local-setting-data.js",
     "bot/local-setting-extra.js",
     "bot/local-chat.js",
     "bot/local-chat.css",

@@ -378,4 +378,19 @@ module.exports = `    padding: 4px 12px;
   html body .resource-group-wrapper:hover {
     background: rgba(255,255,255,.10) !important; border-color: rgba(125,211,252,.30) !important;
   }
+  html body .chat-data-conv-item {
+    border-radius: 14px !important; margin: 4px 8px !important; padding: 4px 10px !important;
+    background: rgba(255,255,255,.045) !important; border: 1px solid rgba(255,255,255,.08) !important;
+  }
+  html body .chat-data-conv-item:hover {
+    background: rgba(56,189,248,.10) !important; border-color: rgba(125,211,252,.28) !important;
+  }
+  html body .move-storage-modal-content-wrapper {
+    padding: 16px !important; border-radius: 16px !important;
+    background: rgba(10,15,28,.55) !important; border: 1px solid rgba(255,255,255,.10) !important;
+  }
+  html body [class*="-banner"].sync-db-banner, html body .sync-db-banner {
+    background: linear-gradient(155deg, rgba(15,23,42,.86), rgba(30,41,59,.78)) !important;
+    border-bottom: 1px solid rgba(125,211,252,.22) !important; backdrop-filter: blur(18px);
+  }
 `;
