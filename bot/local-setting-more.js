@@ -21,17 +21,17 @@
       const curTh = (() => { try { return cfg?.getTheme?.() || thMod?.h?.getThemeSetting?.() || thMod?.f?.DARK || "dark"; } catch { return "dark"; } })();
       const isDark = curTh === thMod?.f?.DARK || String(curTh).toLowerCase().includes("dark");
       const avBg = cfg ? !!cfg.useChatBg(uid) : false;
-      const card = (id, label, cls, sel) =>
+      const card = (id, label, imgSrc, sel) =>
         '<button type="button" class="rb-st-pcard' + (sel ? " on" : "") + '" data-th="' + id + '">' +
-          '<div class="rb-st-mwin ' + cls + '"><span></span><div><b></b><i></i></div></div>' +
-          '<div>' + label + '</div>' +
+          '<img src="' + imgSrc + '" alt="' + label + '" style="width:100%;height:62px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.12)">' +
+          '<div style="display:flex;align-items:center;gap:6px"><span class="rb-st-radio' + (sel ? " on" : "") + '" style="width:14px;height:14px"></span><span>' + label + '</span></div>' +
         '</button>';
       const html =
         '<div class="rb-st-sec"><div class="rb-st-lbl">Cài đặt giao diện <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#0a84ff;color:#fff;margin-left:4px">Beta</span></div>' +
           '<div class="rb-st-pcards">' +
-            card("LIGHT", "Sáng", "is-light", String(curTh).toLowerCase() === "light" || curTh === thMod?.f?.LIGHT) +
-            card("DARK", "Tối", "is-dark", isDark) +
-            card("SYSTEM", "Hệ Thống", "is-sys", String(curTh).toLowerCase() === "system" || curTh === thMod?.f?.SYSTEM) +
+            card("LIGHT", "Sáng", "assets/light.971f4ed6a350aa2d52743a7cda9f94f1.png", String(curTh).toLowerCase() === "light" || curTh === thMod?.f?.LIGHT) +
+            card("DARK", "Tối", "assets/dark.06d9ce7a4e9445589529b655f61a11d8.png", isDark) +
+            card("SYSTEM", "Hệ Thống", "assets/system.01a73b355a7f74fef2358233cea385ea.png", String(curTh).toLowerCase() === "system" || curTh === thMod?.f?.SYSTEM) +
           '</div></div>' +
         '<div class="rb-st-sec"><div class="rb-st-lbl">Hình nền chat</div><div class="rb-st-box">' +
           '<div class="rb-st-row" data-avbg style="' + (isDark ? "opacity:.45;cursor:not-allowed" : "") + '">' +
@@ -56,12 +56,25 @@
     if (tab === "notifications") {
       const notiOn = Boolean(ntMod ? (ntMod.isEnabled(uid) && ntMod.getPermissionNotifyLevel?.() === "granted") : true);
       const sndOn = cfg ? !!cfg.isSetSound(uid) : true;
+      const laptopSvg = (active, hasPopup) => {
+        const st = active ? "#38bdf8" : "rgba(148,163,184,.42)";
+        const fill = active ? "rgba(15,23,42,.88)" : "rgba(15,23,42,.45)";
+        const pop = hasPopup
+          ? '<rect x="47" y="40" width="49" height="19" rx="2.5" fill="' + (active ? "#0a84ff" : "rgba(148,163,184,.35)") + '"/>' +
+            '<rect x="50" y="43" width="9" height="4" rx="1" fill="' + (active ? "#bae6fd" : "rgba(255,255,255,.35)") + '"/>' +
+            '<rect x="50" y="49" width="36" height="6" rx="1.2" fill="' + (active ? "#bae6fd" : "rgba(255,255,255,.35)") + '"/>'
+          : "";
+        return '<svg viewBox="0 0 108 78" width="108" height="74" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<path d="M6.5 5C6.5 2.8 8.3 1 10.5 1H97.5C99.7 1 101.5 2.8 101.5 5V66H6.5V5Z" fill="' + fill + '" stroke="' + st + '" stroke-width="2"/>' +
+          '<path d="M2.5 65H105.5C106.05 65 106.5 65.45 106.5 66V69C106.5 72.87 103.37 76 99.5 76H8.5C4.63 76 1.5 72.87 1.5 69V66C1.5 65.45 1.95 65 2.5 65Z" fill="' + fill + '" stroke="' + st + '" stroke-width="2"/>' +
+          pop + '</svg>';
+      };
       const html =
         '<div class="rb-st-sec"><div class="rb-st-lbl">Cài đặt thông báo</div>' +
           '<div class="rb-st-sub">Nhận được thông báo mỗi khi có tin nhắn mới</div>' +
           '<div class="rb-st-pcards" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
-            '<button type="button" class="rb-st-pcard' + (notiOn ? " on" : "") + '" data-nt="1"><div class="rb-st-mwin is-dark"><span></span><div><b></b><i></i></div></div><div>Bật</div></button>' +
-            '<button type="button" class="rb-st-pcard' + (!notiOn ? " on" : "") + '" data-nt="0"><div class="rb-st-mwin is-dark" style="opacity:.45"><div></div></div><div>Tắt</div></button>' +
+            '<button type="button" class="rb-st-pcard' + (notiOn ? " on" : "") + '" data-nt="1">' + laptopSvg(notiOn, true) + '<div style="display:flex;align-items:center;gap:6px"><span class="rb-st-radio' + (notiOn ? " on" : "") + '" style="width:14px;height:14px"></span><span>Bật</span></div></button>' +
+            '<button type="button" class="rb-st-pcard' + (!notiOn ? " on" : "") + '" data-nt="0">' + laptopSvg(!notiOn, false) + '<div style="display:flex;align-items:center;gap:6px"><span class="rb-st-radio' + (!notiOn ? " on" : "") + '" style="width:14px;height:14px"></span><span>Tắt</span></div></button>' +
           '</div></div>' +
         '<div class="rb-st-sec"><div class="rb-st-lbl">Âm thanh thông báo</div><div class="rb-st-box">' +
           '<div class="rb-st-row" data-snd><span>Phát âm thanh khi có tin nhắn &amp; thông báo mới</span><span class="rb-st-sw' + (sndOn ? " on" : "") + '"></span></div>' +

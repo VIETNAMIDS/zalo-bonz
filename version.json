@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.67",
+  "version": "25.2.2-glass.68",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa khung thẻ chọn Giao diện (Sáng/Tối/Hệ thống) và Thông báo (Bật/Tắt) bị bo tròn quá mức thành thẻ kính mờ vuông vắn gọn đẹp"
+    "Dùng đúng hình máy tính SVG thật của Zalo trong tab Thông báo (Bật/Tắt) và ảnh mẫu Giao diện Sáng/Tối/Hệ thống thật kèm nút chọn tròn đồng bộ"
   ],
   "files": [
     "version.json",
