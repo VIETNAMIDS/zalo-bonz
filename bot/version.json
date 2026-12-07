@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.76",
+  "version": "25.2.2-glass.77",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Đưa toàn bộ Kho 100 Model AI & Gắn API nhanh vào ngay trong đoạn chat Bot local (không bung popup phủ ngoài) và dùng avatar ảnh thật trên các thẻ & chat AI"
+    "Thêm logo/avatar SVG thương hiệu riêng cho từng model trong Kho 100 Model AI và trong chat /ai (OpenAI, Claude, Gemini, DeepSeek, Grok, Qwen, Llama, Mistral, Groq, Perplexity...)"
   ],
   "files": [
     "version.json",
@@ -36,6 +36,7 @@
     "bot/local-setting-extra.js",
     "bot/local-help-ui.js",
     "bot/local-resources-ui.js",
+    "bot/local-model-icons.js",
     "bot/local-r9-dash-tabs.js",
     "bot/local-r9-ui.js",
     "bot/local-ai-ui.js",

@@ -33,21 +33,27 @@
       '<button type="button" class="rb-r9d-fbtn ' + (filter === g.id ? "is-active" : "") + '" data-grp="' + g.id + '">' + g.label + '</button>'
     ).join("");
 
-    const cardsHtml = shown.map((m) =>
-      '<div class="rb-r9d-mcard">' +
-        '<div class="rb-r9-row">' +
-          '<div style="min-width:0">' +
-            '<div class="rb-r9-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + m.name + '</div>' +
-            '<div class="rb-r9d-mtag">' + (m.tag || m.provider) + '</div>' +
+    const cardsHtml = shown.map((m) => {
+      const ico = window.__rbModelIcon ? window.__rbModelIcon(m, 30) : "";
+      return (
+        '<div class="rb-r9d-mcard">' +
+          '<div class="rb-r9-row">' +
+            '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
+              ico +
+              '<div style="min-width:0">' +
+                '<div class="rb-r9-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + m.name + '</div>' +
+                '<div class="rb-r9d-mtag">' + (m.tag || m.provider) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="rb-r9-pill ' + (m.ready ? "is-on" : "is-warn") + '">' + (m.ready ? "Sẵn sàng" : "Thiếu Key") + '</span>' +
           '</div>' +
-          '<span class="rb-r9-pill ' + (m.ready ? "is-on" : "is-warn") + '">' + (m.ready ? "Sẵn sàng" : "Chưa có Key") + '</span>' +
-        '</div>' +
-        '<div class="rb-r9-muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><code>' + m.id + '</code></div>' +
-        '<div class="rb-r9-row" style="margin-top:auto">' +
-          '<button type="button" class="rb-r9-btn ' + (m.ready ? "is-primary" : "") + '" style="flex:1" data-use="' + m.id + '" data-prov="' + m.provider + '" data-rdy="' + (m.ready ? "1" : "0") + '">' + (m.ready ? "Chat ngay" : "Gắn Key " + m.provider) + '</button>' +
-        '</div>' +
-      '</div>'
-    ).join("");
+          '<div class="rb-r9-muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><code>' + m.id + '</code></div>' +
+          '<div class="rb-r9-row" style="margin-top:auto">' +
+            '<button type="button" class="rb-r9-btn ' + (m.ready ? "is-primary" : "") + '" style="flex:1" data-use="' + m.id + '" data-prov="' + m.provider + '" data-rdy="' + (m.ready ? "1" : "0") + '">' + (m.ready ? "Chat ngay" : "Gắn Key " + m.provider) + '</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join("");
 
     body.innerHTML =
       '<div class="rb-r9-row" style="margin-bottom:9px;gap:8px">' +

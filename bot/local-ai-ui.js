@@ -69,6 +69,7 @@
           '<span class="rb-r9-pill ' + (hasAcc ? "is-on" : "is-warn") + '">' + (hasAcc ? (st.accounts.length + " API Key") : "Chưa gắn API Key") + '</span>' +
         '</div>' +
         '<div class="rb-r9-row" style="margin-bottom:8px;gap:6px">' +
+          '<span data-modico style="display:inline-flex"></span>' +
           '<select class="rb-r9-sel" data-mod style="flex:1">' + models.map((m) => '<option value="' + m.id + '"' + (m.id === curModel ? " selected" : "") + '>' + (m.ready ? "✓ " : "○ ") + m.name + ' (' + m.id + ')</option>').join("") + '</select>' +
           '<button type="button" class="rb-r9-btn" data-cfg>Kho Model &amp; API</button>' +
           '<button type="button" class="rb-r9-btn" data-clr>Xoá</button>' +
@@ -84,8 +85,11 @@
       const log = card.querySelector("[data-log]");
       const stat = card.querySelector("[data-stat]");
       const sel = card.querySelector("[data-mod]");
+      const modIco = card.querySelector("[data-modico]");
       const inp = card.querySelector("[data-inp]");
       const sendBtn = card.querySelector("[data-send]");
+      const syncModIcon = () => { if (modIco && window.__rbModelIcon) modIco.innerHTML = window.__rbModelIcon(sel.value, 30); };
+      syncModIcon();
 
       function paintHistory() {
         log.replaceChildren();
@@ -113,10 +117,17 @@
             ft.appendChild(cp);
             box.appendChild(ft);
           }
-          if (msg.role !== "user" && avSrc) {
-            const im = document.createElement("img");
-            im.className = "rb-ai-miniav"; im.src = avSrc; im.alt = "bot";
-            row.appendChild(im);
+          if (msg.role !== "user") {
+            const modAv = msg.model && window.__rbModelIcon ? window.__rbModelIcon(msg.model, 24) : "";
+            if (modAv) {
+              const wrapIco = document.createElement("span");
+              wrapIco.innerHTML = modAv;
+              row.appendChild(wrapIco.firstChild);
+            } else if (avSrc) {
+              const im = document.createElement("img");
+              im.className = "rb-ai-miniav"; im.src = avSrc; im.alt = "bot";
+              row.appendChild(im);
+            }
           }
           row.appendChild(box);
           if (msg.role === "user" && avSrc) {
@@ -130,7 +141,7 @@
       }
 
       paintHistory();
-      sel.onchange = () => api.setSettings({ activeModel: sel.value });
+      sel.onchange = () => { syncModIcon(); api.setSettings({ activeModel: sel.value }); };
       card.querySelector("[data-clr]").onclick = () => { if (!busy) { history.length = 0; paintHistory(); stat.textContent = ""; } };
       card.querySelector("[data-res]").onclick = () => onOpenResources && onOpenResources(card);
       card.querySelector("[data-back]").onclick = () => onBack && onBack();
@@ -149,7 +160,7 @@
         inp.value = "";
         stat.textContent = "Đang gọi " + sel.value + "...";
         history.push({ role: "user", content: text });
-        const botMsg = { role: "assistant", content: "" };
+        const botMsg = { role: "assistant", content: "", model: sel.value };
         history.push(botMsg);
         paintHistory();
 
