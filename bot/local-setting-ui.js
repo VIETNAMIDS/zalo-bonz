@@ -60,6 +60,22 @@
       try { return r(id); } catch { return null; }
     };
     const asciiCode = (s) => s.split("").map((c) => c.charCodeAt(0)).reduce((a, b) => a + "" + b);
+    let _healedRemme = false;
+    const healRememberSession = (tries = 0) => {
+      if (_healedRemme || tries > 14) return;
+      const cfg = mod("Enw1")?.g || null;
+      if (!cfg) { setTimeout(() => healRememberSession(tries + 1), 800); return; }
+      _healedRemme = true;
+      try {
+        if (localStorage.getItem("rb_remme_pref") === "0") return;
+        if (typeof cfg.isRememberMe === "function" && !cfg.isRememberMe()) {
+          cfg.setRememberMe(true);
+        } else if (typeof cfg.flushCookiePrivate === "function") {
+          cfg.flushCookiePrivate("_remme_", "y");
+        }
+      } catch {}
+    };
+    setTimeout(() => healRememberSession(0), 600);
 
     async function renderSettingAccount() {
       injectStyle();
@@ -241,6 +257,7 @@
         card.querySelector('[data-act="remember"]')?.addEventListener("click", () => {
           if (!cfg) return flash("Chưa kết nối được cấu hình tài khoản.", true);
           rememberMe = !rememberMe;
+          try { localStorage.setItem("rb_remme_pref", rememberMe ? "1" : "0"); } catch {}
           try { cfg.setRememberMe(rememberMe); } catch {}
           draw(rememberMe ? "Đã bật ghi nhớ tài khoản đăng nhập." : "Đã tắt ghi nhớ tài khoản đăng nhập.");
         });

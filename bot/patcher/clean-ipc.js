@@ -220,30 +220,30 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
 
     _cIpc.handle("rb-clean-relaunch-admin", async () => {
       try {
+        try {
+          const zS = _cSess && typeof _cSess.fromPartition === "function" ? _cSess.fromPartition("persist:zalo") : null;
+          if (zS) {
+            try { await zS.cookies.set({ url: "https://zclient.zalo", domain: "zclient.zalo", name: "_remmeonce_", value: "y", httpOnly: true, secure: true, expirationDate: Math.floor(Date.now() / 1000) + 31536000 }); } catch {}
+            try { await zS.cookies.flushStore(); } catch {}
+            try { if (typeof zS.flushStorageData === "function") zS.flushStorageData(); } catch {}
+          }
+        } catch {}
         const instDir = _cPath.resolve(_cPath.dirname(process.execPath), "..");
         const exe = _cFs.existsSync(_cPath.join(instDir, "Zalo.exe")) ? _cPath.join(instDir, "Zalo.exe") : process.execPath;
         const psFile = _cPath.join(_cOs.tmpdir(), "rb_uac_relaunch.ps1");
         const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
         const script = [
-          "Start-Sleep -Milliseconds 350",
-          "for ($i = 0; $i -lt 30; $i++) {",
-          "  $p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue",
-          "  if (-not $p) { break }",
-          "  if ($i -ge 2) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }",
-          "  Start-Sleep -Milliseconds 200",
-          "}",
+          "Start-Sleep -Milliseconds 450",
+          "for ($i = 0; $i -lt 30; $i++) { $p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue; if (-not $p) { break }; if ($i -ge 8) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }; Start-Sleep -Milliseconds 250 }",
           "Start-Sleep -Milliseconds 250",
           "Start-Process -FilePath " + q(exe) + " -WorkingDirectory " + q(instDir),
           "Remove-Item -LiteralPath " + q(psFile) + " -Force -ErrorAction SilentlyContinue"
         ].join("\r\n");
         _cFs.writeFileSync(psFile, "\uFEFF" + script, "utf8");
-        const launch = "Start-Process -FilePath " + q(_psExe) + " -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File'," + q(psFile) + ") -Verb RunAs -ErrorAction Stop";
-        await _runPs(launch, 60000);
-        setTimeout(() => { try { _cApp.exit(0); } catch {} }, 150);
+        await _runPs("Start-Process -FilePath " + q(_psExe) + " -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File'," + q(psFile) + ") -Verb RunAs -ErrorAction Stop", 60000);
+        setTimeout(() => { try { _cApp.exit(0); } catch {} }, 250);
         return { ok: true };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : "Đã hủy cấp quyền Admin (UAC)." };
-      }
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : "Đã hủy cấp quyền Admin (UAC)." }; }
     });
 
     _cIpc.handle("rb-clean-scan-zalo", async () => {
@@ -263,9 +263,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
           summary[k] = { count, bytes, dirs: cats[k], items: items.slice(0, 18) };
         }
         return { ok: true, admin, summary };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
 
     _cIpc.handle("rb-clean-zalo", async (ev, keys) => {
@@ -293,9 +291,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         }
         _sendCleanProg(ev, 100, "Đã dọn sạch chính xác 100%!", totalRemoved + " tệp");
         return { ok: true, removed: totalRemoved, freed: totalFreed };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
 
     const _iconFile = _cPath.join(_cacheRoot(), "app-icons.json");
@@ -332,9 +328,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         const apps = (Array.isArray(parsed) ? parsed : (parsed ? [parsed] : [])).map((a) => ({ ...a, iconData: _iconCache.get(a.name) || "" }));
         _appsCache = { at: Date.now(), apps };
         return { ok: true, admin, apps };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
 
     _cIpc.handle("rb-clean-icons", async (_ev, items) => {
@@ -383,9 +377,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
           _saveIconCache();
         }
         return { ok: true, icons: out };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
 
     _cIpc.handle("rb-clean-uninstall", async (ev, appInfo) => {
@@ -437,9 +429,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         const appBytes = Math.round((Number(appInfo.sizeMb) || 0) * 1048576);
         _sendCleanProg(ev, 100, "Đã gỡ sạch chính xác " + appInfo.name + " & dọn Cache!", shortReg);
         return { ok: true, removed, freed, appBytes, appName: appInfo.name };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
 
     _cIpc.handle("rb-clean-deep", async (ev) => {
@@ -475,9 +465,7 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
         try { await _runPs("Clear-RecycleBin -Force -ErrorAction SilentlyContinue", 15000); } catch {}
         _sendCleanProg(ev, 100, "Hoàn tất Dọn Cache & Clean 100%!", totalRemoved + " tệp đã dọn");
         return { ok: true, removed: totalRemoved, freed: totalFreed };
-      } catch (err) {
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
+      } catch (err) { return { ok: false, error: err && err.message ? err.message : String(err) }; }
     });
   }
 } catch {}

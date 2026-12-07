@@ -49,7 +49,7 @@ try {
 const UPDATER_MAIN_MARKER = "/* rb-updater-main */";
 const UPDATER_MAIN_SNIPPET = `${UPDATER_MAIN_MARKER}
 try {
-  const { app: _rbUApp, ipcMain: _rbUIpc, session: _rbUSess } = require("electron");
+  const { app: _rbUApp, ipcMain: _rbUIpc, session: _rbUSess, BrowserWindow: _rbUWin } = require("electron");
   const _rbOs = require("os");
   const _rbFs = require("fs");
   const _rbPath = require("path");
@@ -102,6 +102,18 @@ try {
     req.on("timeout", () => { req.destroy(new Error("Request timeout")); });
   });
 
+  const _rbPreserveSession = async () => {
+    try {
+      const exp = Math.floor(Date.now() / 1000) + 31536000;
+      const list = [_rbUSess && typeof _rbUSess.fromPartition === "function" ? _rbUSess.fromPartition("persist:zalo") : null, _rbUSess && _rbUSess.defaultSession].filter(Boolean);
+      const jobs = list.map(async (s) => {
+        try { if (s.cookies && s.cookies.set) await s.cookies.set({ url: "https://zclient.zalo", domain: "zclient.zalo", name: "_remmeonce_", value: "y", httpOnly: true, secure: true, expirationDate: exp }); } catch {}
+        try { if (s.cookies && s.cookies.flushStore) await s.cookies.flushStore(); } catch {}
+        try { if (typeof s.flushStorageData === "function") s.flushStorageData(); } catch {}
+      });
+      await Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, 1500))]);
+    } catch {}
+  };
   if (_rbUIpc && typeof _rbUIpc.handle === "function") {
     _rbUIpc.handle("rb-get-version", async () => ({ ok: true, local: _rbReadLocalVer(), repo: _RB_REPO }));
     _rbUIpc.handle("rb-sys-info", async () => {
@@ -417,16 +429,9 @@ try {
           "$sub.SetBounds(20, 130, 380, 22)",
           "$f.Controls.Add($sub)",
           "function Set-Ui($msg, $pct) { $st.Text = $msg; $bar.Width = [int](340 * $pct / 100); [System.Windows.Forms.Application]::DoEvents() }",
-          "$f.Show()",
-          "Set-Ui 'Đang đóng Zalo để cập nhật…' 18",
-          "Start-Sleep -Milliseconds 1200",
-          "for ($i = 0; $i -lt 15; $i++) {",
-          "  $p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue",
-          "  if (-not $p) { break }",
-          "  if ($i -ge 3) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }",
-          "  [System.Windows.Forms.Application]::DoEvents()",
-          "  Start-Sleep -Milliseconds 350",
-          "}",
+          "$f.Show(); Set-Ui 'Đang đóng Zalo để cập nhật…' 18",
+          "Start-Sleep -Milliseconds 1000",
+          "for ($i = 0; $i -lt 18; $i++) { $p = Get-Process -Name 'Zalo*' -ErrorAction SilentlyContinue; if (-not $p) { break }; if ($i -ge 9) { $p | Stop-Process -Force -ErrorAction SilentlyContinue }; [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 300 }",
           "Set-Ui 'Đang chép tệp cập nhật mới…' 44",
           "$installDir = " + q(installDir),
           "$stageBot = Join-Path " + q(stageDir) + " 'bot'",
@@ -453,14 +458,12 @@ try {
         ].join("\\r\\n");
         _rbFs.writeFileSync(psPath, "\\uFEFF" + psScript, "utf8");
 
-        sendProg(100, "Hoàn tất tải! Đang tắt Zalo để cập nhật & khởi động lại…");
+        await _rbPreserveSession();
+        sendProg(100, "Hoàn tất tải! Đang lưu phiên đăng nhập & khởi động lại…");
         const psExe = "C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe";
         const launchCmd = "Start-Process -FilePath " + q(psExe) + " -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-STA','-WindowStyle','Hidden','-File'," + q(psPath) + ") -WindowStyle Hidden";
-        _rbCp.execFileSync(psExe, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", launchCmd], {
-          windowsHide: true,
-          timeout: 10000,
-        });
-        setTimeout(() => { try { _rbUApp.quit(); } catch {} }, 1100);
+        _rbCp.execFileSync(psExe, ["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-Command", launchCmd], { windowsHide: true, timeout: 10000 });
+        setTimeout(() => { try { for (const w of (_rbUWin ? _rbUWin.getAllWindows() : [])) try { w.destroy(); } catch {} _rbUApp.exit(0); } catch {} }, 350);
         return { ok: true, version: remote.version || "latest", count, restarting: true };
       } catch (err) {
         return { ok: false, error: err && err.message ? err.message : String(err) };

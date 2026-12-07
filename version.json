@@ -1,13 +1,14 @@
 {
-  "version": "25.2.2-glass.55",
+  "version": "25.2.2-glass.56",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Lệnh 'setting account' nâng cấp thành 2 lựa chọn đầy đủ: (1) Cài đặt chung và (2) Tài khoản & Bảo mật (Đổi mật khẩu, Khóa màn hình Ctrl+L, Bảo mật 2 lớp) nối 100% module thật của Zalo",
-    "Gắn cứng mã phiên bản đã vá vào bootstrap app.asar (_RB_BAKED_VER) & tự kiểm tra ngầm mỗi 2 phút",
-    "Sửa nút công tắc gạt 38×22 chuẩn macOS"
+    "Sửa triệt để lỗi văng tài khoản / mất đăng nhập sau khi cập nhật hoặc khởi động lại Zalo",
+    "Tự đặt cookie _remmeonce_=y và ép Chromium xả Cookies + Local Storage (flushStore/flushStorageData) xuống ổ đĩa trước khi thoát khi cập nhật hoặc chạy lại Admin",
+    "Thoát app.exit(0) sạch thay vì app.quit() + Stop-Process -Force tránh kích hoạt clearSessionBeforeQuit() xóa zpw_sek",
+    "Tự đồng bộ ghi nhớ đăng nhập (remme=1 & _remme_=y) khi đăng nhập lại trừ khi người dùng chủ động tắt trong setting account"
   ],
   "files": [
     "version.json",
