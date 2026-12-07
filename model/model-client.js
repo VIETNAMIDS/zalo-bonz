@@ -5,19 +5,34 @@ const { getPreset, buildChatRequest, buildModelsRequest } = require("./model-pro
 function createClient({ store }) {
   const activeReqs = new Map();
 
-  function rankModel(id) {
-    const s = String(id || "").toLowerCase();
-    if (/gpt-5|gpt-4\.1|gpt-4o(?!-audio)|claude-sonnet-4|claude-3-7|claude-3-5-sonnet|gemini-2\.5-flash|gemini-2\.5-pro|gemini-3/.test(s)) return 0;
-    if (/openai\/|anthropic\/|google\/gemini|deepseek/.test(s)) return 1;
-    if (/vision|vl|claude|gpt|gemini|grok|qwen/.test(s)) return 2;
-    return 3;
+  function parseModelItem(item, connType) {
+    if (typeof item === "string") {
+      const id = item.trim();
+      const free = id.endsWith(":free") || connType === "gemini";
+      const vision = /(gpt-4o|gpt-4\.1|gpt-[56]|o[134]|claude|gemini|omni|vision|vl)/i.test(id);
+      return { id, name: id, tier: free ? "free" : "paid", vision };
+    }
+    const id = String((item && (item.id || item.name)) || "").trim();
+    if (!id) return null;
+    const pr = item.pricing;
+    const isZeroPrice = pr && Number(pr.input) === 0 && Number(pr.output) === 0;
+    const free = item.access_tier === "free" || item.free === true || item.is_free === true || isZeroPrice || id.endsWith(":free") || connType === "gemini";
+    const visCap = item.capabilities && typeof item.capabilities.vision === "boolean"
+      ? item.capabilities.vision
+      : /(gpt-4o|gpt-4\.1|gpt-[56]|o[134]|claude|gemini|omni|vision|vl)/i.test(id);
+    return {
+      id,
+      name: String(item.display_name || item.name || id),
+      tier: free ? "free" : "paid",
+      vision: !!visCap
+    };
   }
 
-  function sortModels(list) {
+  function sortMeta(list) {
     return list.slice().sort((a, b) => {
-      const ra = rankModel(a);
-      const rb = rankModel(b);
-      return ra !== rb ? ra - rb : a.localeCompare(b);
+      if (a.tier !== b.tier) return a.tier === "free" ? -1 : 1;
+      if (a.vision !== b.vision) return a.vision ? -1 : 1;
+      return a.id.localeCompare(b.id);
     });
   }
 
@@ -98,15 +113,23 @@ function createClient({ store }) {
       }
       const j = JSON.parse(txt);
       const rawList = Array.isArray(j.data) ? j.data : (Array.isArray(j.models) ? j.models : []);
-      const ids = [];
+      const seen = new Set();
+      const metaList = [];
       for (const item of rawList) {
-        const mid = typeof item === "string" ? item : (item && (item.id || item.name));
-        if (mid && !ids.includes(mid)) ids.push(String(mid));
+        const meta = parseModelItem(item, conn.type);
+        if (meta && !seen.has(meta.id)) { seen.add(meta.id); metaList.push(meta); }
       }
-      conn.models = ids.length ? sortModels(ids) : (conn.models.length ? conn.models : getPreset(conn.type).defaultModels.slice());
+      if (metaList.length) {
+        conn.modelMeta = sortMeta(metaList);
+        conn.models = conn.modelMeta.map((m) => m.id);
+      } else if (!conn.models.length) {
+        const defs = getPreset(conn.type).defaultModels;
+        conn.modelMeta = defs.map((d) => parseModelItem(d, conn.type));
+        conn.models = defs.slice();
+      }
       conn.lastError = "";
       conn.syncedAt = Date.now();
-      if (db.activeConnId === conn.id && conn.models.length && (!db.activeModel || !conn.models.includes(db.activeModel) || rankModel(db.activeModel) === 3)) {
+      if (db.activeConnId === conn.id && conn.models.length && (!db.activeModel || !conn.models.includes(db.activeModel))) {
         db.activeModel = conn.models[0];
       }
       store.save();

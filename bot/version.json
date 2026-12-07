@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.83",
+  "version": "25.2.2-glass.84",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa lỗi đơ/aborted khi stream code trong /ai, thêm nút Dừng phản hồi, tự lọc bỏ tin lỗi khỏi ngữ cảnh và tự ưu tiên / chuyển sang model hỗ trợ Vision khi đính kèm ảnh"
+    "Chia rõ 2 nhóm Miễn phí (Free) & Trả phí (Paid) theo dữ liệu thực tế từ xKiro / 9Router và sửa triệt để lỗi tự ép đổi sang model Claude khi chọn model khác hoặc đính kèm ảnh"
   ],
   "files": [
     "version.json",

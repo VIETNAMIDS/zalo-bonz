@@ -6,15 +6,7 @@
     "Khi giải thích hoặc viết code, trình bày gọn gàng, đặt toàn bộ mã nguồn trong fenced code block kèm tên ngôn ngữ (ví dụ ```js, ```python, ```html). " +
     "Không dùng ký tự trang trí thừa như %% hay tiêu đề rườm rà.";
 
-  const VISION_RE = /(gpt-4o|gpt-4\.1|gpt-5|o1|o3|o4|claude-3|claude-sonnet-4|claude-opus-4|gemini|grok-2-vision|grok-3|vision|vl|pixtral|multimodal)/i;
-
-  function rankMod(id) {
-    const s = String(id || "").toLowerCase();
-    if (/gpt-5|gpt-4\.1|gpt-4o(?!-audio)|claude-sonnet-4|claude-3-7|claude-3-5-sonnet|gemini-2\.5-flash|gemini-2\.5-pro|gemini-3/.test(s)) return 0;
-    if (/openai\/|anthropic\/|google\/gemini|deepseek/.test(s)) return 1;
-    if (VISION_RE.test(s) || /claude|gpt|gemini|grok|qwen/.test(s)) return 2;
-    return 3;
-  }
+  const VISION_RE = /(gpt-4o|gpt-4\.1|gpt-[56]|o[134]|claude-3|claude-sonnet|claude-opus|gemini|omni|vision|vl|pixtral|multimodal)/i;
 
   async function copyText(txt, btn) {
     try {
@@ -35,6 +27,17 @@
       userAv = document.querySelector(".nav__tabs__zalo img, #main-tab img, .zavatar-xxs img, .zavatar img")?.src || "";
     } catch {}
     return { botAv, userAv };
+  }
+
+  function getConnModels(conn) {
+    if (conn && Array.isArray(conn.modelMeta) && conn.modelMeta.length) return conn.modelMeta;
+    const raw = conn && Array.isArray(conn.models) && conn.models.length ? conn.models : ["gpt-4o-mini"];
+    return raw.map((id) => ({
+      id,
+      name: id,
+      tier: (id.endsWith(":free") || (conn && conn.type === "gemini")) ? "free" : "paid",
+      vision: VISION_RE.test(id)
+    }));
   }
 
   window.__rbInitAiUi = function ({ addMessage, entries, onBack, onOpenResources, onNotify }) {
@@ -81,6 +84,14 @@
       }
 
       let activeConn = conns.find((c) => c.id === st.activeConnId) || conns[0];
+      let currentModel = st.activeModel || "";
+      let tier = "all";
+      const initList = getConnModels(activeConn);
+      if (initList.some((m) => m.tier === "free") && initList.some((m) => m.tier === "paid")) {
+        const curObj = initList.find((m) => m.id === currentModel);
+        tier = curObj ? curObj.tier : "free";
+      }
+
       const { botAv, userAv } = getAvatars();
       const ico = (k, sz) => (window.__rbModelIcon ? window.__rbModelIcon(k, sz) : "");
 
@@ -92,6 +103,10 @@
             '<div><div class="rb-upd-title">Trợ lý AI (/ai)</div><div class="rb-r9-muted" data-csub>' + activeConn.name + '</div></div>' +
           '</div>' +
           '<div style="display:flex;gap:6px"><button type="button" class="rb-r9-btn" data-res>Kết nối</button><button type="button" class="rb-r9-btn" data-clr>Xoá chat</button></div>' +
+        '</div>' +
+        '<div class="rb-r9-row" style="margin-bottom:6px;gap:6px;flex-wrap:wrap">' +
+          '<div class="rb-ai-tiers" data-tiers></div>' +
+          '<span class="rb-r9-muted" data-tcount></span>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:1fr 0.85fr 1.55fr;gap:6px;margin-bottom:7px">' +
           '<select class="rb-r9-sel" data-conn>' + conns.map((c) => '<option value="' + c.id + '"' + (c.id === activeConn.id ? " selected" : "") + '>' + c.name + '</option>').join("") + '</select>' +
@@ -110,6 +125,8 @@
         '</div>' +
         '<div class="rb-back-row" style="gap:8px"><button type="button" class="rb-back-btn" data-res2>← Tài nguyên</button><button type="button" class="rb-back-btn" data-back>← Quay trở về</button></div>';
 
+      const tiersEl = card.querySelector("[data-tiers]");
+      const tcountEl = card.querySelector("[data-tcount]");
       const connSel = card.querySelector("[data-conn]");
       const modFind = card.querySelector("[data-mfind]");
       const modSel = card.querySelector("[data-mod]");
@@ -122,37 +139,71 @@
       const inp = card.querySelector("[data-inp]");
       const sendBtn = card.querySelector("[data-send]");
 
-      function sortedModels(conn) {
-        const raw = conn && conn.models && conn.models.length ? conn.models : ["gpt-4o-mini"];
-        return raw.slice().sort((a, b) => {
-          const ra = rankMod(a), rb = rankMod(b);
-          return ra !== rb ? ra - rb : a.localeCompare(b);
-        });
-      }
-
       function syncMeta() {
-        const m = modSel.value || "";
-        const vis = VISION_RE.test(m) ? " · Xem ảnh OK" : " · Chỉ văn bản";
-        cIco.innerHTML = ico(m || activeConn.type, 28);
-        cSub.textContent = activeConn.name + vis;
+        const list = getConnModels(activeConn);
+        const obj = list.find((m) => m.id === modSel.value);
+        const vis = obj ? obj.vision : VISION_RE.test(modSel.value);
+        const tierLbl = obj ? (obj.tier === "free" ? "Miễn phí" : "Trả phí") : "";
+        cIco.innerHTML = ico(modSel.value || activeConn.type, 28);
+        cSub.textContent = activeConn.name + (tierLbl ? (" · " + tierLbl) : "") + (vis ? " · Xem ảnh OK" : " · Chỉ chữ");
       }
 
-      function syncModelsDropdown() {
+      function paintTiers(all) {
+        const freeN = all.filter((m) => m.tier === "free").length;
+        const paidN = all.filter((m) => m.tier === "paid").length;
+        const tabs = [
+          { id: "free", label: "Miễn phí (" + freeN + ")" },
+          { id: "paid", label: "Trả phí (" + paidN + ")" },
+          { id: "all", label: "Tất cả (" + all.length + ")" }
+        ];
+        tiersEl.innerHTML = tabs.map((t) =>
+          '<button type="button" class="rb-r9d-fbtn ' + (tier === t.id ? "is-active" : "") + '" data-t="' + t.id + '">' + t.label + '</button>'
+        ).join("");
+        for (const b of tiersEl.querySelectorAll("[data-t]")) {
+          b.onclick = () => {
+            tier = b.getAttribute("data-t");
+            syncModelsDropdown(true);
+            api.setActive({ connId: connSel.value, model: modSel.value });
+          };
+        }
+      }
+
+      function syncModelsDropdown(fromUserTier) {
         activeConn = conns.find((c) => c.id === connSel.value) || conns[0];
-        const all = sortedModels(activeConn);
+        const all = getConnModels(activeConn);
+        paintTiers(all);
+        const byTier = tier === "all" ? all : all.filter((m) => m.tier === tier);
+        const pool = byTier.length ? byTier : all;
         const q = modFind.value.trim().toLowerCase();
-        const list = q ? all.filter((m) => m.toLowerCase().includes(q)) : all;
-        const shown = list.length ? list : all;
-        let chosen = shown.includes(modSel.value) ? modSel.value : (shown.includes(st.activeModel) ? st.activeModel : shown[0]);
-        if (!modFind.value && rankMod(chosen) === 3 && rankMod(shown[0]) < 3) chosen = shown[0];
-        modSel.innerHTML = shown.map((m) => '<option value="' + m + '"' + (m === chosen ? " selected" : "") + '>' + (VISION_RE.test(m) ? "👁 " : "") + m + '</option>').join("");
+        const filtered = q ? pool.filter((m) => m.id.toLowerCase().includes(q) || (m.name || "").toLowerCase().includes(q)) : pool;
+        const shown = filtered.length ? filtered : pool;
+        if (shown.some((m) => m.id === currentModel)) {
+          modSel.value = currentModel;
+        } else if (!fromUserTier && shown.some((m) => m.id === st.activeModel)) {
+          currentModel = st.activeModel;
+        } else {
+          currentModel = shown[0] ? shown[0].id : "";
+        }
+        modSel.innerHTML = shown.map((m) =>
+          '<option value="' + m.id + '"' + (m.id === currentModel ? " selected" : "") + '>' + (m.vision ? "👁 " : "") + m.id + '</option>'
+        ).join("");
+        modSel.value = currentModel;
+        tcountEl.textContent = shown.length + "/" + all.length + " model";
         syncMeta();
       }
-      syncModelsDropdown();
+      syncModelsDropdown(false);
 
-      modFind.oninput = syncModelsDropdown;
-      connSel.onchange = async () => { syncModelsDropdown(); await api.setActive({ connId: connSel.value, model: modSel.value }); };
-      modSel.onchange = async () => { syncMeta(); await api.setActive({ connId: connSel.value, model: modSel.value }); };
+      modFind.oninput = () => syncModelsDropdown(false);
+      connSel.onchange = async () => {
+        currentModel = "";
+        syncModelsDropdown(false);
+        await api.setActive({ connId: connSel.value, model: modSel.value });
+      };
+      modSel.onchange = async () => {
+        currentModel = modSel.value;
+        syncMeta();
+        await api.setActive({ connId: connSel.value, model: currentModel });
+      };
 
       function paintThumbs() {
         thumbs.replaceChildren();
@@ -166,34 +217,33 @@
         });
       }
 
-      function ensureVisionModel() {
-        if (VISION_RE.test(modSel.value)) return "";
-        const all = sortedModels(activeConn);
-        const visMod = all.find((m) => VISION_RE.test(m));
-        if (visMod) {
-          modFind.value = "";
-          syncModelsDropdown();
-          modSel.value = visMod;
-          syncMeta();
-          api.setActive({ connId: connSel.value, model: visMod });
-          return " · Đã tự chuyển sang " + visMod + " để đọc ảnh";
-        }
-        return " · Lưu ý: model hiện tại có thể không đọc được ảnh";
-      }
-
       function addImg(url) {
         if (!url) return;
         if (pendingImgs.length >= 4) pendingImgs.shift();
         pendingImgs.push(url);
         paintThumbs();
-        const note = ensureVisionModel();
-        stat.textContent = "Đã đính kèm " + pendingImgs.length + " ảnh" + note + ".";
+        const obj = getConnModels(activeConn).find((m) => m.id === currentModel);
+        const vis = obj ? obj.vision : VISION_RE.test(currentModel);
+        if (!vis) {
+          const freeVis = getConnModels(activeConn).find((m) => m.tier === "free" && m.vision);
+          stat.innerHTML = "Đã đính kèm ảnh. Model đang chọn có thể không xem được ảnh" + (freeVis ? ' — <a href="#" data-swvis style="color:#38bdf8;text-decoration:underline">Dùng ' + freeVis.id + ' (Free)</a>' : ".");
+          const lnk = stat.querySelector("[data-swvis]");
+          if (lnk && freeVis) lnk.onclick = (ev) => {
+            ev.preventDefault();
+            tier = "free"; currentModel = freeVis.id; modFind.value = "";
+            syncModelsDropdown(true);
+            api.setActive({ connId: connSel.value, model: currentModel });
+            stat.textContent = "Đã chuyển sang " + currentModel + " (Free · Xem ảnh).";
+          };
+        } else {
+          stat.textContent = "Đã đính kèm " + pendingImgs.length + " ảnh · Sẵn sàng gửi tới " + currentModel;
+        }
       }
 
       function paintHistory() {
         log.replaceChildren();
         if (!history.length) {
-          log.innerHTML = '<div class="rb-r9-muted" style="text-align:center;padding:12px">Sẵn sàng hỗ trợ viết code, giải thích lỗi và phân tích ảnh chụp màn hình (<b>Chụp</b> / <b>Ảnh</b> / <b>Ctrl+V</b>).</div>';
+          log.innerHTML = '<div class="rb-r9-muted" style="text-align:center;padding:12px">Chọn chế độ <b>Miễn phí</b> hoặc <b>Trả phí</b> phía trên rồi đặt câu hỏi, viết code hoặc gửi ảnh chụp màn hình.</div>';
           return;
         }
         for (const msg of history) {
@@ -289,23 +339,19 @@
 
       async function sendPrompt() {
         if (busy) {
-          if (activeReqId && api.cancelChat) {
-            await api.cancelChat(activeReqId);
-            stat.textContent = "Đã dừng phản hồi.";
-          }
+          if (activeReqId && api.cancelChat) { await api.cancelChat(activeReqId); stat.textContent = "Đã dừng phản hồi."; }
           return;
         }
         const text = inp.value.trim();
         if (!text && !pendingImgs.length) return;
         const imgs = pendingImgs.splice(0, pendingImgs.length);
         paintThumbs();
-        if (imgs.length) ensureVisionModel();
 
         busy = true;
         sendBtn.textContent = "Dừng";
         sendBtn.className = "rb-r9-btn is-danger";
         inp.value = "";
-        const usedModel = modSel.value;
+        const usedModel = modSel.value || currentModel;
         stat.textContent = "Đang gọi " + usedModel + "...";
         history.push({ role: "user", content: text || "Phân tích hình ảnh này.", images: imgs });
         const botMsg = { role: "assistant", content: "", model: usedModel || activeConn.type, isError: false };
@@ -343,8 +389,8 @@
 
         if (!res || !res.ok) {
           botMsg.isError = true;
-          botMsg.content = "Lỗi: " + (res && res.error ? res.error : "Kết nối bị gián đoạn. Thử chọn model khác (GPT-4o / Gemini / Claude).");
-          stat.textContent = "Yêu cầu bị gián đoạn — bạn có thể đổi model phía trên rồi thử lại.";
+          botMsg.content = "Lỗi: " + (res && res.error ? res.error : "Kết nối bị gián đoạn.");
+          stat.textContent = "Nếu chọn nhầm model Trả phí, hãy chuyển sang tab Miễn phí phía trên.";
         } else {
           if (!botMsg.content && res.text) botMsg.content = res.text;
           if (!botMsg.content) { botMsg.isError = true; botMsg.content = "(Đã dừng hoặc model chưa trả về nội dung)"; }
