@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.78",
+  "version": "25.2.2-glass.79",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thu gọn kho AI tập trung trước vào Google Gemini (7 model) & ChatGPT/OpenAI (8 model) với logo thương hiệu riêng, giao diện ngay trong đoạn chat và gắn API nhanh"
+    "Nâng cấp giao diện thẻ model Gemini & ChatGPT với banner màu thương hiệu, logo nổi bật, mô tả đầu mục và nút chọn rõ ràng ngay trong đoạn chat"
   ],
   "files": [
     "version.json",

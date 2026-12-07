@@ -27,22 +27,27 @@
     ).join("");
 
     const cardsHtml = shown.map((m) => {
-      const ico = window.__rbModelIcon ? window.__rbModelIcon(m, 30) : "";
+      const ico = window.__rbModelIcon ? window.__rbModelIcon(m, 22) : "";
+      const isOai = m.provider === "openai";
+      const brandLabel = isOai ? "ChatGPT" : "Gemini";
+      const eyebrow = isOai ? "OPENAI CHATGPT" : "GOOGLE GEMINI";
       return (
         '<div class="rb-r9d-mcard">' +
-          '<div class="rb-r9-row">' +
-            '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
-              ico +
-              '<div style="min-width:0">' +
-                '<div class="rb-r9-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + m.name + '</div>' +
-                '<div class="rb-r9d-mtag">' + (m.tag || m.provider) + '</div>' +
-              '</div>' +
-            '</div>' +
-            '<span class="rb-r9-pill ' + (m.ready ? "is-on" : "is-warn") + '">' + (m.ready ? "Sẵn sàng" : "Thiếu Key") + '</span>' +
+          '<div class="rb-mcard-banner ' + (isOai ? "is-openai" : "is-gemini") + '">' +
+            '<div class="rb-mcard-eyebrow">' + eyebrow + '</div>' +
+            '<div class="rb-mcard-brand">' + ico + '<span>' + brandLabel + '</span></div>' +
           '</div>' +
-          '<div class="rb-r9-muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><code>' + m.id + '</code></div>' +
-          '<div class="rb-r9-row" style="margin-top:auto">' +
-            '<button type="button" class="rb-r9-btn ' + (m.ready ? "is-primary" : "") + '" style="flex:1" data-use="' + m.id + '" data-prov="' + m.provider + '" data-rdy="' + (m.ready ? "1" : "0") + '">' + (m.ready ? "Chat ngay" : "Gắn Key " + m.provider) + '</button>' +
+          '<div class="rb-mcard-body">' +
+            '<div class="rb-r9-row">' +
+              '<div class="rb-r9-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + m.name + '</div>' +
+              '<span class="rb-r9-pill ' + (m.ready ? "is-on" : "is-warn") + '">' + (m.ready ? "Sẵn sàng" : "Thiếu Key") + '</span>' +
+            '</div>' +
+            '<div class="rb-r9-muted" style="font-size:10.5px"><code>' + m.id + '</code></div>' +
+            '<div class="rb-mcard-checks">' +
+              '<div class="rb-mcard-chk"><i>✓</i><span>' + (m.tag || brandLabel) + '</span></div>' +
+              '<div class="rb-mcard-chk"><i>✓</i><span>' + (isOai ? "Dùng OpenAI API Key (sk-...)" : "Dùng Google AI Studio Key (AIza...)") + '</span></div>' +
+            '</div>' +
+            '<button type="button" class="rb-r9-btn ' + (m.ready ? "is-primary" : "") + '" style="width:100%;margin-top:auto" data-use="' + m.id + '" data-prov="' + m.provider + '" data-rdy="' + (m.ready ? "1" : "0") + '">' + (m.ready ? "Chat ngay" : "Gắn Key " + brandLabel) + '</button>' +
           '</div>' +
         '</div>'
       );

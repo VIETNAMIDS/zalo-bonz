@@ -210,29 +210,77 @@
 .rb-r9d-mgrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  max-height: 270px;
+  gap: 10px;
+  max-height: 310px;
   overflow-y: auto;
   padding-right: 2px;
 }
 .rb-r9d-mcard {
-  padding: 9px 10px;
-  border-radius: 11px;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  background: rgba(15, 22, 38, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.rb-r9d-mcard:hover {
+  border-color: rgba(56, 189, 248, 0.5);
+  transform: translateY(-1px);
+}
+.rb-mcard-banner {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.rb-mcard-banner.is-gemini {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(168, 85, 247, 0.2));
+}
+.rb-mcard-banner.is-openai {
+  background: linear-gradient(135deg, rgba(16, 163, 127, 0.24), rgba(5, 150, 105, 0.18));
+}
+.rb-mcard-eyebrow {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.65);
+}
+.rb-mcard-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.rb-mcard-body {
+  padding: 10px 11px 11px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  flex: 1;
 }
-.rb-r9d-mcard:hover {
-  border-color: rgba(56, 189, 248, 0.45);
+.rb-mcard-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 4px;
 }
-.rb-r9d-mtag {
-  font-size: 10.5px;
-  color: rgba(148, 163, 184, 0.88);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.rb-mcard-chk {
+  font-size: 11px;
+  color: rgba(203, 213, 225, 0.8);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.rb-mcard-chk i {
+  font-style: normal;
+  color: #38bdf8;
+  font-weight: 700;
 }
 .rb-r9-acc {
   padding: 8px 10px;
