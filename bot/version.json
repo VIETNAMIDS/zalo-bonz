@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.63",
+  "version": "25.2.2-glass.64",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Gọn hóa danh sách Tin nhắn media (chỉ hiển thị avatar, tên nhóm và dung lượng đã chiếm) & sửa thanh tiến trình % Đồng bộ hiển thị trực tiếp trong Bot local từ wiGx"
+    "Thiết kế lại cửa sổ cập nhật (_apply_update) theo phong cách Apple Liquid Glass kèm logo ruaxbonz xoay tròn, vòng sáng, thanh tiến trình gradient và sửa lỗi mất chữ '&'"
   ],
   "files": [
     "version.json",
@@ -14,6 +14,7 @@
     "bot/patcher/move-ipc.js",
     "bot/patcher/clean-ipc.js",
     "bot/patcher/updater-ipc.js",
+    "bot/patcher/updater-ui.ps1",
     "bot/patcher/main-glass-css-a.js",
     "bot/patcher/main-glass-css-b.js",
     "bot/patcher/main-glass.js",
