@@ -212,22 +212,28 @@
       const nowD = new Date();
       const stamp = String(nowD.getHours()).padStart(2, "0") + ":" + String(nowD.getMinutes()).padStart(2, "0") + " - " + String(nowD.getDate()).padStart(2, "0") + "/" + String(nowD.getMonth() + 1).padStart(2, "0") + "/" + nowD.getFullYear();
 
+      const av = window.__rbAvatar || "";
       const html =
-        '<div class="rb-st-sec"><div class="rb-st-lbl">Dữ liệu ruaxbonz</div><div class="rb-st-box" style="padding:12px">' +
-          '<div style="font-size:22px;font-weight:800;color:#38bdf8;margin-bottom:8px">' + fmtSize(totalBytes) + '</div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
-            '<div><div style="font-size:11px;color:#94a3b8">Vị trí lưu trữ</div><div style="font-size:12.5px;font-weight:700;color:#f8fafc">' + drvPath + '</div></div>' +
-            '<button type="button" class="rb-st-btn-no" data-dchg style="padding:5px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">Thay đổi</button>' +
+        '<div class="rb-st-sec"><div class="rb-st-box" style="padding:14px;background:linear-gradient(155deg,rgba(255,255,255,.08),rgba(56,189,248,.04));border-color:rgba(255,255,255,.15)">' +
+          '<div class="rb-rm-hero" style="margin-bottom:10px;padding-bottom:10px">' +
+            '<div class="rb-rm-orb"><i></i>' + (av ? '<img src="' + av + '" alt="ruaxbonz">' : '') + '</div>' +
+            '<div><div class="rb-rm-htitle">Dữ liệu ruaxbonz</div><div class="rb-rm-hsub">Apple Liquid Glass · Quản lý bộ nhớ</div></div>' +
+            '<span class="rb-rm-pill">Siêu gọn · An toàn</span>' +
           '</div>' +
-          '<div class="rb-st-dbar"><i style="width:' + pZ.toFixed(1) + '%;background:#0a84ff"></i><i style="width:' + pO.toFixed(1) + '%;background:#00bcd4"></i></div>' +
+          '<div style="font-size:26px;font-weight:800;margin-bottom:10px;background:linear-gradient(135deg,#60a5fa,#38bdf8,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent">' + fmtSize(totalBytes) + '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:10px;background:rgba(8,12,24,.5);border:1px solid rgba(255,255,255,.08);margin-bottom:9px">' +
+            '<div><div style="font-size:10.5px;color:#94a3b8">Vị trí lưu trữ</div><div style="font-size:12.5px;font-weight:700;color:#f8fafc">' + drvPath + '</div></div>' +
+            '<button type="button" data-dchg style="padding:5px 13px;border-radius:999px;font-size:11.5px;font-weight:600;cursor:pointer;background:rgba(56,189,248,.16);border:1px solid rgba(125,211,252,.35);color:#e0f2fe">Thay đổi</button>' +
+          '</div>' +
+          '<div class="rb-st-dbar"><i style="width:' + pZ.toFixed(1) + '%;background:linear-gradient(90deg,#2563eb,#38bdf8)"></i><i style="width:' + pO.toFixed(1) + '%;background:linear-gradient(90deg,#06b6d4,#67e8f9)"></i></div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#cbd5e1;margin-top:6px">' +
-            '<span style="display:flex;gap:12px"><span><b style="color:#0a84ff">■</b> Zalo</span><span><b style="color:#00bcd4">■</b> Ứng dụng khác</span></span>' +
+            '<span style="display:flex;gap:12px"><span><b style="color:#38bdf8">■</b> Zalo</span><span><b style="color:#22d3ee">■</b> Ứng dụng khác</span></span>' +
             '<span>' + fmtSize(dFree) + ' trống</span>' +
           '</div>' +
         '</div></div>' +
         '<div class="rb-st-sec"><div class="rb-st-box">' +
-          '<div class="rb-st-row" data-dmedia><div><div style="font-weight:600">Tin nhắn media</div><div style="font-size:10.5px;color:#94a3b8">Ảnh, video, file và tệp ghi âm lưu trên máy</div></div><span class="rb-st-val">' + fmtSize(mediaBytes) + chev + '</span></div>' +
-          '<div class="rb-st-row" style="cursor:default"><div><div style="font-weight:600">Dữ liệu khác</div><div style="font-size:10.5px;color:#94a3b8">Bộ nhớ đệm và dữ liệu vận hành ứng dụng</div></div><span class="rb-st-val">' + fmtSize(otherBytes) + '</span></div>' +
+          '<div class="rb-st-row" data-dmedia><div style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:9px;background:rgba(56,189,248,.14);border:1px solid rgba(125,211,252,.25);display:grid;place-items:center;color:#7dd3fc">🖼</span><div><div style="font-weight:600">Tin nhắn media</div><div style="font-size:10.5px;color:#94a3b8">Ảnh, video, file và tệp ghi âm lưu trên máy</div></div></div><span class="rb-st-val">' + fmtSize(mediaBytes) + chev + '</span></div>' +
+          '<div class="rb-st-row" style="cursor:default"><div style="display:flex;align-items:center;gap:10px"><span style="width:30px;height:30px;border-radius:9px;background:rgba(167,139,250,.14);border:1px solid rgba(196,181,253,.25);display:grid;place-items:center;color:#c4b5fd">🗄</span><div><div style="font-weight:600">Dữ liệu khác</div><div style="font-size:10.5px;color:#94a3b8">Bộ nhớ đệm và dữ liệu vận hành ứng dụng</div></div></div><span class="rb-st-val">' + fmtSize(otherBytes) + '</span></div>' +
         '</div></div>' +
         '<div style="font-size:11px;color:#94a3b8;margin-top:8px">Cập nhật lần cuối lúc ' + stamp + '. <span data-dref style="color:#38bdf8;cursor:pointer;font-weight:600">' + (ex.resRefreshing ? "Đang tính lại…" : "Làm mới") + '</span></div>';
 

@@ -221,11 +221,23 @@ function 注入主界面玻璃(html, avatarDataUri) {
     }, true);
     setTimeout(() => { if (!syncUi()) inp.focus(); }, 60);
   }
+  function enhanceResOverview() {
+    const ov = document.querySelector(".disk-overview-container");
+    if (!ov || ov.querySelector(".rb-rm-hero")) return;
+    const h = document.createElement("div");
+    h.className = "rb-rm-hero";
+    h.innerHTML =
+      '<div class="rb-rm-orb"><i></i>' + (AVATAR ? '<img src="' + AVATAR + '" alt="ruaxbonz">' : '') + '</div>' +
+      '<div><div class="rb-rm-htitle">Dữ liệu ruaxbonz</div><div class="rb-rm-hsub">Apple Liquid Glass · Quản lý bộ nhớ</div></div>' +
+      '<span class="rb-rm-pill">Siêu gọn · Bảo mật</span>';
+    ov.prepend(h);
+  }
   window.addEventListener("DOMContentLoaded", () => {
     renderWelcomeHero();
     enhanceLockScreen();
+    enhanceResOverview();
     setInterval(renderWelcomeHero, 1200);
-    setInterval(enhanceLockScreen, 180);
+    setInterval(() => { enhanceLockScreen(); enhanceResOverview(); }, 180);
   });
 })();
 </script>`;

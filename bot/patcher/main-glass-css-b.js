@@ -307,4 +307,75 @@ module.exports = `    padding: 4px 12px;
     color: #93c5fd !important; text-decoration: none !important; font-size: 12.5px !important; font-weight: 600 !important;
     padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
   }
+
+  html body .disk-overview-container {
+    width: auto !important; margin: 4px 16px 14px !important; padding: 18px 20px !important; border-radius: 22px !important;
+    background: linear-gradient(155deg, rgba(255,255,255,.09) 0%, rgba(56,189,248,.04) 55%, rgba(255,255,255,.02) 100%) !important;
+    backdrop-filter: blur(24px) saturate(165%) !important; -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+    border: 1px solid rgba(255,255,255,.16) !important;
+    box-shadow: 0 20px 44px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22) !important;
+  }
+  html body .rb-rm-hero {
+    display: flex; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 14px;
+    border-bottom: 1px solid rgba(255,255,255,.10);
+  }
+  html body .rb-rm-orb {
+    position: relative; width: 46px; height: 46px; display: grid; place-items: center; flex-shrink: 0;
+  }
+  html body .rb-rm-orb i {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.08); border-top-color: #38bdf8; border-right-color: #a78bfa;
+    animation: rb-lk-spin 2.2s linear infinite; box-shadow: 0 0 14px rgba(56,189,248,.35);
+  }
+  html body .rb-rm-orb img {
+    width: 34px; height: 34px; border-radius: 50%; object-fit: cover; position: relative; z-index: 2;
+    border: 1px solid rgba(220,200,255,.55);
+  }
+  html body .rb-rm-htitle {
+    font-size: 14.5px; font-weight: 800; letter-spacing: .2px;
+    background: linear-gradient(135deg, #fff 0%, #bae6fd 60%, #ddd6fe 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  html body .rb-rm-hsub { font-size: 11px; color: rgba(148,163,184,.9); margin-top: 2px; }
+  html body .rb-rm-pill {
+    margin-left: auto; font-size: 10.5px; font-weight: 700; color: #bae6fd; padding: 4px 10px;
+    border-radius: 999px; background: rgba(14,165,233,.15); border: 1px solid rgba(125,211,252,.32); white-space: nowrap;
+  }
+  html body .disk-overview-container .zalo-usage-amount__amount {
+    font-size: 32px !important; font-weight: 800 !important; letter-spacing: -.4px; margin-bottom: 14px !important;
+    background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 55%, #a78bfa 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  html body .disk-overview-container .storage-drive-location-section-container {
+    width: 100% !important; padding: 10px 13px; border-radius: 14px; box-sizing: border-box;
+    background: rgba(8,12,24,.48); border: 1px solid rgba(255,255,255,.09); margin-bottom: 12px !important;
+  }
+  html body .disk-overview-container .migrate-drive-button {
+    border-radius: 999px !important; padding: 4px 14px !important; font-weight: 600 !important;
+    background: rgba(56,189,248,.16) !important; border: 1px solid rgba(125,211,252,.35) !important; color: #e0f2fe !important;
+  }
+  html body .disk-overview-container .migrate-drive-button:hover {
+    background: rgba(56,189,248,.28) !important; transform: translateY(-1px);
+  }
+  html body .disk-overview-container .disk-usage-chart {
+    width: 100% !important; height: 11px !important; border-radius: 999px !important;
+    background: rgba(148,163,184,.20) !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); margin: 6px 0 8px !important;
+  }
+  html body .disk-overview-container .disk-usage-chart > .zalo-usage {
+    background: linear-gradient(90deg, #2563eb, #38bdf8) !important; box-shadow: 0 0 10px rgba(56,189,248,.5);
+  }
+  html body .disk-overview-container .disk-usage-chart > .another-app-usage {
+    background: linear-gradient(90deg, #06b6d4, #67e8f9) !important;
+  }
+  html body .setting-section-content:has(.resource-group-wrapper) {
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+  }
+  html body .resource-group-wrapper {
+    border-radius: 16px !important; padding: 14px 16px !important;
+    background: rgba(255,255,255,.06) !important; border: 1px solid rgba(255,255,255,.12) !important;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14) !important; transition: background .16s ease, border-color .16s ease, transform .16s ease;
+  }
+  html body .resource-group-wrapper:hover {
+    background: rgba(255,255,255,.10) !important; border-color: rgba(125,211,252,.30) !important;
+  }
 `;

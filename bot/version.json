@@ -1,14 +1,11 @@
 {
-  "version": "25.2.2-glass.59",
+  "version": "25.2.2-glass.60",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Mở rộng lệnh 'setting account' thành 5 tab đầy đủ, nối 100% API thật của Zalo:",
-    "(3) Quyền riêng tư: Ngày sinh, Trạng thái truy cập, Đã xem, Cho phép nhắn/gọi, Danh sách chặn (Bỏ chặn real), Tìm qua SĐT và 4 nguồn kết bạn",
-    "(4) Đồng bộ tin nhắn: Nút Đồng bộ ngay real, Gợi ý đồng bộ và Hiện % tiến trình đồng bộ",
-    "(5) Quản lý dữ liệu: Dung lượng Zalo thật, vị trí ổ đĩa + nút Thay đổi, Tin nhắn media, Dữ liệu khác & Làm mới"
+    "Thiết kế lại giao diện Quản lý dữ liệu (cả Cài đặt Zalo gốc lẫn tab 5. Dữ liệu trong Bot) phong cách Apple Liquid Glass với logo ruaxbonz xoay, thanh dung lượng phát sáng và nút Thay đổi pill"
   ],
   "files": [
     "version.json",
