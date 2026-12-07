@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "files": [
+    "gemini.svg",
+    "openai.svg",
+    "ai-hub.svg",
+    "claude.svg",
+    "zalo.svg",
+    "telegram.svg"
+  ]
+}

@@ -44,6 +44,7 @@
       }
 
       const st = await api.status().catch((e) => ({ ok: false, error: String(e) }));
+      if (st && st.icons && window.__rbSyncIcons) window.__rbSyncIcons(st.icons);
       if (!st || !st.installed || !st.activated) {
         card.innerHTML =
           '<div class="rb-upd-head"><span class="rb-upd-title">Trợ lý AI (/ai)</span><span class="rb-r9-pill is-warn">Chưa kích hoạt</span></div>' +

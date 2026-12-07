@@ -30,18 +30,21 @@
     }
 
     function draw(initMsg) {
+      if (cur && cur.icons && window.__rbSyncIcons) window.__rbSyncIcons(cur.icons);
       const running = !!cur.running;
       const ver = cur.engineVersion ? ("v" + cur.engineVersion) : "";
       const modCount = cur.models ? cur.models.length : 15;
       const accCount = cur.accounts ? cur.accounts.length : 0;
       const avSrc = getBotAv();
-      const avHtml = '<div class="rb-r9-avorb">' + (avSrc ? '<img src="' + avSrc + '" alt="avatar">' : 'AI') + '<span class="rb-r9-avbadge">AI</span></div>';
+      const hubIco = (window.__rbModelIcon && window.__rbIconMap && window.__rbIconMap["ai-hub"])
+        ? window.__rbModelIcon("ai-hub", 34)
+        : '<div class="rb-r9-avorb">' + (avSrc ? '<img src="' + avSrc + '" alt="avatar">' : 'AI') + '<span class="rb-r9-avbadge">AI</span></div>';
 
       card.innerHTML =
         '<div class="rb-upd-head">' +
           '<div style="display:flex;align-items:center;gap:9px">' +
-            avHtml +
-            '<div><div class="rb-upd-title">Gemini &amp; ChatGPT ' + ver + '</div><div class="rb-r9-muted">' + modCount + ' model · Gắn API nhanh · Chạy trong chat</div></div>' +
+            hubIco +
+            '<div><div class="rb-upd-title">Gemini &amp; ChatGPT ' + ver + '</div><div class="rb-r9-muted">' + (cur.installDir ? ('Ổ cài: ' + cur.installDir + ' · ') : '') + modCount + ' model</div></div>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:6px">' +
             '<span class="rb-r9-pill ' + (running ? "is-on" : "is-warn") + '">' + (running ? ("API :" + cur.port) : "Tạm dừng") + '</span>' +

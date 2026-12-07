@@ -10,7 +10,10 @@
     return window.__rbAvatar || "";
   }
 
-  function orbHtml(badge) {
+  function orbHtml(key, badge) {
+    if (window.__rbModelIcon && window.__rbIconMap && window.__rbIconMap[key]) {
+      return window.__rbModelIcon(key, 32);
+    }
     const src = getBotAv();
     const img = src ? '<img src="' + src + '" alt="avatar">' : badge;
     return '<div class="rb-r9-avorb">' + img + '<span class="rb-r9-avbadge">' + badge + '</span></div>';
@@ -54,6 +57,7 @@
 
       card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Tài nguyên</span><span class="rb-r9-pill">Đang kiểm tra…</span></div>';
       const st = await api.status().catch((e) => ({ ok: false, error: String(e) }));
+      if (st && st.icons && window.__rbSyncIcons) window.__rbSyncIcons(st.icons);
       renderContent(card, st);
       scrollBottom();
     }
@@ -67,9 +71,10 @@
       const pillCls = running ? "is-on" : (installed ? "" : "is-warn");
       const pillTxt = running ? ("API :" + (st.port || 20128)) : (installed ? "Đã tạm dừng" : "Chưa kích hoạt");
 
+      if (st && st.icons && window.__rbSyncIcons) window.__rbSyncIcons(st.icons);
       card.innerHTML =
         '<div class="rb-upd-head">' +
-          '<div style="display:flex;align-items:center;gap:9px">' + orbHtml("HUB") + '<span class="rb-upd-title">Tài nguyên</span></div>' +
+          '<div style="display:flex;align-items:center;gap:9px">' + orbHtml("ai-hub", "HUB") + '<span class="rb-upd-title">Tài nguyên</span></div>' +
           '<span class="rb-r9-pill ' + pillCls + '">' + pillTxt + '</span>' +
         '</div>' +
         '<div class="rb-r9-stat" data-stat style="margin-bottom:2px"></div>' +
@@ -87,12 +92,12 @@
       hubRow.className = "rb-cln-opt";
       hubRow.innerHTML =
         '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
-          orbHtml("AI") +
+          orbHtml("gemini", "AI") +
           '<div style="min-width:0">' +
             '<strong>Gemini &amp; ChatGPT AI</strong>' +
             '<small>' + (installed
-              ? ('Bấm để mở ngay trong chat · ' + modCount + ' model · ' + accCount + ' API Key · ' + (running ? 'Đang chạy ngầm' : 'Đang tắt'))
-              : 'Chưa kích hoạt · Bấm để tải gói Gemini & ChatGPT chạy ngầm') + '</small>' +
+              ? ('Lưu tại ' + (st.installDir || "") + ' · ' + modCount + ' model · ' + accCount + ' Key · ' + (running ? 'Đang chạy ngầm' : 'Tạm dừng'))
+              : 'Chưa kích hoạt · Bấm để tải model & iconapp về ' + (st && st.installDir ? st.installDir : "ổ cài Zalo")) + '</small>' +
           '</div>' +
         '</div>' +
         (installed ? chev : '<span class="rb-r9-pill is-on" style="flex:none">Kích hoạt</span>');
@@ -138,7 +143,7 @@
       aiRow.className = "rb-cln-opt";
       aiRow.innerHTML =
         '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
-          orbHtml("AI") +
+          orbHtml("openai", "AI") +
           '<div style="min-width:0">' +
             '<strong>Trợ lý AI (/ai)</strong>' +
             '<small>Chat trực tiếp với Google Gemini &amp; ChatGPT ngay trong Zalo</small>' +

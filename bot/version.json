@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.79",
+  "version": "25.2.2-glass.80",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Nâng cấp giao diện thẻ model Gemini & ChatGPT với banner màu thương hiệu, logo nổi bật, mô tả đầu mục và nút chọn rõ ràng ngay trong đoạn chat"
+    "Tạo thư mục iconapp/ tự tải file icon thật (gemini, openai, ai-hub...) và lưu model/ + iconapp/ trực tiếp vào ổ đĩa cài đặt Zalo người dùng đã chọn thay vì ổ C AppData"
   ],
   "files": [
     "version.json",
