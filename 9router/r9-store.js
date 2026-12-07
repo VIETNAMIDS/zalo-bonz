@@ -32,7 +32,8 @@ function createStore(dataDir) {
           ]
         }
       ],
-      stats: { totalReq: 0, okReq: 0, errReq: 0 }
+      stats: { totalReq: 0, okReq: 0, errReq: 0 },
+      logs: []
     };
   }
 
@@ -49,6 +50,7 @@ function createStore(dataDir) {
     if (!Array.isArray(state.combos) || !state.combos.length) state.combos = def.combos;
     if (!state.localApiKey) state.localApiKey = genKey();
     if (!state.stats) state.stats = { totalReq: 0, okReq: 0, errReq: 0 };
+    if (!Array.isArray(state.logs)) state.logs = [];
     return state;
   }
 
@@ -144,6 +146,19 @@ function createStore(dataDir) {
     save();
   }
 
+  function addLog(entry) {
+    ensureLoaded();
+    state.logs.unshift(Object.assign({ ts: Date.now() }, entry));
+    if (state.logs.length > 40) state.logs.length = 40;
+    save();
+  }
+
+  function clearLogs() {
+    ensureLoaded();
+    state.logs = [];
+    save();
+  }
+
   return {
     dbPath,
     get: ensureLoaded,
@@ -153,7 +168,9 @@ function createStore(dataDir) {
     upsertAccount,
     removeAccount,
     saveCombo,
-    removeCombo
+    removeCombo,
+    addLog,
+    clearLogs
   };
 }
 

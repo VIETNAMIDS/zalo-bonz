@@ -25,6 +25,7 @@ const R9_PRELOAD_SNIPPET = "\n" + R9_PRELOAD_MARKER + "\n" + String.raw`try {
       testAccount: (id) => _rbRE.ipcRenderer.invoke("rb-r9-acc-test", id),
       saveCombo: (combo) => _rbRE.ipcRenderer.invoke("rb-r9-combo-save", combo),
       removeCombo: (id) => _rbRE.ipcRenderer.invoke("rb-r9-combo-del", id),
+      clearLogs: () => _rbRE.ipcRenderer.invoke("rb-r9-clear-logs"),
       chat: (payload) => _rbRE.ipcRenderer.invoke("rb-r9-chat", payload),
       openUrl: (url) => _rbRE.ipcRenderer.invoke("rb-r9-open-url", url),
       onProgress: (cb) => _on("rb-r9-progress", cb),
@@ -238,6 +239,10 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
     });
     _rIpc.handle("rb-r9-combo-del", async (_ev, id) => {
       try { const eng = _rRequireEngine(); eng.removeCombo(id); return Object.assign({ installed: true }, eng.getState()); }
+      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
+    });
+    _rIpc.handle("rb-r9-clear-logs", async () => {
+      try { const eng = _rRequireEngine(); return Object.assign({ installed: true }, eng.clearLogs()); }
       catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
     });
     _rIpc.handle("rb-r9-chat", async (_ev, payload) => {

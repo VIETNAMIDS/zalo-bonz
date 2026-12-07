@@ -99,6 +99,7 @@ function createProxy({ store }) {
   async function executeCompletion(body, { onDelta, rawHttpRes } = {}) {
     const db = store.get();
     db.stats.totalReq += 1;
+    const t0 = Date.now();
     const targets = resolveTargets(body.model);
     let lastErr = "Chưa có tài khoản provider khả dụng";
 
@@ -124,7 +125,7 @@ function createProxy({ store }) {
           acc.lastError = "";
           acc.cooldownUntil = 0;
           db.stats.okReq += 1;
-          store.save();
+          store.addLog({ status: 200, model: tgt.provider + "/" + tgt.model, provider: tgt.provider, account: acc.label, ms: Date.now() - t0 });
 
           if (rawHttpRes && reqSpec.format === "openai") {
             rawHttpRes.writeHead(upRes.statusCode, {
@@ -199,7 +200,7 @@ function createProxy({ store }) {
       }
     }
     db.stats.errReq += 1;
-    store.save();
+    store.addLog({ status: 502, model: String(body.model || "auto"), provider: "router", account: "-", ms: Date.now() - t0, error: lastErr });
     throw new Error(lastErr);
   }
 

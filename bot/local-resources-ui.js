@@ -3,6 +3,7 @@
 
   window.__rbInitResourcesUi = function ({ addMessage, entries, onBack, onOpenAi, onNotify }) {
     const api = window.rbResources;
+    const chev = '<svg class="rb-cln-chev" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
 
     function scrollBottom() {
       if (entries) entries.scrollTop = entries.scrollHeight;
@@ -35,7 +36,7 @@
         return;
       }
 
-      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Trung tâm Tài nguyên (/tainguyen)</span><span class="rb-r9-pill">Đang kiểm tra…</span></div>';
+      card.innerHTML = '<div class="rb-upd-head"><span class="rb-upd-title">Tài nguyên</span><span class="rb-r9-pill">Đang kiểm tra…</span></div>';
       const st = await api.status().catch((e) => ({ ok: false, error: String(e) }));
       renderContent(card, st);
       scrollBottom();
@@ -45,105 +46,94 @@
       const installed = !!(st && st.installed && st.activated);
       const running = !!(st && st.running);
       const accCount = st && Array.isArray(st.accounts) ? st.accounts.length : 0;
-      const ver = (st && st.engineVersion) ? ("v" + st.engineVersion) : "";
+      const ver = (st && st.engineVersion) ? (" · v" + st.engineVersion) : "";
       const pillCls = running ? "is-on" : (installed ? "" : "is-warn");
-      const pillTxt = running ? ("Đang chạy ngầm · :" + (st.port || 20128)) : (installed ? "Đã tạm dừng" : "Chưa kích hoạt");
+      const pillTxt = running ? ("9Router :" + (st.port || 20128)) : (installed ? "9Router Tạm dừng" : "Chưa kích hoạt");
 
       card.innerHTML =
         '<div class="rb-upd-head">' +
-          '<span class="rb-upd-title">Tài nguyên · ruaxbonz</span>' +
+          '<span class="rb-upd-title">Tài nguyên</span>' +
           '<span class="rb-r9-pill ' + pillCls + '">' + pillTxt + '</span>' +
         '</div>' +
-        '<div class="rb-r9-box">' +
-          '<div class="rb-r9-row" style="margin-bottom:6px">' +
-            '<div>' +
-              '<div class="rb-r9-lbl">9Router × Trợ lý AI riêng ' + ver + '</div>' +
-              '<div class="rb-r9-muted">' +
-                (installed
-                  ? ('Đang quản lý <b>' + accCount + '</b> tài khoản AI · Endpoint <code>' + (st.baseUrl || "http://127.0.0.1:20128/v1") + '</code>')
-                  : 'Mặc định tắt hoàn toàn để nhẹ RAM. Bấm <b>Kích hoạt</b> để tải gói 9Router về máy và chạy ngầm phục vụ lệnh <code>/ai</code> cùng API cục bộ.') +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="rb-r9-stat" data-stat></div>' +
-          '<div class="rb-r9-prog" data-progwrap style="display:none"><i data-progbar></i></div>' +
-          '<div class="rb-r9-row" data-acts style="flex-wrap:wrap;justify-content:flex-start;margin-top:8px"></div>' +
-        '</div>';
+        '<div class="rb-r9-stat" data-stat style="margin-bottom:2px"></div>' +
+        '<div class="rb-r9-prog" data-progwrap style="display:none;margin-bottom:8px"><i data-progbar></i></div>' +
+        '<div class="rb-cln-list" data-list></div>';
 
-      const acts = card.querySelector("[data-acts]");
+      const list = card.querySelector("[data-list]");
       const stat = card.querySelector("[data-stat]");
       const progWrap = card.querySelector("[data-progwrap]");
       const progBar = card.querySelector("[data-progbar]");
-      const setStat = (msg) => { stat.textContent = msg || ""; };
+      let busy = false;
 
-      const makeBtn = (txt, cls, fn) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "rb-r9-btn" + (cls ? " " + cls : "");
-        b.textContent = txt;
-        b.onclick = () => fn(b);
-        acts.appendChild(b);
-        return b;
-      };
+      const r9Row = document.createElement("button");
+      r9Row.type = "button";
+      r9Row.className = "rb-cln-opt";
+      r9Row.innerHTML =
+        '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+          '<div class="rb-r9-logo">9R</div>' +
+          '<div style="min-width:0">' +
+            '<strong>9Router AI Gateway' + ver + '</strong>' +
+            '<small>' + (installed
+              ? ('Bấm để mở Dashboard 9Router · ' + accCount + ' tài khoản · ' + (running ? 'Đang chạy ngầm' : 'Đang tắt'))
+              : 'Chưa kích hoạt · Bấm để tải gói chạy ngầm về máy') + '</small>' +
+          '</div>' +
+        '</div>' +
+        (installed ? chev : '<span class="rb-r9-pill is-on" style="flex:none">Kích hoạt</span>');
 
-      if (!installed) {
-        makeBtn("Kích hoạt & Tải 9Router", "is-primary", async (btn) => {
-          btn.disabled = true;
-          progWrap.style.display = "block";
-          const off = api.onProgress((p) => {
-            if (p && typeof p.pct === "number") progBar.style.width = p.pct + "%";
-            if (p && p.msg) setStat(p.msg);
-          });
-          const res = await api.activate().catch((e) => ({ ok: false, error: String(e) }));
-          off();
-          if (!res || !res.ok) {
-            btn.disabled = false;
-            setStat("Lỗi kích hoạt: " + (res && res.error ? res.error : "Không rõ"));
-            return;
-          }
-          if (onNotify) onNotify("Đã tải và kích hoạt chạy ngầm 9Router");
-          renderContent(card, res);
-        });
-      } else {
-        makeBtn("Mở Chat AI (/ai)", "is-primary", () => {
-          if (typeof onOpenAi === "function") onOpenAi(card);
-        });
-        makeBtn("Cấu hình 9Router (Login & API)", "", () => {
-          if (window.__rbOpenR9Panel) {
-            window.__rbOpenR9Panel({
-              card,
+      r9Row.onclick = async () => {
+        if (busy) return;
+        if (installed) {
+          if (window.__rbOpenR9Dash) {
+            window.__rbOpenR9Dash({
               api,
               state: st,
+              onChanged: (next) => { if (next && next.ok) renderContent(card, next); },
               onOpenAi: () => onOpenAi && onOpenAi(card),
-              onBack: () => renderTainguyen(card)
+              onNotify
             });
           }
+          return;
+        }
+        busy = true;
+        progWrap.style.display = "block";
+        const off = api.onProgress((p) => {
+          if (p && typeof p.pct === "number") progBar.style.width = p.pct + "%";
+          if (p && p.msg) stat.textContent = p.msg;
         });
-        makeBtn(running ? "Tạm dừng ngầm" : "Bật chạy ngầm", "", async (btn) => {
-          btn.disabled = true;
-          const res = await (running ? api.stop() : api.start()).catch((e) => ({ ok: false, error: String(e) }));
-          if (res && res.ok) renderContent(card, res);
-          else { btn.disabled = false; setStat(res && res.error ? res.error : "Không đổi được trạng thái"); }
-        });
-        makeBtn("Cập nhật 9Router", "", async (btn) => {
-          btn.disabled = true;
-          progWrap.style.display = "block";
-          const off = api.onProgress((p) => {
-            if (p && typeof p.pct === "number") progBar.style.width = p.pct + "%";
-            if (p && p.msg) setStat(p.msg);
+        const res = await api.activate().catch((e) => ({ ok: false, error: String(e) }));
+        off();
+        busy = false;
+        if (!res || !res.ok) {
+          stat.textContent = "Lỗi kích hoạt: " + (res && res.error ? res.error : "Không rõ");
+          return;
+        }
+        if (onNotify) onNotify("Đã tải và bật chạy ngầm 9Router");
+        renderContent(card, res);
+        if (window.__rbOpenR9Dash) {
+          window.__rbOpenR9Dash({
+            api,
+            state: res,
+            onChanged: (next) => { if (next && next.ok) renderContent(card, next); },
+            onOpenAi: () => onOpenAi && onOpenAi(card),
+            onNotify
           });
-          const res = await api.update().catch((e) => ({ ok: false, error: String(e) }));
-          off();
-          if (res && res.ok) renderContent(card, res);
-          else { btn.disabled = false; setStat("Lỗi cập nhật: " + (res && res.error ? res.error : "")); }
-        });
-        makeBtn("Gỡ 9Router", "is-danger", async (btn) => {
-          btn.disabled = true;
-          const res = await api.uninstall({ wipeDb: false }).catch((e) => ({ ok: false, error: String(e) }));
-          if (res && res.ok) renderContent(card, res);
-          else { btn.disabled = false; setStat("Lỗi gỡ: " + (res && res.error ? res.error : "")); }
-        });
-      }
+        }
+      };
+      list.appendChild(r9Row);
+
+      const aiRow = document.createElement("button");
+      aiRow.type = "button";
+      aiRow.className = "rb-cln-opt";
+      aiRow.innerHTML =
+        '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
+          '<div class="rb-r9-logo is-ai">AI</div>' +
+          '<div style="min-width:0">' +
+            '<strong>Trợ lý AI (/ai)</strong>' +
+            '<small>Chat trực tiếp với các model đã kết nối trong 9Router</small>' +
+          '</div>' +
+        '</div>' + chev;
+      aiRow.onclick = () => { if (typeof onOpenAi === "function") onOpenAi(card); };
+      list.appendChild(aiRow);
 
       addFoot(card);
     }

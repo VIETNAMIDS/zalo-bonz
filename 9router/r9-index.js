@@ -28,6 +28,7 @@ function createRouterEngine({ dataDir, openExternal, emit }) {
       models,
       providers: listProviders(),
       stats: db.stats,
+      logs: db.logs || [],
       oauthPending: oauth.isPending()
     };
   }
@@ -86,6 +87,7 @@ function createRouterEngine({ dataDir, openExternal, emit }) {
     testAccount: (id) => proxy.testAccount(id),
     saveCombo: (combo) => { store.saveCombo(combo); return getState(); },
     removeCombo: (id) => { store.removeCombo(id); return getState(); },
+    clearLogs: () => { store.clearLogs(); return getState(); },
     runChat: ({ model, messages, stream, max_tokens }, onDelta) =>
       proxy.executeCompletion({ model, messages, stream: stream !== false, max_tokens }, { onDelta })
   };

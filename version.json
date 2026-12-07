@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.73",
+  "version": "25.2.2-glass.74",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thêm lệnh /tainguyen, trợ lý /ai và bộ engine 9Router phiên bản riêng (kích hoạt mới tải và chạy ngầm, hỗ trợ OpenRouter OAuth PKCE, đa API Key và Auto-Fallback)"
+    "Làm mới /tainguyen tối giản gọn đẹp và thiết kế Dashboard 9Router toàn màn hình (Sidebar, Providers Grid, Login OAuth/API Key, Combos, Endpoint & Logs thời gian thực)"
   ],
   "files": [
     "version.json",
@@ -36,6 +36,7 @@
     "bot/local-setting-extra.js",
     "bot/local-help-ui.js",
     "bot/local-resources-ui.js",
+    "bot/local-r9-dash-tabs.js",
     "bot/local-r9-ui.js",
     "bot/local-ai-ui.js",
     "bot/local-r9-ui.css",

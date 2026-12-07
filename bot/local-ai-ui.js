@@ -104,7 +104,7 @@
       card.querySelector("[data-back]").onclick = () => onBack && onBack();
       card.querySelector("[data-cfg]").onclick = () => {
         if (window.__rbOpenR9Panel) {
-          window.__rbOpenR9Panel({ card, api, state: st, onOpenAi: () => renderAi(card), onBack: () => renderAi(card) });
+          window.__rbOpenR9Panel({ card, api, state: st, onChanged: () => { if (!busy) renderAi(card); }, onOpenAi: () => renderAi(card), onBack: () => renderAi(card) });
         }
       };
 
