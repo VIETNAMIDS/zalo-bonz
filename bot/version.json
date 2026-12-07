@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.75",
+  "version": "25.2.2-glass.76",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Tạo thư mục model/ với 100 model AI phổ biến hiện nay, gắn API Key nhanh 1 chạm Test & Lưu, sửa dứt điểm lỗi giao diện sidebar đè nhau và trình bày lại Kho 100 Model AI gọn đẹp"
+    "Đưa toàn bộ Kho 100 Model AI & Gắn API nhanh vào ngay trong đoạn chat Bot local (không bung popup phủ ngoài) và dùng avatar ảnh thật trên các thẻ & chat AI"
   ],
   "files": [
     "version.json",

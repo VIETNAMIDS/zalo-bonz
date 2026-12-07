@@ -1,6 +1,21 @@
 (() => {
   if (typeof window === "undefined") return;
 
+  function getBotAv() {
+    try {
+      const bg = document.querySelector(".rb-local-chat-pane .rb-local-avatar")?.style.backgroundImage || "";
+      const m = bg.match(/url\(["']?([^"')]+)["']?\)/);
+      if (m && m[1]) return m[1];
+    } catch {}
+    return window.__rbAvatar || "";
+  }
+
+  function orbHtml(badge) {
+    const src = getBotAv();
+    const img = src ? '<img src="' + src + '" alt="avatar">' : badge;
+    return '<div class="rb-r9-avorb">' + img + '<span class="rb-r9-avbadge">' + badge + '</span></div>';
+  }
+
   window.__rbInitResourcesUi = function ({ addMessage, entries, onBack, onOpenAi, onNotify }) {
     const api = window.rbResources;
     const chev = '<svg class="rb-cln-chev" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
@@ -29,6 +44,7 @@
         b.replaceChildren(c);
         return c;
       })();
+      card.classList.remove("rb-r9c-wide");
 
       if (!api) {
         card.innerHTML = '<div class="rb-upd-ask">Chưa có cầu nối rbResources. Hãy khởi động lại Zalo.</div>';
@@ -43,6 +59,7 @@
     }
 
     function renderContent(card, st) {
+      card.classList.remove("rb-r9c-wide");
       const installed = !!(st && st.installed && st.activated);
       const running = !!(st && st.running);
       const accCount = st && Array.isArray(st.accounts) ? st.accounts.length : 0;
@@ -52,11 +69,11 @@
 
       card.innerHTML =
         '<div class="rb-upd-head">' +
-          '<span class="rb-upd-title">Tài nguyên</span>' +
+          '<div style="display:flex;align-items:center;gap:9px">' + orbHtml("HUB") + '<span class="rb-upd-title">Tài nguyên</span></div>' +
           '<span class="rb-r9-pill ' + pillCls + '">' + pillTxt + '</span>' +
         '</div>' +
         '<div class="rb-r9-stat" data-stat style="margin-bottom:2px"></div>' +
-        '<div class="rb-r9-prog" data-progwrap style="display:none;margin-bottom:8px"><i data-progbar></i></div>' +
+        '<div class="rb-r9-prog" data-progwrap style="display:none"><i data-progbar></i></div>' +
         '<div class="rb-cln-list" data-list></div>';
 
       const list = card.querySelector("[data-list]");
@@ -70,22 +87,25 @@
       hubRow.className = "rb-cln-opt";
       hubRow.innerHTML =
         '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
-          '<div class="rb-r9-logo">100</div>' +
+          orbHtml("100") +
           '<div style="min-width:0">' +
             '<strong>Kho 100 Model AI &amp; Gắn API</strong>' +
             '<small>' + (installed
-              ? ('Bấm để mở · ' + modCount + ' model · ' + accCount + ' API Key · ' + (running ? 'Đang chạy ngầm' : 'Đang tắt'))
+              ? ('Bấm để mở ngay trong chat · ' + modCount + ' model · ' + accCount + ' API Key · ' + (running ? 'Đang chạy ngầm' : 'Đang tắt'))
               : 'Chưa kích hoạt · Bấm để tải thư mục model & bật chạy ngầm') + '</small>' +
           '</div>' +
         '</div>' +
         (installed ? chev : '<span class="rb-r9-pill is-on" style="flex:none">Kích hoạt</span>');
 
-      const openHub = (curSt) => {
+      const openInChat = (curSt) => {
         if (window.__rbOpenR9Dash) {
           window.__rbOpenR9Dash({
+            card,
+            entries,
             api,
             state: curSt,
-            onChanged: (next) => { if (next && next.ok) renderContent(card, next); },
+            onBackResources: () => renderTainguyen(card),
+            onBackMenu: onBack,
             onOpenAi: () => onOpenAi && onOpenAi(card),
             onNotify
           });
@@ -94,7 +114,7 @@
 
       hubRow.onclick = async () => {
         if (busy) return;
-        if (installed) { openHub(st); return; }
+        if (installed) { openInChat(st); return; }
         busy = true;
         progWrap.style.display = "block";
         const off = api.onProgress((p) => {
@@ -109,8 +129,7 @@
           return;
         }
         if (onNotify) onNotify("Đã tải kho 100 Model AI & bật chạy ngầm");
-        renderContent(card, res);
-        openHub(res);
+        openInChat(res);
       };
       list.appendChild(hubRow);
 
@@ -119,7 +138,7 @@
       aiRow.className = "rb-cln-opt";
       aiRow.innerHTML =
         '<div style="display:flex;align-items:center;gap:10px;min-width:0">' +
-          '<div class="rb-r9-logo is-ai">AI</div>' +
+          orbHtml("AI") +
           '<div style="min-width:0">' +
             '<strong>Trợ lý AI (/ai)</strong>' +
             '<small>Chọn bất kỳ model nào trong 100 model để chat ngay</small>' +
@@ -129,6 +148,7 @@
       list.appendChild(aiRow);
 
       addFoot(card);
+      scrollBottom();
     }
 
     return { renderTainguyen };

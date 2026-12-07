@@ -6,6 +6,20 @@
     return false;
   }
 
+  function getAvatars() {
+    let botAv = window.__rbAvatar || "";
+    try {
+      const bg = document.querySelector(".rb-local-chat-pane .rb-local-avatar")?.style.backgroundImage || "";
+      const m = bg.match(/url\(["']?([^"')]+)["']?\)/);
+      if (m && m[1]) botAv = m[1];
+    } catch {}
+    let userAv = "";
+    try {
+      userAv = document.querySelector(".nav__tabs__zalo img, #main-tab img, .zavatar-xxs img, .zavatar img")?.src || "";
+    } catch {}
+    return { botAv, userAv };
+  }
+
   window.__rbInitAiUi = function ({ addMessage, entries, onBack, onOpenResources, onNotify }) {
     const api = window.rbResources;
     const history = [];
@@ -45,9 +59,13 @@
       const curModel = st.activeModel && models.some((m) => m.id === st.activeModel) ? st.activeModel : (models.find((m) => m.ready) || models[0]).id;
       const hasAcc = st.accounts && st.accounts.length > 0;
 
+      const { botAv, userAv } = getAvatars();
+      const avOrb = '<div class="rb-r9-avorb">' + (botAv ? '<img src="' + botAv + '" alt="avatar">' : 'AI') + '<span class="rb-r9-avbadge">AI</span></div>';
+
+      card.classList.add("rb-r9c-wide");
       card.innerHTML =
         '<div class="rb-upd-head">' +
-          '<span class="rb-upd-title">Trợ lý AI · 100 Models</span>' +
+          '<div style="display:flex;align-items:center;gap:9px">' + avOrb + '<span class="rb-upd-title">Trợ lý AI · 100 Models</span></div>' +
           '<span class="rb-r9-pill ' + (hasAcc ? "is-on" : "is-warn") + '">' + (hasAcc ? (st.accounts.length + " API Key") : "Chưa gắn API Key") + '</span>' +
         '</div>' +
         '<div class="rb-r9-row" style="margin-bottom:8px;gap:6px">' +
@@ -76,6 +94,9 @@
           return;
         }
         for (const msg of history) {
+          const row = document.createElement("div");
+          row.className = "rb-ai-row " + (msg.role === "user" ? "is-user" : "is-bot");
+          const avSrc = msg.role === "user" ? (userAv || botAv) : botAv;
           const box = document.createElement("div");
           box.className = "rb-ai-msg " + (msg.role === "user" ? "is-user" : "is-bot");
           const pre = document.createElement("div");
@@ -92,7 +113,18 @@
             ft.appendChild(cp);
             box.appendChild(ft);
           }
-          log.appendChild(box);
+          if (msg.role !== "user" && avSrc) {
+            const im = document.createElement("img");
+            im.className = "rb-ai-miniav"; im.src = avSrc; im.alt = "bot";
+            row.appendChild(im);
+          }
+          row.appendChild(box);
+          if (msg.role === "user" && avSrc) {
+            const im = document.createElement("img");
+            im.className = "rb-ai-miniav"; im.src = avSrc; im.alt = "me";
+            row.appendChild(im);
+          }
+          log.appendChild(row);
         }
         log.scrollTop = log.scrollHeight;
       }
@@ -104,7 +136,7 @@
       card.querySelector("[data-back]").onclick = () => onBack && onBack();
       card.querySelector("[data-cfg]").onclick = () => {
         if (window.__rbOpenR9Panel) {
-          window.__rbOpenR9Panel({ card, api, state: st, onChanged: () => { if (!busy) renderAi(card); }, onOpenAi: () => renderAi(card), onBack: () => renderAi(card) });
+          window.__rbOpenR9Panel({ card, entries, api, state: st, onBackResources: () => onOpenResources && onOpenResources(card), onBackMenu: onBack, onOpenAi: () => renderAi(card) });
         }
       };
 
@@ -121,7 +153,8 @@
         history.push(botMsg);
         paintHistory();
 
-        const botEl = log.lastElementChild ? log.lastElementChild.firstChild : null;
+        const lastRow = log.lastElementChild;
+        const botEl = lastRow ? lastRow.querySelector(".rb-ai-msg > div") : null;
         const reqId = "ai-" + Date.now();
         const off = api.onChatDelta((d) => {
           if (!d || d.reqId !== reqId) return;
