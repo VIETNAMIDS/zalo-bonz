@@ -137,32 +137,40 @@
       const syncCtrl = qpn?.SyncMessageController || null;
       const syncSet = qpn?.SyncMessageSetting || null;
       const kpMod = mod("KP/S") || null;
+      const wiGx = mod("wiGx") || null;
+      const jdhv = mod("jDHv")?.ModuleContainer || null;
+      const syncUi = (() => { try { return wiGx?.b && jdhv ? jdhv.resolve(wiGx.b) : null; } catch { return null; } })();
+      const S = wiGx?.a || { Hidden: 0, SuggestNewSync: 1, SuggestResume: 2, SyncGuide: 3, WaitForBackup: 4, MobileIdleInBackup: 5, DownloadingBackup: 6, DecryptingBackup: 7, SyncInProgress: 8, ClearData: 9, SyncSuccess: 10, WaitForNetwork: 11, Error: 12 };
       const st = syncSet?.value?.() || { hideProgress: false, dontSuggest: false };
       const canSync = Boolean(syncCtrl && kpMod && syncCtrl.canSync(kpMod.j?.MANUAL) === kpMod.a?.OK);
-      const sItem = (() => { try { return syncCtrl?.getItem?.() || syncCtrl?.state || null; } catch { return null; } })();
-      const scr = String(sItem?.screen || "");
-      const pct = Math.max(0, Math.min(100, Number(sItem?.progress || sItem?.totalProgress || 0)));
-      const syncActive = Boolean(scr && !/hidden|suggest/i.test(scr));
+      const sItem = (() => { try { return syncUi?.getItem?.() || syncUi?.state || null; } catch { return null; } })();
+      const scr = Number(sItem?.screen ?? 0);
+      const rawPct = Number(sItem?.totalProgress || sItem?.progress || 0);
+      const pct = scr === S.SyncSuccess ? 100 : Math.max(0, Math.min(100, Math.round(rawPct)));
+      const isPendingStart = Boolean(window.__rbSyncPending && Date.now() - window.__rbSyncPending < 5000 && scr === S.Hidden);
+      const syncActive = isPendingStart || (scr !== S.Hidden && scr !== S.SuggestNewSync);
       const av = window.__rbAvatar || "";
 
       const describeSync = () => {
-        if (/error/i.test(scr)) return { title: "Đồng bộ bị gián đoạn", sub: "Không thể hoàn tất đồng bộ từ điện thoại. Hãy thử lại.", act: "retry" };
-        if (/success/i.test(scr)) return { title: "Đồng bộ hoàn tất", sub: "Tin nhắn của bạn đã được đồng bộ đầy đủ trên máy tính.", act: "" };
-        if (/download/i.test(scr)) return { title: "Đang tải dữ liệu đồng bộ (" + Math.round(pct) + "%)", sub: "Vui lòng giữ ruaxbonz mở trong khi tải bản sao lưu.", act: "cancel" };
-        if (/decrypt|progress|merge/i.test(scr)) return { title: "Đang cập nhật tin nhắn (" + Math.round(pct) + "%)", sub: "Đang giải mã và ghép tin nhắn vào hội thoại.", act: "cancel" };
-        if (/waitfornetwork/i.test(scr)) return { title: "Đang chờ kết nối mạng", sub: "Kiểm tra lại Internet trên máy tính và điện thoại.", act: "cancel" };
-        return { title: "Đang chuẩn bị dữ liệu từ điện thoại", sub: "Vui lòng giữ ruaxbonz mở và không tắt màn hình điện thoại.", act: "cancel" };
+        if (scr === S.Error) return { title: "Đồng bộ bị gián đoạn", sub: "Không thể hoàn tất đồng bộ từ điện thoại. Hãy thử lại.", act: "retry", barW: Math.max(8, pct) };
+        if (scr === S.SyncSuccess) return { title: "Đồng bộ hoàn tất (100%)", sub: "Tin nhắn đã được cập nhật đầy đủ vào hội thoại.", act: "", barW: 100 };
+        if (scr === S.DownloadingBackup) return { title: "Đang tải dữ liệu đồng bộ (" + pct + "%)", sub: "Vui lòng giữ ruaxbonz mở trong khi tải bản sao lưu.", act: "cancel", barW: Math.max(6, pct) };
+        if (scr === S.DecryptingBackup || scr === S.SyncInProgress || scr === S.ClearData) return { title: "Đang cập nhật tin nhắn (" + pct + "%)", sub: "Đang giải mã và ghép tin nhắn vào hội thoại.", act: "cancel", barW: Math.max(8, pct) };
+        if (scr === S.WaitForNetwork) return { title: "Đang chờ kết nối mạng (" + pct + "%)", sub: "Kiểm tra lại Internet trên máy tính và điện thoại.", act: "cancel", barW: Math.max(6, pct) };
+        if (scr === S.SuggestResume) return { title: "Đồng bộ chưa hoàn tất (" + pct + "%)", sub: "Bấm Thử lại để tiếp tục đồng bộ từ điện thoại.", act: "resume", barW: Math.max(6, pct) };
+        return { title: "Đang chuẩn bị dữ liệu từ điện thoại (" + pct + "%)", sub: "Vui lòng giữ ruaxbonz mở và không tắt màn hình điện thoại.", act: "cancel", barW: Math.max(10, pct) };
       };
       const syncInfo = syncActive ? describeSync() : null;
       const bannerHtml = syncInfo ? (
         '<div class="rb-st-sec"><div class="rb-st-box" style="padding:12px;background:linear-gradient(155deg,rgba(56,189,248,.12),rgba(139,92,246,.08));border-color:rgba(125,211,252,.28)">' +
           '<div style="display:flex;align-items:center;gap:11px">' +
             '<div class="rb-rm-orb" style="width:38px;height:38px"><i></i>' + (av ? '<img src="' + av + '" style="width:28px;height:28px" alt="ruaxbonz">' : '') + '</div>' +
-            '<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700;color:#f8fafc">' + syncInfo.title + '</div>' +
+            '<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span style="font-size:12.5px;font-weight:700;color:#f8fafc">' + syncInfo.title + '</span><b style="font-size:11.5px;color:#7dd3fc">' + pct + '%</b></div>' +
               '<div style="font-size:11px;color:#cbd5e1;line-height:1.4;margin-top:2px">' + syncInfo.sub + '</div>' +
-              (pct > 0 ? '<div class="rb-st-dbar" style="margin-top:7px"><i style="width:' + pct + '%;background:linear-gradient(90deg,#38bdf8,#a78bfa)"></i></div>' : '') +
+              '<div class="rb-st-dbar" style="margin-top:7px"><i style="width:' + syncInfo.barW + '%;background:linear-gradient(90deg,#2563eb,#38bdf8,#a78bfa)"></i></div>' +
             '</div>' +
             (syncInfo.act === "cancel" ? '<button type="button" class="rb-st-btn-no" data-sync-cancel style="padding:4px 10px;border-radius:999px;font-size:11px">Hủy</button>'
+              : syncInfo.act === "resume" ? '<button type="button" class="rb-st-btn-ok" data-sync-resume style="padding:4px 10px;border-radius:999px;font-size:11px">Tiếp tục</button>'
               : syncInfo.act === "retry" ? '<button type="button" class="rb-st-btn-ok" data-sync-retry style="padding:4px 10px;border-radius:999px;font-size:11px">Thử lại</button>' : '') +
           '</div>' +
         '</div></div>'
@@ -181,21 +189,24 @@
           '<div class="rb-st-row" data-sync-prg><span>Hiển thị % tiến độ cập nhật tin nhắn vào hội thoại</span><span class="rb-st-sw' + (!st.hideProgress ? " on" : "") + '"></span></div>' +
         '</div></div>';
       const bind = (card) => {
+        if (window.__rbSyncPoll) clearInterval(window.__rbSyncPoll);
+        let ticks = 0;
+        window.__rbSyncPoll = setInterval(() => {
+          ticks++;
+          if (!card.isConnected || ticks > 120) return clearInterval(window.__rbSyncPoll);
+          const curItem = syncUi?.getItem?.();
+          const key = curItem ? `${curItem.screen}|${curItem.progress}|${curItem.totalProgress}` : "";
+          if (key !== card.dataset.syncSig) { card.dataset.syncSig = key; draw(); }
+        }, 550);
         card.querySelector("[data-sync-now]")?.addEventListener("click", () => {
           if (!syncCtrl || !kpMod) return flash("Chưa kết nối được bộ đồng bộ.", true);
           if (!canSync) return flash("Máy tính đã đồng bộ đủ hoặc chưa sẵn sàng.", true);
-          syncCtrl.sync(kpMod.j.SETTING).then(() => {
-            draw("Đang chuẩn bị dữ liệu từ điện thoại…");
-            let k = 0;
-            const iv = setInterval(() => {
-              k++;
-              const cur = String(syncCtrl?.getCurrentScreen?.() || "");
-              if (k > 25 || /hidden/i.test(cur)) return clearInterval(iv);
-              draw();
-            }, 900);
-          }).catch(() => flash("Không thể bắt đầu đồng bộ.", true));
+          window.__rbSyncPending = Date.now();
+          syncCtrl.sync(kpMod.j.SETTING).then(() => draw("Đang chuẩn bị dữ liệu từ điện thoại…"))
+            .catch(() => { window.__rbSyncPending = 0; flash("Không thể bắt đầu đồng bộ.", true); });
         });
-        card.querySelector("[data-sync-cancel]")?.addEventListener("click", () => { try { syncCtrl?.cancel?.(); } catch {} draw("Đã hủy đồng bộ."); });
+        card.querySelector("[data-sync-cancel]")?.addEventListener("click", () => { window.__rbSyncPending = 0; try { syncCtrl?.cancel?.(); } catch {} draw("Đã hủy đồng bộ."); });
+        card.querySelector("[data-sync-resume]")?.addEventListener("click", () => { try { syncCtrl?.resume?.(); } catch {} draw("Đang tiếp tục đồng bộ…"); });
         card.querySelector("[data-sync-retry]")?.addEventListener("click", () => { try { syncCtrl?.retry?.(); } catch {} draw("Đang thử đồng bộ lại…"); });
         card.querySelector("[data-sync-sug]")?.addEventListener("click", () => {
           if (!syncSet) return flash("Chưa kết nối được cấu hình đồng bộ.", true);
@@ -216,4 +227,50 @@
     }
     return null;
   };
+
+  let _reqBridge = null;
+  const _getMod = (id) => {
+    if (!_reqBridge && window.webpackJsonp && window.webpackJsonp.push !== Array.prototype.push) {
+      try { window.webpackJsonp.push([[], { "ruaxbonz/sync-bar": (_m, _e, r) => { _reqBridge = r; } }, [["ruaxbonz/sync-bar"]]]); } catch {}
+    }
+    try { return _reqBridge?.m?.[id] ? _reqBridge(id) : null; } catch { return null; }
+  };
+  setInterval(() => {
+    const pane = document.getElementById("rb-local-chat-pane");
+    const entries = pane?.querySelector(".rb-local-entries");
+    if (!pane || !entries || pane.hidden) return;
+    const wiGx = _getMod("wiGx");
+    const jdhv = _getMod("jDHv")?.ModuleContainer;
+    const qpn = _getMod("QPNp")?.a;
+    const syncUi = wiGx?.b && jdhv ? (() => { try { return jdhv.resolve(wiGx.b); } catch { return null; } })() : null;
+    const S = wiGx?.a;
+    const sItem = syncUi?.getItem?.();
+    const scr = Number(sItem?.screen ?? 0);
+    const active = Boolean(S && scr !== S.Hidden && scr !== S.SuggestNewSync && scr !== S.SyncSuccess);
+    let bar = pane.querySelector(".rb-bot-sync-bar");
+    if (!active) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "rb-bot-sync-bar";
+      bar.style.cssText = "margin:8px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(155deg,rgba(15,23,42,.85),rgba(30,58,138,.35));border:1px solid rgba(125,211,252,.28);backdrop-filter:blur(16px);flex-shrink:0";
+      pane.insertBefore(bar, entries);
+    }
+    const pct = Math.max(0, Math.min(100, Math.round(Number(sItem?.totalProgress || sItem?.progress || 0))));
+    const lbl = scr === S.DownloadingBackup ? "Đang tải dữ liệu đồng bộ"
+      : (scr === S.DecryptingBackup || scr === S.SyncInProgress || scr === S.ClearData) ? "Đang cập nhật tin nhắn"
+      : scr === S.Error ? "Đồng bộ bị gián đoạn"
+      : scr === S.WaitForNetwork ? "Đang chờ kết nối mạng"
+      : "Đang chuẩn bị dữ liệu từ điện thoại";
+    bar.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#f8fafc;margin-bottom:6px">' +
+        '<b>' + lbl + '</b><span style="color:#7dd3fc;font-weight:700">' + pct + '%</span>' +
+      '</div>' +
+      '<div style="height:7px;border-radius:999px;background:rgba(15,23,42,.75);overflow:hidden">' +
+        '<div style="height:100%;width:' + Math.max(8, pct) + '%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#38bdf8,#a78bfa);transition:width .25s ease"></div>' +
+      '</div>' +
+      (scr === S.Error
+        ? '<div style="margin-top:6px;display:flex;justify-content:flex-end"><button type="button" data-bs-retry style="padding:3px 10px;border-radius:999px;font-size:11px;border:1px solid rgba(125,211,252,.35);background:rgba(56,189,248,.18);color:#e0f2fe;cursor:pointer">Thử lại</button></div>'
+        : '<div style="margin-top:4px;font-size:10.5px;color:#94a3b8">Vui lòng giữ ruaxbonz mở và không tắt màn hình điện thoại</div>');
+    bar.querySelector("[data-bs-retry]")?.addEventListener("click", () => { try { qpn?.SyncMessageController?.retry?.(); } catch {} });
+  }, 650);
 })();

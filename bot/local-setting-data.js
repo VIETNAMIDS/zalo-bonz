@@ -6,26 +6,17 @@
     const jdhv = mod("jDHv")?.ModuleContainer || null;
     const dyMod = mod("Dy6U")?.a || mod("Dy6U")?.default || null;
     const migTok = mod("tx+P")?.a || null;
-    const kcMod = mod("kcIR")?.a || null;
-    const zUtil = mod("z0WU")?.default || null;
     const frMgr = mod("UiPd")?.default || null;
     const grpMgr = mod("Gm1y")?.default || null;
     const idxMod = mod("1pet") || null;
 
     if (!ex.dataSub) ex.dataSub = "overview";
     if (!ex.mediaSel) ex.mediaSel = {};
-    if (!ex.mediaPhotos) ex.mediaPhotos = {};
     if (!ex.mediaMeta) ex.mediaMeta = {};
     if (typeof ex.mediaSort !== "string") ex.mediaSort = "desc";
     if (typeof ex.mediaSearch !== "string") ex.mediaSearch = "";
 
     const esc = (s) => String(s || "").replace(/[<>&"]/g, "");
-    const toImgUrl = (p) => {
-      if (!p) return "";
-      if (/^(https?:|data:|blob:|zalo:|file:)/i.test(p)) return p;
-      try { if (zUtil?.transformLocalUrl) return zUtil.transformLocalUrl(p); } catch {}
-      return "file:///" + String(p).replace(/\\/g, "/").replace(/^\/+/, "");
-    };
     const rGet = (k) => {
       try {
         const v = resCtrl?.data?.get?.(k);
@@ -121,22 +112,6 @@
       return { id, name: name || id, avatar: av };
     };
 
-    const getConvImages = (convId) => {
-      const imgs = [];
-      try {
-        const c = kcMod?.get?.(convId);
-        if (Array.isArray(c?.imagePaths)) imgs.push(...c.imagePaths);
-      } catch {}
-      if (!imgs.length && Array.isArray(resCtrl?.dataOverview)) {
-        for (const it of resCtrl.dataOverview) {
-          const p = it?.path || "";
-          if (p.includes(convId) && /\.(jpe?g|png|webp|gif|bmp)$/i.test(p)) imgs.push(p);
-          if (imgs.length >= 12) break;
-        }
-      }
-      return [...new Set(imgs)].slice(0, 12);
-    };
-
     if (ex.dataSub === "move") {
       const drives = Array.isArray(ex.moveDrives) ? ex.moveDrives : [];
       const selPath = ex.moveSel || drives[0]?.path || "";
@@ -196,34 +171,19 @@
         }).filter((x) => !q || x.info.name.toLowerCase().includes(q));
         filtered.sort((x, y) => ex.mediaSort === "asc" ? x.tot - y.tot : ex.mediaSort === "recent" ? (y.c.lastMsgTime || 0) - (x.c.lastMsgTime || 0) : y.tot - x.tot);
         if (!filtered.length) return '<div style="padding:18px;text-align:center;font-size:12px;color:#94a3b8">' + (rawConvs.length ? "Không tìm thấy trò chuyện phù hợp." : "Đang quét dữ liệu media các cuộc trò chuyện…") + '</div>';
-        return filtered.map(({ c, info, a, tot }) => {
+        return filtered.map(({ c, info, tot }) => {
           const chk = !!ex.mediaSel[c.userId];
           const initChar = esc((info.name || "?").trim().charAt(0).toUpperCase());
           const avHtml = info.avatar
             ? '<img src="' + esc(info.avatar) + '" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.22);flex-shrink:0" onerror="this.style.display=\'none\'">'
             : '<span style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);display:grid;place-items:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0">' + initChar + '</span>';
-          const imgs = ex.mediaPhotos[info.id] ? getConvImages(info.id) : [];
-          const gridHtml = ex.mediaPhotos[info.id] ? (
-            '<div style="margin-top:8px;padding:8px;border-radius:10px;background:rgba(8,12,24,.55);border:1px solid rgba(255,255,255,.08)">' +
-              (imgs.length
-                ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px">' + imgs.map((p) => '<img data-zimg="' + esc(toImgUrl(p)) + '" src="' + esc(toImgUrl(p)) + '" style="width:100%;height:54px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.14);cursor:zoom-in" onerror="this.style.display=\'none\'">').join("") + '</div>'
-                : '<div style="font-size:11px;color:#94a3b8">Chưa nạp được đường dẫn ảnh cục bộ cho hội thoại này (' + fmtSize(a.imagesSize || 0) + ' ảnh). Bấm Làm mới để quét chi tiết.</div>') +
-            '</div>'
-          ) : "";
-          return '<div class="rb-st-row" data-mrow="' + esc(c.userId) + '" style="display:block;padding:9px 11px;margin-bottom:6px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">' +
-            '<div style="display:flex;align-items:center;gap:10px">' +
-              '<span class="rb-st-chk' + (chk ? " on" : "") + '"></span>' + avHtml +
-              '<div style="flex:1;min-width:0">' +
-                '<div style="font-size:12.5px;font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(info.name) + '</div>' +
-                '<div style="font-size:11px;color:#94a3b8;display:flex;gap:8px;flex-wrap:wrap;margin-top:2px">' +
-                  '<b style="color:#7dd3fc">' + fmtSize(tot) + '</b>' +
-                  (a.imagesSize ? '<span>Ảnh ' + fmtSize(a.imagesSize) + '</span>' : '') +
-                  (a.videosSize ? '<span>Video ' + fmtSize(a.videosSize) + '</span>' : '') +
-                  (a.filesSize ? '<span>File ' + fmtSize(a.filesSize) + '</span>' : '') +
-                '</div>' +
-              '</div>' +
-              ((a.imagesSize || 0) > 0 ? '<button type="button" data-mphoto="' + esc(info.id) + '" style="padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(56,189,248,.16);border:1px solid rgba(125,211,252,.32);color:#bae6fd">' + (ex.mediaPhotos[info.id] ? "Ẩn ảnh" : "Xem ảnh") + '</button>' : '') +
-            '</div>' + gridHtml + '</div>';
+          return '<div class="rb-st-row" data-mrow="' + esc(c.userId) + '" style="justify-content:flex-start;gap:10px;padding:9px 11px;margin-bottom:6px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">' +
+            '<span class="rb-st-chk' + (chk ? " on" : "") + '"></span>' + avHtml +
+            '<div style="flex:1;min-width:0">' +
+              '<div style="font-size:12.5px;font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(info.name) + '</div>' +
+              '<div style="font-size:11.5px;font-weight:700;color:#7dd3fc;margin-top:2px">' + fmtSize(tot) + '</div>' +
+            '</div>' +
+          '</div>';
         }).join("");
       };
 
@@ -262,32 +222,19 @@
           '</div>' +
           '<div data-mlist style="max-height:310px;overflow-y:auto;padding-right:2px">' + renderRows() + '</div>' +
           delBar +
-          (ex.zoomSrc ? '<div data-zclose style="margin-top:8px;padding:8px;border-radius:12px;background:rgba(2,6,23,.85);border:1px solid rgba(125,211,252,.35);text-align:center;cursor:pointer"><img src="' + esc(ex.zoomSrc) + '" style="max-width:100%;max-height:240px;border-radius:8px"><div style="font-size:10.5px;color:#94a3b8;margin-top:4px">Bấm để đóng ảnh xem trước</div></div>' : '') +
         '</div></div>';
 
       const bindRows = (card) => {
-        card.querySelectorAll("[data-mrow]").forEach((row) => row.addEventListener("click", (ev) => {
-          if (ev.target.closest("[data-mphoto]") || ev.target.closest("[data-zimg]")) return;
+        card.querySelectorAll("[data-mrow]").forEach((row) => row.addEventListener("click", () => {
           const id = row.dataset.mrow;
           ex.mediaSel[id] = !ex.mediaSel[id];
-          draw();
-        }));
-        card.querySelectorAll("[data-mphoto]").forEach((btn) => btn.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          const cid = btn.dataset.mphoto;
-          ex.mediaPhotos[cid] = !ex.mediaPhotos[cid];
-          draw();
-        }));
-        card.querySelectorAll("[data-zimg]").forEach((img) => img.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          ex.zoomSrc = img.dataset.zimg;
           draw();
         }));
       };
 
       const bind = (card) => {
         bindRows(card);
-        card.querySelector("[data-mback]")?.addEventListener("click", () => { ex.dataSub = "overview"; ex.mediaDelConfirm = false; ex.zoomSrc = ""; draw(); });
+        card.querySelector("[data-mback]")?.addEventListener("click", () => { ex.dataSub = "overview"; ex.mediaDelConfirm = false; draw(); });
         card.querySelector("[data-mscan]")?.addEventListener("click", () => {
           try { resCtrl?.manualCalculate?.(); resCtrl?.calculate?.("ROUTINE"); } catch {}
           draw("Đang quét lại media trò chuyện…");
@@ -309,7 +256,6 @@
           try { resCtrl?.toggleHidden?.(ex.mediaHidden); } catch {}
           draw();
         });
-        card.querySelector("[data-zclose]")?.addEventListener("click", () => { ex.zoomSrc = ""; draw(); });
         card.querySelector("[data-dopen]")?.addEventListener("click", () => { ex.mediaDelConfirm = true; draw(); });
         card.querySelector("[data-dno]")?.addEventListener("click", () => { ex.mediaDelConfirm = false; draw(); });
         card.querySelector("[data-dyes]")?.addEventListener("click", async () => {

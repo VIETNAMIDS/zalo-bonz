@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.62",
+  "version": "25.2.2-glass.63",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thiết kế lại giao diện cửa sổ Chuyển dữ liệu ổ đĩa (compact-app) theo phong cách Apple Liquid Glass kèm logo ruaxbonz xoay, thanh tiến trình phát sáng và pill trạng thái"
+    "Gọn hóa danh sách Tin nhắn media (chỉ hiển thị avatar, tên nhóm và dung lượng đã chiếm) & sửa thanh tiến trình % Đồng bộ hiển thị trực tiếp trong Bot local từ wiGx"
   ],
   "files": [
     "version.json",
