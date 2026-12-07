@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.81",
+  "version": "25.2.2-glass.82",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thiết kế lại /tainguyen thành 1 màn hình kết nối gọn đẹp: hỗ trợ nối thẳng xKiro, 9Router hoặc API Key chính hãng (Gemini, ChatGPT, Claude), tự kéo danh sách model qua /models và sửa lỗi hiển thị trùng icon"
+    "Nâng cấp mạnh khung chat /ai: hỗ trợ Chụp cắt vùng màn hình, chọn/dán ảnh Ctrl+V để hỏi AI Vision, tô màu code block kèm nút Copy code, và định dạng câu trả lời gọn đẹp sạch ký tự ##/**"
   ],
   "files": [
     "version.json",
@@ -39,6 +39,8 @@
     "bot/local-model-icons.js",
     "bot/local-r9-dash-tabs.js",
     "bot/local-r9-ui.js",
+    "bot/local-ai-md.js",
+    "bot/local-ai-cap.js",
     "bot/local-ai-ui.js",
     "bot/local-r9-ui.css",
     "bot/local-chat.js",

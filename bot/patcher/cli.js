@@ -41,11 +41,13 @@ function assets() {
   const modIcons = 读取资源("local-model-icons.js");
   const r9Tabs = 读取资源("local-r9-dash-tabs.js");
   const r9Ui = 读取资源("local-r9-ui.js");
+  const aiMd = 读取资源("local-ai-md.js");
+  const aiCap = 读取资源("local-ai-cap.js");
   const aiUi = 读取资源("local-ai-ui.js");
   const chat = 读取资源("local-chat.js");
   return {
     css: 读取资源("local-chat.css") + "\n" + 读取资源("local-updater.css") + "\n" + 读取资源("local-clean.css") + "\n" + 读取资源("local-r9-ui.css"),
-    js: performance + "\n" + updaterUi + "\n" + speedUi + "\n" + cleanUi + "\n" + moveUi + "\n" + settingUi + "\n" + settingData + "\n" + settingMore + "\n" + settingExtra + "\n" + helpUi + "\n" + resUi + "\n" + modIcons + "\n" + r9Tabs + "\n" + r9Ui + "\n" + aiUi + "\n" + chat,
+    js: performance + "\n" + updaterUi + "\n" + speedUi + "\n" + cleanUi + "\n" + moveUi + "\n" + settingUi + "\n" + settingData + "\n" + settingMore + "\n" + settingExtra + "\n" + helpUi + "\n" + resUi + "\n" + modIcons + "\n" + r9Tabs + "\n" + r9Ui + "\n" + aiMd + "\n" + aiCap + "\n" + aiUi + "\n" + chat,
   };
 }
 

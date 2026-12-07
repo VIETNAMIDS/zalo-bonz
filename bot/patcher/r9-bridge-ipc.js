@@ -18,6 +18,7 @@ const R9_PRELOAD_SNIPPET = "\n" + R9_PRELOAD_MARKER + "\n" + String.raw`try {
       removeConnection: (id) => _rbRE.ipcRenderer.invoke("rb-r9-conn-del", id),
       syncConnection: (id) => _rbRE.ipcRenderer.invoke("rb-r9-conn-sync", id),
       setActive: (opts) => _rbRE.ipcRenderer.invoke("rb-r9-set-active", opts),
+      captureScreen: () => _rbRE.ipcRenderer.invoke("rb-r9-capture"),
       chat: (payload) => _rbRE.ipcRenderer.invoke("rb-r9-chat", payload),
       openUrl: (url) => _rbRE.ipcRenderer.invoke("rb-r9-open-url", url),
       onProgress: (cb) => _on("rb-r9-progress", cb),
@@ -30,7 +31,7 @@ const R9_PRELOAD_SNIPPET = "\n" + R9_PRELOAD_MARKER + "\n" + String.raw`try {
 
 const R9_MAIN_MARKER = "/* rb-r9-main */";
 const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
-  const { app: _rApp, ipcMain: _rIpc, shell: _rShell, BrowserWindow: _rWin } = require("electron");
+  const { app: _rApp, ipcMain: _rIpc, shell: _rShell, BrowserWindow: _rWin, desktopCapturer: _rDesk, screen: _rScr } = require("electron");
   const _rFs = (() => { try { return require("original-fs"); } catch { return require("fs"); } })();
   const _rPath = require("path");
   const _rHttps = require("https");
@@ -257,6 +258,19 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
     _rIpc.handle("rb-r9-set-active", async (_ev, opts) => {
       try { return _rWrapState(_rRequireEngine().setActive(opts)); }
       catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
+    });
+
+    _rIpc.handle("rb-r9-capture", async () => {
+      try {
+        const disp = _rScr && _rScr.getPrimaryDisplay ? _rScr.getPrimaryDisplay() : null;
+        const w = disp && disp.size ? Math.min(1920, disp.size.width) : 1600;
+        const h = disp && disp.size ? Math.min(1080, disp.size.height) : 900;
+        const sources = await _rDesk.getSources({ types: ["screen"], thumbnailSize: { width: w, height: h } });
+        if (!sources || !sources.length) return { ok: false, error: "Không lấy được màn hình" };
+        return { ok: true, dataUrl: sources[0].thumbnail.toDataURL() };
+      } catch (e) {
+        return { ok: false, error: e && e.message ? e.message : String(e) };
+      }
     });
 
     _rIpc.handle("rb-r9-chat", async (_ev, payload) => {
