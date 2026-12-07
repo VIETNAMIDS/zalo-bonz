@@ -5,8 +5,13 @@
     const st = document.createElement("style");
     st.id = CSS_ID;
     st.textContent = `
-      .rb-st-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(8,12,20,.65); border: 1px solid rgba(255,255,255,.08); margin: 4px 0 10px; }
-      .rb-st-tab { padding: 7px 10px !important; min-height: 30px !important; border-radius: 8px !important; border: 0 !important; background: transparent !important; color: rgba(148,163,184,.9) !important; font-size: 12px !important; font-weight: 600; cursor: pointer; transition: background .15s ease, color .15s ease; }
+      .rb-st-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 10px; background: rgba(8,12,20,.65); border: 1px solid rgba(255,255,255,.08); margin: 4px 0 10px; }
+      .rb-st-tab { padding: 6px 4px !important; min-height: 28px !important; border-radius: 7px !important; border: 0 !important; background: transparent !important; color: rgba(148,163,184,.9) !important; font-size: 11px !important; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .15s ease, color .15s ease; }
+      .rb-st-chk { width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid rgba(148,163,184,.55); display: inline-grid; place-items: center; flex-shrink: 0; }
+      .rb-st-chk.on { background: #0a84ff; border-color: #0a84ff; }
+      .rb-st-chk.on::after { content: "✓"; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 1; }
+      .rb-st-dbar { display: flex; height: 8px; border-radius: 999px; background: rgba(148,163,184,.24); overflow: hidden; }
+      .rb-st-dbar i { display: block; height: 100%; }
       .rb-st-tab.on { background: rgba(10,132,255,.22) !important; color: #f8fafc !important; box-shadow: inset 0 0 0 1px rgba(56,189,248,.35); }
       .rb-st-sec { margin-top: 10px; }
       .rb-st-sec:first-of-type { margin-top: 2px; }
@@ -225,6 +230,16 @@
             '</div>'
           ) : "");
 
+        const flash = (txt, err) => {
+          const m = card.querySelector("[data-stmsg]");
+          if (!m) return;
+          m.style.color = err ? "#fca5a5" : "#86efac";
+          m.textContent = txt;
+        };
+        const extraTab = !["general", "security"].includes(activeTab) && window.__rbRenderSettingExtraTab
+          ? window.__rbRenderSettingExtraTab({ tab: activeTab, mod, uid, stState, flash, draw, modalMgr, idxMod })
+          : null;
+
         card.innerHTML =
           '<div class="rb-upd-head">' +
             '<div style="display:flex;align-items:center;gap:9px;min-width:0">' +
@@ -234,19 +249,17 @@
             '<span class="rb-upd-badge" data-new="' + (cfg ? "0" : "1") + '"><i></i>' + (uid ? ("ID " + uid.slice(0, 10)) : (cfg ? "Đồng bộ real" : "Chưa sẵn sàng")) + '</span>' +
           '</div>' +
           '<div class="rb-st-tabs">' +
-            '<button type="button" class="rb-st-tab' + (activeTab === "general" ? " on" : "") + '" data-tab="general">1. Cài đặt chung</button>' +
-            '<button type="button" class="rb-st-tab' + (activeTab === "security" ? " on" : "") + '" data-tab="security">2. Tài khoản &amp; Bảo mật</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "general" ? " on" : "") + '" data-tab="general">1. Chung</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "security" ? " on" : "") + '" data-tab="security">2. Bảo mật</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "privacy" ? " on" : "") + '" data-tab="privacy">3. Riêng tư</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "sync" ? " on" : "") + '" data-tab="sync">4. Đồng bộ</button>' +
+            '<button type="button" class="rb-st-tab' + (activeTab === "data" ? " on" : "") + '" data-tab="data">5. Dữ liệu</button>' +
           '</div>' +
-          (activeTab === "general" ? generalHtml : securityHtml) +
+          (activeTab === "general" ? generalHtml : activeTab === "security" ? securityHtml : (extraTab ? extraTab.html : "")) +
           '<div class="rb-st-foot-msg" data-stmsg></div>';
 
-        const msgEl = card.querySelector("[data-stmsg]");
-        const flash = (txt, err) => {
-          if (!msgEl) return;
-          msgEl.style.color = err ? "#fca5a5" : "#86efac";
-          msgEl.textContent = txt;
-        };
         if (statusTxt) flash(statusTxt, isErr);
+        if (extraTab && typeof extraTab.bind === "function") extraTab.bind(card);
 
         card.querySelectorAll("[data-tab]").forEach((btn) => {
           btn.onclick = () => { activeTab = btn.dataset.tab; openForm = ""; draw(); };

@@ -1,12 +1,14 @@
 {
-  "version": "25.2.2-glass.58",
+  "version": "25.2.2-glass.59",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thiết kế lại màn hình khóa Apple Liquid Glass với logo ruaxbonz xoay tròn và ô nhập mật khẩu rõ nét",
-    "Bổ sung khóa chống dò mật khẩu: nhập sai 5 lần khóa 100s, mỗi lần sai thêm sau đó tăng thêm +100s (200s, 300s...)"
+    "Mở rộng lệnh 'setting account' thành 5 tab đầy đủ, nối 100% API thật của Zalo:",
+    "(3) Quyền riêng tư: Ngày sinh, Trạng thái truy cập, Đã xem, Cho phép nhắn/gọi, Danh sách chặn (Bỏ chặn real), Tìm qua SĐT và 4 nguồn kết bạn",
+    "(4) Đồng bộ tin nhắn: Nút Đồng bộ ngay real, Gợi ý đồng bộ và Hiện % tiến trình đồng bộ",
+    "(5) Quản lý dữ liệu: Dung lượng Zalo thật, vị trí ổ đĩa + nút Thay đổi, Tin nhắn media, Dữ liệu khác & Làm mới"
   ],
   "files": [
     "version.json",
@@ -29,6 +31,7 @@
     "bot/local-clean.css",
     "bot/local-move-ui.js",
     "bot/local-setting-ui.js",
+    "bot/local-setting-extra.js",
     "bot/local-chat.js",
     "bot/local-chat.css",
     "bot/local-performance.js",
