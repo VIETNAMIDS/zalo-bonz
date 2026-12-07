@@ -38,7 +38,9 @@ function 读取归档(buffer) {
   const favIco = favEntry ? 读取条目(buffer, dataStart, favEntry) : null;
   const loginEntry = dist && dist.files && dist.files["login.html"];
   const loginHtml = loginEntry ? 读取条目(buffer, dataStart, loginEntry) : null;
-  return { tree, entry, html, mainEntry, mainJs, preloadEntry, preloadJs, bootEntry, bootJs, favEntry, favIco, loginEntry, loginHtml, dataStart };
+  const compactEntry = dist && dist.files && dist.files["compact-app.html"];
+  const compactHtml = compactEntry ? 读取条目(buffer, dataStart, compactEntry) : null;
+  return { tree, entry, html, mainEntry, mainJs, preloadEntry, preloadJs, bootEntry, bootJs, favEntry, favIco, loginEntry, loginHtml, compactEntry, compactHtml, dataStart };
 }
 
 function 构建归档头(tree) {

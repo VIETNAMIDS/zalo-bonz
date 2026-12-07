@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.61",
+  "version": "25.2.2-glass.62",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Đồng bộ 100% số liệu & tiến trình Đồng bộ/Dữ liệu trong Bot với Zalo gốc; bổ sung trang Tin nhắn media ngay trong Bot kèm ảnh đại diện, xem lưới ảnh cục bộ, xoá media và chuyển ổ đĩa trực tiếp"
+    "Thiết kế lại giao diện cửa sổ Chuyển dữ liệu ổ đĩa (compact-app) theo phong cách Apple Liquid Glass kèm logo ruaxbonz xoay, thanh tiến trình phát sáng và pill trạng thái"
   ],
   "files": [
     "version.json",
@@ -20,6 +20,7 @@
     "bot/patcher/login-glass-css-a.js",
     "bot/patcher/login-glass-css-b.js",
     "bot/patcher/login-glass.js",
+    "bot/patcher/compact-glass.js",
     "bot/patcher/cli.js",
     "bot/local-updater-ui.js",
     "bot/local-updater.css",

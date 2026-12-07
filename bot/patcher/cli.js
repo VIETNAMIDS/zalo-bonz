@@ -11,6 +11,7 @@ const { 采集电脑信息, 采集应用信息, printInfo } = require("./sysinfo
 const { 修补主进程脚本, 修补预加载脚本, 修补引导脚本 } = require("./updater-ipc");
 const { 注入主界面玻璃 } = require("./main-glass");
 const { 修补登录页面 } = require("./login-glass");
+const { 修补精简页面 } = require("./compact-glass");
 
 const STYLE_ID = "rb-local-chat-style";
 const MARKER = '<script id="rb-local-chat">';
@@ -219,6 +220,14 @@ function install(archivePath, { dryRun } = {}) {
       replacements.push({ key: "loginHtml", entry: parsed.loginEntry, data: patchedLogin });
     }
   }
+  let updatedCompact = parsed.compactHtml;
+  if (parsed.compactEntry && parsed.compactHtml) {
+    const patchedCompact = Buffer.from(修补精简页面(parsed.compactHtml.toString("utf8"), avatarDataUri), "utf8");
+    if (!parsed.compactHtml.equals(patchedCompact)) {
+      updatedCompact = patchedCompact;
+      replacements.push({ key: "compactHtml", entry: parsed.compactEntry, data: patchedCompact });
+    }
+  }
 
   if (replacements.length === 0) return { changed: false, archivePath };
 
@@ -227,6 +236,7 @@ function install(archivePath, { dryRun } = {}) {
   if (!verify.html.equals(updated)) throw new Error("Rebuilt archive verification failed (index.html)");
   if (updatedMain && !verify.mainJs.equals(updatedMain)) throw new Error("Rebuilt archive verification failed (main.js)");
   if (updatedBoot && !verify.bootJs.equals(updatedBoot)) throw new Error("Rebuilt archive verification failed (bootstrap.js)");
+  if (updatedCompact && !verify.compactHtml.equals(updatedCompact)) throw new Error("Rebuilt archive verification failed (compact-app.html)");
 
   if (dryRun) return { changed: true, archivePath, dryRun: true, size: updated.length };
 
