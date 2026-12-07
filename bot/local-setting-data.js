@@ -71,13 +71,19 @@
       const live = rGet("convs") || [];
       const base = live.length ? live : (Array.isArray(det.convs) ? det.convs : []);
       const hid = ex.mediaHidden ? (resCtrl?.dataHiddenConversations?.length ? resCtrl.dataHiddenConversations : (Array.isArray(det.dataHiddenConversations) ? det.dataHiddenConversations : [])) : [];
+      const zMap = ex.mediaZero || {};
       const seen = new Set();
-      return [...base, ...hid].filter((c) => {
-        if (!c || !c.userId || seen.has(c.userId)) return false;
+      return [...base, ...hid].map((c) => {
+        if (!c || !c.userId || seen.has(c.userId)) return null;
         seen.add(c.userId);
-        const a = c.amount || {};
-        return ((a.imagesSize || 0) + (a.videosSize || 0) + (a.filesSize || 0)) > 0;
-      });
+        const z = zMap[c.convId || c.userId] || zMap[c.userId];
+        const a = { ...(c.amount || {}) };
+        if (z?.photo) a.imagesSize = 0;
+        if (z?.video) a.videosSize = 0;
+        if (z?.file) a.filesSize = 0;
+        if (((a.imagesSize || 0) + (a.videosSize || 0) + (a.filesSize || 0)) <= 0) return null;
+        return z ? { ...c, amount: a } : c;
+      }).filter(Boolean);
     };
 
     const getConvInfo = (c) => {
@@ -198,9 +204,10 @@
             '<label><input type="checkbox" data-dopt="video" checked> Video</label>' +
             '<label><input type="checkbox" data-dopt="file" checked> File</label>' +
           '</div>' +
-          '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="rb-st-btn-no" data-dno>Hủy</button><button type="button" class="rb-st-btn-ok" data-dyes style="background:linear-gradient(135deg,#ef4444,#dc2626)">Xác nhận xoá</button></div>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="rb-st-btn-no" data-dno' + (ex.mediaDeleting ? ' disabled style="opacity:.5"' : '') + '>Hủy</button><button type="button" class="rb-st-btn-ok" data-dyes' + (ex.mediaDeleting ? ' disabled style="opacity:.65"' : ' style="background:linear-gradient(135deg,#ef4444,#dc2626)"') + '>' + (ex.mediaDeleting ? 'Đang xoá…' : 'Xác nhận xoá') + '</button></div>' +
         '</div>'
       ) : (selIds.length ? '<div style="margin-top:8px;display:flex;justify-content:flex-end"><button type="button" class="rb-st-btn-ok" data-dopen style="background:linear-gradient(135deg,#ef4444,#dc2626)">Xoá ' + fmtSize(selBytes) + ' (' + selIds.length + ')</button></div>' : '');
+      const noticeHtml = ex.mediaNotice ? '<div style="margin-bottom:8px;padding:8px 10px;border-radius:10px;background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.35);font-size:11.5px;color:#bbf7d0">' + esc(ex.mediaNotice) + '</div>' : '';
 
       const html =
         '<div class="rb-st-sec"><div class="rb-st-box" style="padding:12px">' +
@@ -220,6 +227,7 @@
             '<span data-mall style="display:flex;align-items:center;gap:7px;cursor:pointer"><span class="rb-st-chk' + (allSel ? " on" : "") + '"></span>Chọn tất cả</span>' +
             '<span data-mhid style="display:flex;align-items:center;gap:8px;cursor:pointer">Hiển thị trò chuyện ẩn<span class="rb-st-sw' + (ex.mediaHidden ? " on" : "") + '"></span></span>' +
           '</div>' +
+          noticeHtml +
           '<div data-mlist style="max-height:310px;overflow-y:auto;padding-right:2px">' + renderRows() + '</div>' +
           delBar +
         '</div></div>';
@@ -259,19 +267,35 @@
         card.querySelector("[data-dopen]")?.addEventListener("click", () => { ex.mediaDelConfirm = true; draw(); });
         card.querySelector("[data-dno]")?.addEventListener("click", () => { ex.mediaDelConfirm = false; draw(); });
         card.querySelector("[data-dyes]")?.addEventListener("click", async () => {
-          if (!resCtrl?.onDelete) return flash("Chưa kết nối được bộ dọn dẹp Zalo.", true);
+          if (ex.mediaDeleting) return;
           const opts = {
             photo: !!card.querySelector('[data-dopt="photo"]')?.checked,
             video: !!card.querySelector('[data-dopt="video"]')?.checked,
             file: !!card.querySelector('[data-dopt="file"]')?.checked,
           };
-          const ids = rawConvs.filter((c) => ex.mediaSel[c.userId]).map((c) => c.convId || c.userId);
+          if (!opts.photo && !opts.video && !opts.file) return flash("Chọn ít nhất 1 loại dữ liệu để xoá.", true);
+          const picked = rawConvs.filter((c) => ex.mediaSel[c.userId]);
+          const ids = picked.map((c) => c.convId || c.userId);
+          if (!ids.length) return flash("Chưa chọn hội thoại nào.", true);
+          ex.mediaDeleting = true; ex.mediaNotice = ""; draw();
           try {
-            resCtrl.onUpdateDataBeforeDelete?.(ids, opts);
-            await resCtrl.onDelete(ids, opts);
-            ex.mediaSel = {}; ex.mediaDelConfirm = false;
-            draw("Đã xoá dữ liệu media đã chọn.");
-          } catch { flash("Xoá media thất bại.", true); }
+            try { resCtrl?.onUpdateDataBeforeDelete?.(ids, opts); } catch {}
+            if (resCtrl?.onDelete) await resCtrl.onDelete(ids, opts);
+            if (!ex.mediaZero) ex.mediaZero = {};
+            for (const c of picked) {
+              const k = c.convId || c.userId;
+              const prev = ex.mediaZero[k] || {};
+              ex.mediaZero[k] = { photo: !!(prev.photo || opts.photo), video: !!(prev.video || opts.video), file: !!(prev.file || opts.file) };
+            }
+            try { resCtrl?.manualCalculate?.(); } catch {}
+            ex.mediaSel = {}; ex.mediaDelConfirm = false; ex.mediaDeleting = false;
+            ex.mediaNotice = "Đã xoá " + fmtSize(selBytes) + " media của " + picked.length + " hội thoại.";
+            draw(ex.mediaNotice);
+          } catch (e) {
+            ex.mediaDeleting = false;
+            draw();
+            flash("Xoá media thất bại: " + (e?.message || "lỗi không xác định"), true);
+          }
         });
       };
       return { html, bind };

@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.64",
+  "version": "25.2.2-glass.65",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Thiết kế lại cửa sổ cập nhật (_apply_update) theo phong cách Apple Liquid Glass kèm logo ruaxbonz xoay tròn, vòng sáng, thanh tiến trình gradient và sửa lỗi mất chữ '&'"
+    "Sửa triệt để lỗi cập nhật tạm/trở về bản cũ khi mở shortcut (vá lại cả các bản trước đã cài sẵn marker cũ + cập nhật version.json & shortcut Desktop/Start Menu) và sửa nút Xác nhận xoá Tin nhắn media"
   ],
   "files": [
     "version.json",

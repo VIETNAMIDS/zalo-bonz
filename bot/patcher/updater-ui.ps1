@@ -175,7 +175,33 @@ for ($i = 0; $i -lt 18; $i++) {
 
 Set-Ui 'Đang chép tệp cập nhật mới…' 44
 $stageBot = Join-Path $cfgStageDir 'bot'
-if (Test-Path $stageBot) { Copy-Item -Path (Join-Path $stageBot '*') -Destination $cfgBotDir -Recurse -Force }
+if (Test-Path $stageBot) {
+  Copy-Item -Path (Join-Path $stageBot '*') -Destination $cfgBotDir -Recurse -Force
+  $verFile = Join-Path $stageBot 'version.json'
+  if (Test-Path $verFile) { Copy-Item -Path $verFile -Destination (Join-Path $cfgInstallDir 'version.json') -Force }
+}
+try {
+  $wsh = New-Object -ComObject WScript.Shell
+  $lnkRoots = @(
+    [Environment]::GetFolderPath('Desktop'),
+    (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\ruaxbonz Zalo PC')
+  )
+  foreach ($lr in $lnkRoots) {
+    if (Test-Path $lr) {
+      Get-ChildItem -Path $lr -Filter '*ruaxbonz*.lnk' -ErrorAction SilentlyContinue | ForEach-Object {
+        try {
+          $sc = $wsh.CreateShortcut($_.FullName)
+          $tp = [string]$sc.TargetPath
+          if ($tp -match 'Zalo\.exe$|ruaxbonz\.exe$') {
+            $sc.TargetPath = $cfgLauncherExe
+            $sc.WorkingDirectory = $cfgInstallDir
+            $sc.Save()
+          }
+        } catch {}
+      }
+    }
+  }
+} catch {}
 Step-Wait 350
 
 Set-Ui 'Đang kích hoạt giao diện & vá app.asar…' 72

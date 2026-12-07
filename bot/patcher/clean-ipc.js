@@ -21,6 +21,7 @@ const CLEAN_PRELOAD_SNIPPET = "\n" + CLEAN_PRELOAD_MARKER + "\n" + String.raw`tr
     });
   }
 } catch {}
+/* /rb-clean-preload */
 `;
 
 const CLEAN_MAIN_MARKER = "/* rb-clean-main */";
@@ -469,16 +470,21 @@ const CLEAN_MAIN_SNIPPET = CLEAN_MAIN_MARKER + "\n" + String.raw`try {
     });
   }
 } catch {}
+/* /rb-clean-main */
 `;
 
 function 注入清理预加载(source) {
-  const out = source.includes(CLEAN_PRELOAD_MARKER) ? source : source + CLEAN_PRELOAD_SNIPPET;
-  return 注入迁移预加载(out);
+  let out = String(source || "")
+    .replace(/\n?\/\* rb-clean-preload \*\/[\s\S]*?\/\* \/rb-clean-preload \*\/\n?/g, "")
+    .replace(/\n?\/\* rb-clean-preload \*\/[\s\S]*?(?=\/\* rb-|$)/g, "");
+  return 注入迁移预加载(out + CLEAN_PRELOAD_SNIPPET);
 }
 
 function 注入清理引导(source) {
-  const out = source.includes(CLEAN_MAIN_MARKER) ? source : CLEAN_MAIN_SNIPPET + source;
-  return 注入迁移引导(out);
+  let out = String(source || "")
+    .replace(/\n?\/\* rb-clean-main \*\/[\s\S]*?\/\* \/rb-clean-main \*\/\n?/g, "")
+    .replace(/\n?\/\* rb-clean-main \*\/[\s\S]*?(?=\/\* rb-|const handleEntryCompactApp|["']use strict["']|$)/g, "");
+  return 注入迁移引导(CLEAN_MAIN_SNIPPET + out);
 }
 
 module.exports = { 注入清理预加载, 注入清理引导 };

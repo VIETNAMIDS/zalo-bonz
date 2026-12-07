@@ -1,6 +1,6 @@
 const { 注入清理预加载, 注入清理引导 } = require("./clean-ipc");
 const GPU_SWITCH_MARKER = "/* rb-turbo-gpu */";
-const GPU_SWITCH_SNIPPET = GPU_SWITCH_MARKER + "\ntry { const _rbApp = require('electron').app, _rbP = require('path'), _rbF = require('fs'), _rbC = _rbP.join(_rbP.resolve(_rbP.dirname(process.execPath), '..'), 'cache'); for (const _s of ['anh','voice','link','sticker','cache']) try { _rbF.mkdirSync(_rbP.join(_rbC, _s), { recursive: true }); } catch {} _rbApp.commandLine.appendSwitch('enable-gpu-rasterization'); _rbApp.commandLine.appendSwitch('enable-zero-copy'); _rbApp.commandLine.appendSwitch('ignore-gpu-blocklist'); _rbApp.commandLine.appendSwitch('disk-cache-dir', _rbP.join(_rbC, 'cache')); try { _rbApp.setPath('crashDumps', _rbP.join(_rbC, 'cache')); } catch {} } catch {}\n";
+const GPU_SWITCH_SNIPPET = GPU_SWITCH_MARKER + "\ntry { const _rbApp = require('electron').app, _rbP = require('path'), _rbF = require('fs'), _rbC = _rbP.join(_rbP.resolve(_rbP.dirname(process.execPath), '..'), 'cache'); for (const _s of ['anh','voice','link','sticker','cache']) try { _rbF.mkdirSync(_rbP.join(_rbC, _s), { recursive: true }); } catch {} _rbApp.commandLine.appendSwitch('enable-gpu-rasterization'); _rbApp.commandLine.appendSwitch('enable-zero-copy'); _rbApp.commandLine.appendSwitch('ignore-gpu-blocklist'); _rbApp.commandLine.appendSwitch('disk-cache-dir', _rbP.join(_rbC, 'cache')); try { _rbApp.setPath('crashDumps', _rbP.join(_rbC, 'cache')); } catch {} } catch {}\n/* /rb-turbo-gpu */\n";
 
 function 修补主进程脚本(source) {
 
@@ -44,7 +44,7 @@ try {
       },
     });
   }
-} catch {}\n`;
+} catch {}\n/* /rb-updater-preload */\n`;
 
 const UPDATER_MAIN_MARKER = "/* rb-updater-main */";
 const UPDATER_MAIN_SNIPPET = `${UPDATER_MAIN_MARKER}
@@ -424,21 +424,24 @@ try {
       }
     });
   }
-} catch {}\n`;
+} catch {}\n/* /rb-updater-main */\n`;
 
 function 修补预加载脚本(source) {
-  let out = source.includes(UPDATER_PRELOAD_MARKER) ? source : source + UPDATER_PRELOAD_SNIPPET;
-  return 注入清理预加载(out);
+  let out = String(source || "")
+    .replace(/\n?\/\* rb-updater-preload \*\/[\s\S]*?\/\* \/rb-updater-preload \*\/\n?/g, "")
+    .replace(/\n?\/\* rb-updater-preload \*\/[\s\S]*?(?=\/\* rb-|$)/g, "");
+  return 注入清理预加载(out + UPDATER_PRELOAD_SNIPPET);
 }
 
 function 修补引导脚本(source) {
-  let out = source;
-  if (!out.includes(GPU_SWITCH_MARKER)) out = GPU_SWITCH_SNIPPET + out;
-  if (!out.includes(UPDATER_MAIN_MARKER)) {
-    let ver = "25.2.2";
-    try { ver = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "version.json"), "utf8")).version || ver; } catch {}
-    out = UPDATER_MAIN_SNIPPET.replace("__RB_BAKED_VER__", ver) + out;
-  }
+  let out = String(source || "")
+    .replace(/\n?\/\* rb-turbo-gpu \*\/[\s\S]*?\/\* \/rb-turbo-gpu \*\/\n?/g, "")
+    .replace(/\n?\/\* rb-turbo-gpu \*\/[^\n]*\n?/g, "")
+    .replace(/\n?\/\* rb-updater-main \*\/[\s\S]*?\/\* \/rb-updater-main \*\/\n?/g, "")
+    .replace(/\n?\/\* rb-updater-main \*\/[\s\S]*?(?=\/\* rb-|const handleEntryCompactApp|["']use strict["']|$)/g, "");
+  let ver = "25.2.2";
+  try { ver = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "..", "version.json"), "utf8")).version || ver; } catch {}
+  out = GPU_SWITCH_SNIPPET + UPDATER_MAIN_SNIPPET.replace("__RB_BAKED_VER__", ver) + out;
   return 注入清理引导(out);
 }
 
