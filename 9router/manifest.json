@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "name": "ruaxbonz-9router",
+  "files": [
+    "r9-providers.js",
+    "r9-store.js",
+    "r9-oauth.js",
+    "r9-proxy.js",
+    "r9-server.js",
+    "r9-index.js"
+  ]
+}

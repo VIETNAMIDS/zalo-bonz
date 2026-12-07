@@ -1,3 +1,4 @@
+const { 注入r9预加载, 注入r9引导 } = require("./r9-bridge-ipc");
 const MOVE_PRELOAD_MARKER = "/* rb-move-preload */";
 const MOVE_PRELOAD_SNIPPET = "\n" + MOVE_PRELOAD_MARKER + "\n" + String.raw`try {
   const _rbME = require("electron");
@@ -252,14 +253,14 @@ const MOVE_MAIN_SNIPPET = MOVE_MAIN_MARKER + "\n" + String.raw`try {
 
 function 注入迁移预加载(source) {
   let out = source.replace(/\n?\/\* rb-move-preload \*\/[\s\S]*?\/\* \/rb-move-preload \*\/\n?/g, "");
-  if (out.includes(MOVE_PRELOAD_MARKER)) return out;
-  return out + MOVE_PRELOAD_SNIPPET.trimEnd() + "\n/* /rb-move-preload */\n";
+  if (!out.includes(MOVE_PRELOAD_MARKER)) out = out + MOVE_PRELOAD_SNIPPET.trimEnd() + "\n/* /rb-move-preload */\n";
+  return 注入r9预加载(out);
 }
 
 function 注入迁移引导(source) {
   let out = source.replace(/\n?\/\* rb-move-main \*\/[\s\S]*?\/\* \/rb-move-main \*\/\n?/g, "");
-  if (out.includes(MOVE_MAIN_MARKER)) return out;
-  return MOVE_MAIN_SNIPPET + out;
+  if (!out.includes(MOVE_MAIN_MARKER)) out = MOVE_MAIN_SNIPPET + out;
+  return 注入r9引导(out);
 }
 
 module.exports = { 注入迁移预加载, 注入迁移引导 };

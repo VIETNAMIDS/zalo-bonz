@@ -37,10 +37,13 @@ function assets() {
   const settingMore = 读取资源("local-setting-more.js");
   const settingExtra = 读取资源("local-setting-extra.js");
   const helpUi = 读取资源("local-help-ui.js");
+  const resUi = 读取资源("local-resources-ui.js");
+  const r9Ui = 读取资源("local-r9-ui.js");
+  const aiUi = 读取资源("local-ai-ui.js");
   const chat = 读取资源("local-chat.js");
   return {
-    css: 读取资源("local-chat.css") + "\n" + 读取资源("local-updater.css") + "\n" + 读取资源("local-clean.css"),
-    js: performance + "\n" + updaterUi + "\n" + speedUi + "\n" + cleanUi + "\n" + moveUi + "\n" + settingUi + "\n" + settingData + "\n" + settingMore + "\n" + settingExtra + "\n" + helpUi + "\n" + chat,
+    css: 读取资源("local-chat.css") + "\n" + 读取资源("local-updater.css") + "\n" + 读取资源("local-clean.css") + "\n" + 读取资源("local-r9-ui.css"),
+    js: performance + "\n" + updaterUi + "\n" + speedUi + "\n" + cleanUi + "\n" + moveUi + "\n" + settingUi + "\n" + settingData + "\n" + settingMore + "\n" + settingExtra + "\n" + helpUi + "\n" + resUi + "\n" + r9Ui + "\n" + aiUi + "\n" + chat,
   };
 }
 

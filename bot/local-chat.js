@@ -291,6 +291,8 @@
       [en ? "Speedtest (/speed)" : "Đo tốc độ (/speed)", 运行测速],
       [en ? "Clean PC (/clean)" : "Dọn dẹp (/clean)", 运行清理],
       [en ? "Account Settings (setting account)" : "Cài đặt tài khoản (setting account)", 运行设置],
+      [en ? "Resources (/tainguyen)" : "Tài nguyên (/tainguyen)", () => __rbRes && __rbRes.renderTainguyen()],
+      [en ? "AI Assistant (/ai)" : "Trợ lý AI (/ai)", () => __rbAi && __rbAi.renderAi()],
       [en ? "Help & Support (/help)" : "Hỗ trợ & Báo lỗi (/help)", 运行帮助],
     ]) {
       const b = document.createElement("button"); b.type = "button"; b.textContent = lbl;
@@ -306,6 +308,8 @@
   const __rbSpd = window.__rbInitSpeedUi ? window.__rbInitSpeedUi({ addMessage, entries, onBack: __rbBack, getLang: () => language }) : null;
   const __rbCln = window.__rbInitCleanUi ? window.__rbInitCleanUi({ addMessage, entries, onBack: __rbBack, getLang: () => language, onNotify: (t) => 触发回复提醒(t) }) : null;
   const __rbSet = window.__rbInitSettingUi ? window.__rbInitSettingUi({ addMessage, entries, onBack: __rbBack, onSyncLang: (n) => { language = n; persist({ language: n }); translate(); }, onNotify: (t) => 触发回复提醒(t) }) : null;
+  const __rbRes = window.__rbInitResourcesUi ? window.__rbInitResourcesUi({ addMessage, entries, onBack: __rbBack, onOpenAi: (c) => __rbAi && __rbAi.renderAi(c), onNotify: (t) => 触发回复提醒(t) }) : null;
+  const __rbAi = window.__rbInitAiUi ? window.__rbInitAiUi({ addMessage, entries, onBack: __rbBack, onOpenResources: (c) => __rbRes && __rbRes.renderTainguyen(c), onNotify: (t) => 触发回复提醒(t) }) : null;
   const 检查在线更新 = () => { if (__rbUpd) __rbUpd.检查在线更新(); };
   const 运行测速 = () => { if (__rbSpd) __rbSpd.运行测速(); };
   const 运行清理 = () => { if (__rbCln) __rbCln.renderCleanMenu(); };
@@ -436,17 +440,14 @@
       addBack(addMessage(perfLabels[language].status(state)));
     } else if (command === "/info") {
       if (__rbUpd) __rbUpd.渲染系统信息卡片({ prefs, language });
-    } else if (command === "/capnhat" || command === "capnhat" || command === "/update" || command === "/capnhat check" || command === "/checkupdate") {
-      检查在线更新();
-    } else if (command === "speed" || command === "/speed" || command === "/speedtest" || command === "speedtest") {
-      运行测速();
-    } else if (command === "clean" || command === "/clean") {
-      运行清理();
-    } else if (/^\/?(?:setting(?:\s+account)?|account|caidat)$/.test(command)) {
-      运行设置();
-    } else if (/^\/?(?:help|hotro|support)$/.test(command)) {
-      运行帮助();
-    } else addBack(addMessage(copy[language].help));
+    } else if (/^\/?(?:capnhat(?:\s+check)?|update|checkupdate)$/.test(command)) 检查在线更新();
+    else if (/^\/?speed(?:test)?$/.test(command)) 运行测速();
+    else if (/^\/?clean$/.test(command)) 运行清理();
+    else if (/^\/?(?:setting(?:\s+account)?|account|caidat)$/.test(command)) 运行设置();
+    else if (/^\/?(?:tainguyen|resources|9router)$/.test(command)) { if (__rbRes) __rbRes.renderTainguyen(); }
+    else if (/^\/?(?:ai|ask)$/.test(command)) { if (__rbAi) __rbAi.renderAi(); }
+    else if (/^\/?(?:help|hotro|support)$/.test(command)) 运行帮助();
+    else addBack(addMessage(copy[language].help));
     触发回复提醒();
     entries.scrollTop = entries.scrollHeight;
     input.focus();
