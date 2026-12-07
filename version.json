@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.80",
+  "version": "25.2.2-glass.81",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Tạo thư mục iconapp/ tự tải file icon thật (gemini, openai, ai-hub...) và lưu model/ + iconapp/ trực tiếp vào ổ đĩa cài đặt Zalo người dùng đã chọn thay vì ổ C AppData"
+    "Thiết kế lại /tainguyen thành 1 màn hình kết nối gọn đẹp: hỗ trợ nối thẳng xKiro, 9Router hoặc API Key chính hãng (Gemini, ChatGPT, Claude), tự kéo danh sách model qua /models và sửa lỗi hiển thị trùng icon"
   ],
   "files": [
     "version.json",

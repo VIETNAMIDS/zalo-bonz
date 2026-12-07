@@ -1,5 +1,5 @@
 .rb-local-bubble:has(.rb-r9c-wide) {
-  width: min(100%, 660px) !important;
+  width: min(100%, 600px) !important;
   max-width: 100% !important;
 }
 .rb-mod-ico {
@@ -8,42 +8,6 @@
   place-items: center;
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
-}
-.rb-r9-avorb {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  padding: 2px;
-  flex-shrink: 0;
-  position: relative;
-  background: linear-gradient(135deg, #a78bfa, #38bdf8);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 800;
-  color: #fff;
-}
-.rb-r9-avorb img {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-  display: block;
-}
-.rb-r9-avbadge {
-  position: absolute;
-  right: -3px;
-  bottom: -2px;
-  padding: 1px 4px;
-  border-radius: 999px;
-  font-size: 8.5px;
-  font-weight: 800;
-  background: #0ea5e9;
-  color: #fff;
-  border: 1.5px solid #0b1120;
-  line-height: 1.1;
 }
 .rb-r9-pill {
   display: inline-flex;
@@ -70,7 +34,7 @@
 }
 .rb-cln-card .rb-r9-btn {
   min-height: 29px !important;
-  padding: 4px 10px !important;
+  padding: 4px 11px !important;
   border-radius: 9px !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   background: rgba(255, 255, 255, 0.07) !important;
@@ -149,7 +113,7 @@
   font-size: 11.5px;
   font-weight: 600;
   color: #7dd3fc;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
 }
 .rb-r9-prog {
   height: 6px;
@@ -165,129 +129,52 @@
   background: linear-gradient(90deg, #38bdf8, #818cf8);
   transition: width 0.16s ease;
 }
-.rb-r9c-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0;
-}
-.rb-cln-card .rb-r9c-tab {
-  min-height: 30px !important;
-  padding: 5px 11px !important;
-  border-radius: 10px !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-  color: #cbd5e1 !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-}
-.rb-cln-card .rb-r9c-tab.is-active {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.42), rgba(14, 165, 233, 0.34)) !important;
-  border-color: rgba(56, 189, 248, 0.56) !important;
-  color: #fff !important;
-}
-.rb-r9d-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+.rb-con-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
   margin-bottom: 9px;
 }
-.rb-cln-card .rb-r9d-fbtn {
-  min-height: 24px !important;
-  padding: 3px 9px !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-  color: #cbd5e1 !important;
-  font-size: 11px !important;
+.rb-cln-card .rb-con-pre {
+  min-height: 40px !important;
+  padding: 6px 9px !important;
+  border-radius: 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  color: #e2e8f0 !important;
+  font-size: 11.5px !important;
   font-weight: 600 !important;
 }
-.rb-cln-card .rb-r9d-fbtn.is-active {
-  background: rgba(14, 165, 233, 0.28) !important;
-  border-color: rgba(56, 189, 248, 0.58) !important;
-  color: #f0f9ff !important;
+.rb-cln-card .rb-con-pre:hover {
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
 }
-.rb-r9d-mgrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  max-height: 310px;
+.rb-cln-card .rb-con-pre.is-active {
+  border-color: rgba(56, 189, 248, 0.65) !important;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(14, 165, 233, 0.22)) !important;
+  color: #fff !important;
+}
+.rb-con-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 195px;
   overflow-y: auto;
-  padding-right: 2px;
+  margin-bottom: 9px;
 }
-.rb-r9d-mcard {
-  border-radius: 14px;
+.rb-con-card {
+  padding: 9px 11px;
+  border-radius: 11px;
   background: rgba(15, 22, 38, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition: border-color 0.15s ease, transform 0.15s ease;
 }
-.rb-r9d-mcard:hover {
-  border-color: rgba(56, 189, 248, 0.5);
-  transform: translateY(-1px);
-}
-.rb-mcard-banner {
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-.rb-mcard-banner.is-gemini {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(168, 85, 247, 0.2));
-}
-.rb-mcard-banner.is-openai {
-  background: linear-gradient(135deg, rgba(16, 163, 127, 0.24), rgba(5, 150, 105, 0.18));
-}
-.rb-mcard-eyebrow {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
-  color: rgba(226, 232, 240, 0.65);
-}
-.rb-mcard-brand {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 800;
-  color: #f8fafc;
-}
-.rb-mcard-body {
-  padding: 10px 11px 11px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-}
-.rb-mcard-checks {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin: 2px 0 4px;
-}
-.rb-mcard-chk {
-  font-size: 11px;
-  color: rgba(203, 213, 225, 0.8);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.rb-mcard-chk i {
-  font-style: normal;
-  color: #38bdf8;
-  font-weight: 700;
-}
-.rb-r9-acc {
-  padding: 8px 10px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  margin-bottom: 7px;
+.rb-con-card.is-active {
+  border-color: rgba(74, 222, 128, 0.45);
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.12), rgba(15, 22, 38, 0.8));
 }
 .rb-ai-log {
   display: flex;

@@ -33,7 +33,7 @@
       const card = existingCard || (() => {
         const b = addMessage("");
         const c = document.createElement("div");
-        c.className = "rb-cln-card";
+        c.className = "rb-cln-card rb-r9c-wide";
         b.replaceChildren(c);
         return c;
       })();
@@ -45,63 +45,92 @@
 
       const st = await api.status().catch((e) => ({ ok: false, error: String(e) }));
       if (st && st.icons && window.__rbSyncIcons) window.__rbSyncIcons(st.icons);
+
+      const conns = st && Array.isArray(st.connections) ? st.connections : [];
       if (!st || !st.installed || !st.activated) {
         card.innerHTML =
           '<div class="rb-upd-head"><span class="rb-upd-title">Trợ lý AI (/ai)</span><span class="rb-r9-pill is-warn">Chưa kích hoạt</span></div>' +
-          '<div class="rb-r9-box"><div class="rb-r9-muted">Tính năng <b>/ai</b> sử dụng engine <b>9Router</b> riêng của ruaxbonz. Hãy vào <code>/tainguyen</code> bấm <b>Kích hoạt</b> để tải và chạy ngầm trước khi sử dụng.</div></div>' +
-          '<div class="rb-back-row" style="gap:8px"><button type="button" class="rb-r9-btn is-primary" data-res>Mở /tainguyen ngay</button><button type="button" class="rb-back-btn" data-back>← Quay trở về</button></div>';
+          '<div class="rb-r9-box"><div class="rb-r9-muted">Vào <code>/tainguyen</code> bấm <b>Kích hoạt</b> rồi gắn nền tảng <b>xKiro / 9Router / API chính hãng</b> trước khi chat.</div></div>' +
+          '<div class="rb-back-row" style="gap:8px"><button type="button" class="rb-r9-btn is-primary" data-res>Mở /tainguyen</button><button type="button" class="rb-back-btn" data-back>← Quay trở về</button></div>';
         card.querySelector("[data-res]").onclick = () => onOpenResources && onOpenResources(card);
         card.querySelector("[data-back]").onclick = () => onBack && onBack();
         scrollBottom();
         return;
       }
 
-      const models = st.models && st.models.length ? st.models : [{ id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", ready: false }];
-      const curModel = st.activeModel && models.some((m) => m.id === st.activeModel) ? st.activeModel : (models.find((m) => m.ready) || models[0]).id;
-      const hasAcc = st.accounts && st.accounts.length > 0;
+      if (!conns.length) {
+        card.innerHTML =
+          '<div class="rb-upd-head"><span class="rb-upd-title">Trợ lý AI (/ai)</span><span class="rb-r9-pill is-warn">Chưa nối API</span></div>' +
+          '<div class="rb-r9-box"><div class="rb-r9-muted">Bạn chưa gắn kết nối AI nào. Bấm nút bên dưới để nối <b>xKiro</b>, <b>9Router</b> hoặc dán API Key <b>Gemini / ChatGPT / Claude</b>.</div></div>' +
+          '<div class="rb-back-row" style="gap:8px"><button type="button" class="rb-r9-btn is-primary" data-res>Gắn API / Nền tảng ngay</button><button type="button" class="rb-back-btn" data-back>← Quay trở về</button></div>';
+        card.querySelector("[data-res]").onclick = () => onOpenResources && onOpenResources(card);
+        card.querySelector("[data-back]").onclick = () => onBack && onBack();
+        scrollBottom();
+        return;
+      }
 
+      let activeConn = conns.find((c) => c.id === st.activeConnId) || conns[0];
       const { botAv, userAv } = getAvatars();
-      const avOrb = '<div class="rb-r9-avorb">' + (botAv ? '<img src="' + botAv + '" alt="avatar">' : 'AI') + '<span class="rb-r9-avbadge">AI</span></div>';
+      const ico = (k, sz) => (window.__rbModelIcon ? window.__rbModelIcon(k, sz) : "");
 
       card.classList.add("rb-r9c-wide");
       card.innerHTML =
         '<div class="rb-upd-head">' +
-          '<div style="display:flex;align-items:center;gap:9px">' + avOrb + '<span class="rb-upd-title">Trợ lý AI · Gemini &amp; ChatGPT</span></div>' +
-          '<span class="rb-r9-pill ' + (hasAcc ? "is-on" : "is-warn") + '">' + (hasAcc ? (st.accounts.length + " API Key") : "Chưa gắn API Key") + '</span>' +
+          '<div style="display:flex;align-items:center;gap:9px">' +
+            '<span data-cico style="display:inline-flex">' + ico(activeConn.type, 30) + '</span>' +
+            '<div><div class="rb-upd-title">Trợ lý AI (/ai)</div><div class="rb-r9-muted" data-csub>' + activeConn.name + '</div></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px"><button type="button" class="rb-r9-btn" data-res>Kết nối</button><button type="button" class="rb-r9-btn" data-clr>Xoá chat</button></div>' +
         '</div>' +
-        '<div class="rb-r9-row" style="margin-bottom:8px;gap:6px">' +
-          '<span data-modico style="display:inline-flex"></span>' +
-          '<select class="rb-r9-sel" data-mod style="flex:1">' + models.map((m) => '<option value="' + m.id + '"' + (m.id === curModel ? " selected" : "") + '>' + (m.ready ? "✓ " : "○ ") + m.name + ' (' + m.id + ')</option>').join("") + '</select>' +
-          '<button type="button" class="rb-r9-btn" data-cfg>Kho Model &amp; API</button>' +
-          '<button type="button" class="rb-r9-btn" data-clr>Xoá</button>' +
+        '<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:7px;margin-bottom:8px">' +
+          '<select class="rb-r9-sel" data-conn>' + conns.map((c) => '<option value="' + c.id + '"' + (c.id === activeConn.id ? " selected" : "") + '>' + c.name + '</option>').join("") + '</select>' +
+          '<select class="rb-r9-sel" data-mod></select>' +
         '</div>' +
         '<div class="rb-ai-log" data-log></div>' +
         '<div class="rb-r9-stat" data-stat></div>' +
         '<div class="rb-ai-compose">' +
-          '<textarea class="rb-ai-ta" data-inp placeholder="' + (hasAcc ? "Nhập câu hỏi cho AI (Enter gửi, Shift+Enter xuống dòng)..." : "Hãy bấm Kho Model & API để dán API Key trước...") + '"></textarea>' +
+          '<textarea class="rb-ai-ta" data-inp placeholder="Nhập câu hỏi cho AI (Enter gửi, Shift+Enter xuống dòng)..."></textarea>' +
           '<button type="button" class="rb-r9-btn is-primary" data-send>Gửi</button>' +
         '</div>' +
-        '<div class="rb-back-row" style="gap:8px"><button type="button" class="rb-back-btn" data-res>Tài nguyên</button><button type="button" class="rb-back-btn" data-back>← Quay trở về</button></div>';
+        '<div class="rb-back-row" style="gap:8px"><button type="button" class="rb-back-btn" data-res2>← Tài nguyên</button><button type="button" class="rb-back-btn" data-back>← Quay trở về</button></div>';
 
+      const connSel = card.querySelector("[data-conn]");
+      const modSel = card.querySelector("[data-mod]");
+      const cIco = card.querySelector("[data-cico]");
+      const cSub = card.querySelector("[data-csub]");
       const log = card.querySelector("[data-log]");
       const stat = card.querySelector("[data-stat]");
-      const sel = card.querySelector("[data-mod]");
-      const modIco = card.querySelector("[data-modico]");
       const inp = card.querySelector("[data-inp]");
       const sendBtn = card.querySelector("[data-send]");
-      const syncModIcon = () => { if (modIco && window.__rbModelIcon) modIco.innerHTML = window.__rbModelIcon(sel.value, 30); };
-      syncModIcon();
+
+      function syncModelsDropdown() {
+        activeConn = conns.find((c) => c.id === connSel.value) || conns[0];
+        const list = activeConn && activeConn.models && activeConn.models.length ? activeConn.models : ["gpt-4o-mini"];
+        const chosen = st.activeModel && list.includes(st.activeModel) ? st.activeModel : list[0];
+        modSel.innerHTML = list.map((m) => '<option value="' + m + '"' + (m === chosen ? " selected" : "") + '>' + m + '</option>').join("");
+        cIco.innerHTML = ico(modSel.value || activeConn.type, 30);
+        cSub.textContent = activeConn.name + " · " + list.length + " model";
+      }
+      syncModelsDropdown();
+
+      connSel.onchange = async () => {
+        syncModelsDropdown();
+        await api.setActive({ connId: connSel.value, model: modSel.value });
+      };
+      modSel.onchange = async () => {
+        cIco.innerHTML = ico(modSel.value || activeConn.type, 30);
+        await api.setActive({ connId: connSel.value, model: modSel.value });
+      };
 
       function paintHistory() {
         log.replaceChildren();
         if (!history.length) {
-          log.innerHTML = '<div class="rb-r9-muted" style="text-align:center;padding:12px">Sẵn sàng trò chuyện qua 9Router cục bộ. Có thể hỏi viết tin nhắn, dịch thuật, sửa code...</div>';
+          log.innerHTML = '<div class="rb-r9-muted" style="text-align:center;padding:12px">Đang dùng <b>' + activeConn.name + '</b> · Model <code>' + modSel.value + '</code>. Gõ câu hỏi để bắt đầu.</div>';
           return;
         }
         for (const msg of history) {
           const row = document.createElement("div");
           row.className = "rb-ai-row " + (msg.role === "user" ? "is-user" : "is-bot");
-          const avSrc = msg.role === "user" ? (userAv || botAv) : botAv;
           const box = document.createElement("div");
           box.className = "rb-ai-msg " + (msg.role === "user" ? "is-user" : "is-bot");
           const pre = document.createElement("div");
@@ -111,29 +140,23 @@
             const ft = document.createElement("div");
             ft.className = "rb-ai-msg-foot";
             const cp = document.createElement("button");
-            cp.type = "button";
-            cp.className = "rb-ai-mini";
-            cp.textContent = "Copy";
-            cp.onclick = async () => { await copyText(msg.content); stat.textContent = "Đã sao chép câu trả lời."; };
+            cp.type = "button"; cp.className = "rb-ai-mini"; cp.textContent = "Copy";
+            cp.onclick = async () => { await copyText(msg.content); stat.textContent = "Đã sao chép."; };
             ft.appendChild(cp);
             box.appendChild(ft);
           }
           if (msg.role !== "user") {
-            const modAv = msg.model && window.__rbModelIcon ? window.__rbModelIcon(msg.model, 24) : "";
-            if (modAv) {
-              const wrapIco = document.createElement("span");
-              wrapIco.innerHTML = modAv;
-              row.appendChild(wrapIco.firstChild);
-            } else if (avSrc) {
-              const im = document.createElement("img");
-              im.className = "rb-ai-miniav"; im.src = avSrc; im.alt = "bot";
-              row.appendChild(im);
+            const modHtml = ico(msg.model || activeConn.type, 24);
+            if (modHtml) {
+              const s = document.createElement("span");
+              s.innerHTML = modHtml;
+              row.appendChild(s.firstChild);
             }
           }
           row.appendChild(box);
-          if (msg.role === "user" && avSrc) {
+          if (msg.role === "user" && (userAv || botAv)) {
             const im = document.createElement("img");
-            im.className = "rb-ai-miniav"; im.src = avSrc; im.alt = "me";
+            im.className = "rb-ai-miniav"; im.src = userAv || botAv; im.alt = "me";
             row.appendChild(im);
           }
           log.appendChild(row);
@@ -142,26 +165,20 @@
       }
 
       paintHistory();
-      sel.onchange = () => { syncModIcon(); api.setSettings({ activeModel: sel.value }); };
       card.querySelector("[data-clr]").onclick = () => { if (!busy) { history.length = 0; paintHistory(); stat.textContent = ""; } };
       card.querySelector("[data-res]").onclick = () => onOpenResources && onOpenResources(card);
-      card.querySelector("[data-back]").onclick = () => onBack && onBack();
-      card.querySelector("[data-cfg]").onclick = () => {
-        if (window.__rbOpenR9Panel) {
-          window.__rbOpenR9Panel({ card, entries, api, state: st, onBackResources: () => onOpenResources && onOpenResources(card), onBackMenu: onBack, onOpenAi: () => renderAi(card) });
-        }
-      };
+      card.querySelector("[data-res2]").onclick = () => onOpenResources && onOpenResources(card);
+      card.querySelector("[data-back]").onclick = () => { card.classList.remove("rb-r9c-wide"); onBack && onBack(); };
 
       async function sendPrompt() {
         const text = inp.value.trim();
         if (!text || busy) return;
-        if (!hasAcc) { stat.textContent = "Bạn chưa thêm tài khoản/API Key. Bấm nút 9Router phía trên để cấu hình."; return; }
         busy = true;
         sendBtn.disabled = true;
         inp.value = "";
-        stat.textContent = "Đang gọi " + sel.value + "...";
+        stat.textContent = "Đang gọi " + modSel.value + " (" + activeConn.name + ")...";
         history.push({ role: "user", content: text });
-        const botMsg = { role: "assistant", content: "", model: sel.value };
+        const botMsg = { role: "assistant", content: "", model: modSel.value || activeConn.type };
         history.push(botMsg);
         paintHistory();
 
@@ -176,18 +193,19 @@
 
         const res = await api.chat({
           reqId,
-          model: sel.value,
+          connId: connSel.value,
+          model: modSel.value,
           stream: true,
           messages: history.slice(0, -1).slice(-12)
         }).catch((e) => ({ ok: false, error: String(e) }));
         off();
 
         if (!res || !res.ok) {
-          botMsg.content = "Lỗi: " + (res && res.error ? res.error : "Không kết nối được provider");
-          stat.textContent = "Thử đổi model hoặc kiểm tra lại Key trong 9Router.";
+          botMsg.content = "Lỗi: " + (res && res.error ? res.error : "Không kết nối được server");
+          stat.textContent = "Kiểm tra lại kết nối / API Key ở mục Tài nguyên.";
         } else {
           if (!botMsg.content && res.text) botMsg.content = res.text;
-          stat.textContent = "Đã trả lời xong (" + (res.model || sel.value) + ").";
+          stat.textContent = "Xong · " + (res.connName || activeConn.name) + " (" + (res.model || modSel.value) + ")";
           if (onNotify) onNotify("AI đã trả lời xong");
         }
         paintHistory();

@@ -14,15 +14,10 @@ const R9_PRELOAD_SNIPPET = "\n" + R9_PRELOAD_MARKER + "\n" + String.raw`try {
       activate: () => _rbRE.ipcRenderer.invoke("rb-r9-activate"),
       update: () => _rbRE.ipcRenderer.invoke("rb-r9-update"),
       uninstall: (opts) => _rbRE.ipcRenderer.invoke("rb-r9-uninstall", opts),
-      start: () => _rbRE.ipcRenderer.invoke("rb-r9-start"),
-      stop: () => _rbRE.ipcRenderer.invoke("rb-r9-stop"),
-      setAutoStart: (flag) => _rbRE.ipcRenderer.invoke("rb-r9-autostart", flag),
-      setSettings: (opts) => _rbRE.ipcRenderer.invoke("rb-r9-settings", opts),
-      regenKey: () => _rbRE.ipcRenderer.invoke("rb-r9-regen-key"),
-      saveAccount: (acc) => _rbRE.ipcRenderer.invoke("rb-r9-acc-save", acc),
-      removeAccount: (id) => _rbRE.ipcRenderer.invoke("rb-r9-acc-del", id),
-      testAccount: (id) => _rbRE.ipcRenderer.invoke("rb-r9-acc-test", id),
-      clearLogs: () => _rbRE.ipcRenderer.invoke("rb-r9-clear-logs"),
+      saveConnection: (conn) => _rbRE.ipcRenderer.invoke("rb-r9-conn-save", conn),
+      removeConnection: (id) => _rbRE.ipcRenderer.invoke("rb-r9-conn-del", id),
+      syncConnection: (id) => _rbRE.ipcRenderer.invoke("rb-r9-conn-sync", id),
+      setActive: (opts) => _rbRE.ipcRenderer.invoke("rb-r9-set-active", opts),
       chat: (payload) => _rbRE.ipcRenderer.invoke("rb-r9-chat", payload),
       openUrl: (url) => _rbRE.ipcRenderer.invoke("rb-r9-open-url", url),
       onProgress: (cb) => _on("rb-r9-progress", cb),
@@ -73,7 +68,7 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
 
     const _rGetBuf = (url, depth = 0) => new Promise((resolve, reject) => {
       if (depth > 5) return reject(new Error("Quá nhiều chuyển hướng"));
-      const req = _rHttps.get(url, { headers: { "User-Agent": "ruaxbonz-models" }, timeout: 20000 }, (res) => {
+      const req = _rHttps.get(url, { headers: { "User-Agent": "ruaxbonz-ai" }, timeout: 20000 }, (res) => {
         if ([301, 302, 307, 308].includes(res.statusCode) && res.headers.location) {
           res.resume();
           return resolve(_rGetBuf(res.headers.location, depth + 1));
@@ -151,37 +146,26 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
       return man;
     };
 
-    const _rMigrateOldC = () => {
-      try {
-        const oldRoot = _rPath.join(_rApp.getPath("appData"), "ruaxbonz");
-        if (oldRoot.toLowerCase() === _rBase.toLowerCase() || !_rFs.existsSync(oldRoot)) return;
-        const oldDb = _rPath.join(oldRoot, "model", "db.json");
-        if (_rFs.existsSync(oldDb) && !_rFs.existsSync(_rDbFile)) {
-          _rFs.mkdirSync(_rDir, { recursive: true });
-          _rFs.copyFileSync(oldDb, _rDbFile);
-        }
-        _rFs.rmSync(oldRoot, { recursive: true, force: true });
-      } catch {}
-    };
-
     const _rDownloadAll = async () => {
-      _rEmit("rb-r9-progress", { pct: 6, msg: "Đang chuẩn bị thư mục tại " + _rBase + "..." });
-      _rMigrateOldC();
+      _rEmit("rb-r9-progress", { pct: 6, msg: "Đang tải về " + _rBase + "..." });
       const ref = await _rResolveRef();
-      await _rDownloadFolder(ref, "iconapp", _rIconDir, 10, 42);
-      await _rDownloadFolder(ref, "model", _rDir, 45, 88);
-      _rEmit("rb-r9-progress", { pct: 95, msg: "Đang nạp Gemini & ChatGPT tại " + _rDir + "..." });
-      if (_rEngine) { try { await _rEngine.stop(); } catch {} _rEngine = null; }
+      await _rDownloadFolder(ref, "iconapp", _rIconDir, 10, 48);
+      await _rDownloadFolder(ref, "model", _rDir, 50, 90);
+      for (const stale of ["catalog-gemini.js", "catalog-chatgpt.js", "model-server.js"]) {
+        try { const sp = _rPath.join(_rDir, stale); if (_rFs.existsSync(sp)) _rFs.unlinkSync(sp); } catch {}
+      }
+      _rEmit("rb-r9-progress", { pct: 95, msg: "Đang nạp Connector & danh sách nền tảng..." });
+      _rEngine = null;
       const eng = _rLoadEngine();
       await eng.start();
-      _rEmit("rb-r9-progress", { pct: 100, msg: "Đã tải xong vào " + _rBase + "!" });
+      _rEmit("rb-r9-progress", { pct: 100, msg: "Đã sẵn sàng tại " + _rBase + "!" });
       return eng;
     };
 
     const _rRequireEngine = () => {
       if (_rEngine) return _rEngine;
       const eng = _rLoadEngine();
-      if (!eng) throw new Error("Chưa tải gói AI về " + _rBase + ". Hãy bấm Kích hoạt trước.");
+      if (!eng) throw new Error("Chưa tải bộ kết nối AI về " + _rBase + ". Hãy bấm Kích hoạt trước.");
       return eng;
     };
 
@@ -201,10 +185,14 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
         const installed = _rFs.existsSync(_rIdxFile);
         const icons = _rReadIcons();
         if (!installed) {
-          return { ok: true, installed: false, activated: false, running: false, port: 20128, installDir: _rBase, modelDir: _rDir, iconDir: _rIconDir, icons };
+          return { ok: true, installed: false, activated: false, installDir: _rBase, modelDir: _rDir, iconDir: _rIconDir, icons };
         }
         const eng = _rRequireEngine();
-        return _rWrapState(eng.getState());
+        const st = eng.getState();
+        if (!Array.isArray(st.presets)) {
+          return { ok: true, installed: false, activated: false, needUpdate: true, installDir: _rBase, modelDir: _rDir, iconDir: _rIconDir, icons };
+        }
+        return _rWrapState(st);
       } catch (e) {
         return { ok: false, error: e && e.message ? e.message : String(e) };
       }
@@ -222,7 +210,7 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
 
     _rIpc.handle("rb-r9-uninstall", async (_ev, opts) => {
       try {
-        if (_rEngine) { try { await _rEngine.stop(); } catch {} _rEngine = null; }
+        _rEngine = null;
         for (const pair of [[_rDir, _rManFile], [_rIconDir, _rIconManFile]]) {
           const man = _rReadJson(pair[1]);
           const list = ["manifest.json"].concat(man && Array.isArray(man.files) ? man.files : []);
@@ -233,48 +221,44 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
         if (opts && opts.wipeDb && _rFs.existsSync(_rDbFile)) {
           try { _rFs.unlinkSync(_rDbFile); } catch {}
         }
-        return { ok: true, installed: false, activated: false, running: false, installDir: _rBase, modelDir: _rDir, iconDir: _rIconDir, icons: {} };
+        return { ok: true, installed: false, activated: false, installDir: _rBase, modelDir: _rDir, iconDir: _rIconDir, icons: {} };
       } catch (e) {
         return { ok: false, error: e && e.message ? e.message : String(e) };
       }
     });
 
-    _rIpc.handle("rb-r9-start", async () => {
-      try { return _rWrapState(await _rRequireEngine().start()); }
+    _rIpc.handle("rb-r9-conn-save", async (_ev, conn) => {
+      try {
+        const eng = _rRequireEngine();
+        const saved = eng.saveConnection(conn);
+        let syncErr = "";
+        try { await eng.syncConnection(saved.savedId); } catch (se) { syncErr = se && se.message ? se.message : String(se); }
+        return Object.assign(_rWrapState(eng.getState()), { savedId: saved.savedId, syncErr });
+      } catch (e) {
+        return { ok: false, error: e && e.message ? e.message : String(e) };
+      }
+    });
+
+    _rIpc.handle("rb-r9-conn-del", async (_ev, id) => {
+      try { return _rWrapState(_rRequireEngine().removeConnection(id)); }
       catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
     });
-    _rIpc.handle("rb-r9-stop", async () => {
-      try { return _rWrapState(await _rRequireEngine().stop()); }
+
+    _rIpc.handle("rb-r9-conn-sync", async (_ev, id) => {
+      try {
+        const eng = _rRequireEngine();
+        const r = await eng.syncConnection(id);
+        return Object.assign(_rWrapState(eng.getState()), { syncedCount: r.count });
+      } catch (e) {
+        return { ok: false, error: e && e.message ? e.message : String(e) };
+      }
+    });
+
+    _rIpc.handle("rb-r9-set-active", async (_ev, opts) => {
+      try { return _rWrapState(_rRequireEngine().setActive(opts)); }
       catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
     });
-    _rIpc.handle("rb-r9-autostart", async (_ev, flag) => {
-      try { return _rWrapState(await _rRequireEngine().setAutoStart(flag)); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-settings", async (_ev, opts) => {
-      try { return _rWrapState(await _rRequireEngine().setSettings(opts)); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-regen-key", async () => {
-      try { return _rWrapState(_rRequireEngine().regenKey()); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-acc-save", async (_ev, acc) => {
-      try { return _rWrapState(_rRequireEngine().saveAccount(acc)); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-acc-del", async (_ev, id) => {
-      try { const eng = _rRequireEngine(); eng.removeAccount(id); return _rWrapState(eng.getState()); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-acc-test", async (_ev, id) => {
-      try { return await _rRequireEngine().testAccount(id); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
-    _rIpc.handle("rb-r9-clear-logs", async () => {
-      try { return _rWrapState(_rRequireEngine().clearLogs()); }
-      catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
-    });
+
     _rIpc.handle("rb-r9-chat", async (_ev, payload) => {
       try {
         const eng = _rRequireEngine();
@@ -284,23 +268,11 @@ const R9_MAIN_SNIPPET = R9_MAIN_MARKER + "\n" + String.raw`try {
         return { ok: false, error: e && e.message ? e.message : String(e) };
       }
     });
+
     _rIpc.handle("rb-r9-open-url", async (_ev, url) => {
       try { if (url) await _rShell.openExternal(String(url)); return { ok: true }; }
       catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
     });
-
-    if (_rApp && typeof _rApp.whenReady === "function") {
-      _rApp.whenReady().then(() => setTimeout(async () => {
-        try {
-          if (!_rFs.existsSync(_rIdxFile) || !_rFs.existsSync(_rDbFile)) return;
-          const db = JSON.parse(_rFs.readFileSync(_rDbFile, "utf8"));
-          if (db && db.activated && db.autoStart !== false) {
-            const eng = _rLoadEngine();
-            if (eng) await eng.start();
-          }
-        } catch {}
-      }, 800));
-    }
   }
 } catch {}
 /* /rb-r9-main */

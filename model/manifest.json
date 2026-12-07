@@ -1,13 +1,10 @@
 {
-  "version": "2.1.0",
-  "name": "ruaxbonz-gemini-chatgpt",
+  "version": "3.0.0",
+  "name": "ruaxbonz-ai-connector",
   "files": [
-    "catalog-gemini.js",
-    "catalog-chatgpt.js",
     "model-providers.js",
     "model-store.js",
     "model-client.js",
-    "model-server.js",
     "model-index.js"
   ]
 }

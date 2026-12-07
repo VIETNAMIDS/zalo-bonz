@@ -1,51 +1,25 @@
 const http = require("http");
 const https = require("https");
-const { CATALOG, getProvider, buildUpstreamRequest } = require("./model-providers");
+const { getPreset, buildChatRequest, buildModelsRequest } = require("./model-providers");
 
 function createClient({ store }) {
-  let rr = 0;
-
-  function findCatalogModel(raw) {
-    const clean = String(raw || "").trim();
-    if (!clean) return CATALOG[0];
-    const hit = CATALOG.find((m) => m.id === clean);
-    if (hit) return hit;
-    const slash = clean.indexOf("/");
-    if (slash > 0) {
-      const p = clean.slice(0, slash).toLowerCase();
-      if (["openai", "gemini"].includes(p)) {
-        return { id: clean.slice(slash + 1), provider: p };
-      }
-    }
-    return { id: clean, provider: clean.startsWith("gpt-") || /^o[134]/.test(clean) ? "openai" : "gemini" };
-  }
-
-  function pickAttempts(rawModel) {
-    const db = store.get();
-    const enabled = db.accounts.filter((a) => a.enabled !== false);
-    if (!enabled.length) return [];
-    const target = findCatalogModel(rawModel);
-    const direct = enabled.filter((a) => a.provider === target.provider);
-    if (!direct.length) return [];
-    const start = rr++ % direct.length;
-    return direct.slice(start).concat(direct.slice(0, start)).map((account) => ({ account, modelId: target.id }));
-  }
-
-  function sendRaw(reqSpec) {
+  function httpReq({ url, method = "GET", headers = {}, body = null, timeout = 30000 }) {
     return new Promise((resolve, reject) => {
-      const u = new URL(reqSpec.url);
+      const u = new URL(url);
       const mod = u.protocol === "http:" ? http : https;
+      const reqHeaders = Object.assign({}, headers);
+      if (body !== null) reqHeaders["Content-Length"] = Buffer.byteLength(body);
       const req = mod.request({
         hostname: u.hostname,
         port: u.port || (u.protocol === "http:" ? 80 : 443),
         path: u.pathname + u.search,
-        method: "POST",
-        timeout: 45000,
-        headers: Object.assign({}, reqSpec.headers, { "Content-Length": Buffer.byteLength(reqSpec.body) })
+        method,
+        timeout,
+        headers: reqHeaders
       }, resolve);
       req.on("error", reject);
-      req.on("timeout", () => req.destroy(new Error("Quá thời gian phản hồi từ AI")));
-      req.write(reqSpec.body);
+      req.on("timeout", () => req.destroy(new Error("Quá thời gian kết nối tới " + u.host)));
+      if (body !== null) req.write(body);
       req.end();
     });
   }
@@ -73,111 +47,100 @@ function createClient({ store }) {
     } catch { return ""; }
   }
 
-  async function executeCompletion(body, { onDelta, rawHttpRes } = {}) {
+  async function syncConnection(id) {
     const db = store.get();
+    const conn = db.connections.find((c) => c.id === id);
+    if (!conn) throw new Error("Không tìm thấy kết nối");
+    const reqSpec = buildModelsRequest(conn);
+    try {
+      const res = await httpReq({ url: reqSpec.url, method: "GET", headers: reqSpec.headers, timeout: 12000 });
+      const txt = await readBody(res);
+      if (res.statusCode >= 400) {
+        const msg = "HTTP " + res.statusCode + ": " + txt.slice(0, 140);
+        conn.lastError = msg;
+        store.save();
+        throw new Error(msg);
+      }
+      const j = JSON.parse(txt);
+      const rawList = Array.isArray(j.data) ? j.data : (Array.isArray(j.models) ? j.models : []);
+      const ids = [];
+      for (const item of rawList) {
+        const mid = typeof item === "string" ? item : (item && (item.id || item.name));
+        if (mid && !ids.includes(mid)) ids.push(String(mid));
+      }
+      if (ids.length) conn.models = ids;
+      else if (!conn.models.length) conn.models = getPreset(conn.type).defaultModels.slice();
+      conn.lastError = "";
+      conn.syncedAt = Date.now();
+      if (db.activeConnId === conn.id && conn.models.length && !conn.models.includes(db.activeModel)) {
+        db.activeModel = conn.models[0];
+      }
+      store.save();
+      return { ok: true, count: conn.models.length, models: conn.models };
+    } catch (err) {
+      conn.lastError = err && err.message ? err.message : String(err);
+      store.save();
+      throw err;
+    }
+  }
+
+  async function runChat({ connId, model, messages, stream, max_tokens }, onDelta) {
+    const db = store.get();
+    const conn = db.connections.find((c) => c.id === (connId || db.activeConnId)) || db.connections[0];
+    if (!conn) throw new Error("Chưa có kết nối AI nào. Hãy vào /tainguyen để gắn xKiro, 9Router hoặc API Key.");
+    const modelId = String(model || db.activeModel || (conn.models && conn.models[0]) || "").trim();
+    if (!modelId) throw new Error("Chưa chọn Model để chat");
+
     db.stats.totalReq += 1;
-    const t0 = Date.now();
-    const attempts = pickAttempts(body.model || db.activeModel);
-    if (!attempts.length) {
+    try {
+      const reqSpec = buildChatRequest(conn, modelId, { stream: stream !== false, max_tokens, messages });
+      const res = await httpReq({ url: reqSpec.url, method: "POST", headers: reqSpec.headers, body: reqSpec.body, timeout: 60000 });
+      if (res.statusCode >= 400) {
+        const errTxt = await readBody(res);
+        throw new Error("HTTP " + res.statusCode + ": " + errTxt.slice(0, 160));
+      }
+      if (stream === false) {
+        const j = JSON.parse(await readBody(res));
+        const text = reqSpec.format === "anthropic"
+          ? ((j.content && j.content[0] && j.content[0].text) || "")
+          : ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "");
+        conn.hits += 1; conn.lastError = ""; db.stats.okReq += 1; store.save();
+        return { ok: true, text, model: modelId, connName: conn.name };
+      }
+
+      let buf = "";
+      let full = "";
+      await new Promise((resolve, reject) => {
+        res.on("data", (chunk) => {
+          buf += chunk.toString("utf8");
+          const lines = buf.split(/\r?\n/);
+          buf = lines.pop() || "";
+          for (const ln of lines) {
+            const d = parseDelta(reqSpec.format, ln.trim());
+            if (d) { full += d; if (onDelta) onDelta(d); }
+          }
+        });
+        res.on("end", () => {
+          if (buf.trim()) {
+            const d = parseDelta(reqSpec.format, buf.trim());
+            if (d) { full += d; if (onDelta) onDelta(d); }
+          }
+          resolve();
+        });
+        res.on("error", reject);
+      });
+      conn.hits += 1; conn.lastError = ""; db.stats.okReq += 1; store.save();
+      return { ok: true, text: full, model: modelId, connName: conn.name };
+    } catch (err) {
+      conn.errors += 1;
+      conn.lastError = err && err.message ? err.message : String(err);
       db.stats.errReq += 1;
       store.save();
-      throw new Error("Chưa gắn API Key nào. Hãy vào mục Gắn API nhanh để dán key.");
+      throw err;
     }
-
-    let lastErr = "Không kết nối được model";
-    for (const att of attempts) {
-      const { account, modelId } = att;
-      try {
-        const reqSpec = buildUpstreamRequest(account, modelId, body);
-        const upRes = await sendRaw(reqSpec);
-        if (upRes.statusCode >= 400) {
-          const errTxt = await readBody(upRes);
-          account.errors = (Number(account.errors) || 0) + 1;
-          account.lastError = "HTTP " + upRes.statusCode + ": " + errTxt.slice(0, 120);
-          lastErr = account.lastError;
-          store.save();
-          continue;
-        }
-
-        account.hits = (Number(account.hits) || 0) + 1;
-        account.lastError = "";
-        db.stats.okReq += 1;
-        store.addLog({ status: 200, model: modelId, provider: account.provider, account: account.label, ms: Date.now() - t0 });
-
-        if (rawHttpRes && reqSpec.format === "openai") {
-          rawHttpRes.writeHead(upRes.statusCode, { "Content-Type": upRes.headers["content-type"] || (body.stream ? "text/event-stream" : "application/json"), "Cache-Control": "no-cache" });
-          upRes.pipe(rawHttpRes);
-          return { ok: true, piped: true, model: modelId };
-        }
-        if (!body.stream) {
-          const txt = await readBody(upRes);
-          const j = JSON.parse(txt);
-          const text = reqSpec.format === "anthropic"
-            ? ((j.content && j.content[0] && j.content[0].text) || "")
-            : ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || "");
-          return { ok: true, text, raw: j, model: modelId };
-        }
-
-        let buf = "";
-        let full = "";
-        await new Promise((resolve, reject) => {
-          upRes.on("data", (chunk) => {
-            buf += chunk.toString("utf8");
-            const lines = buf.split(/\r?\n/);
-            buf = lines.pop() || "";
-            for (const ln of lines) {
-              const d = parseDelta(reqSpec.format, ln.trim());
-              if (d) { full += d; if (onDelta) onDelta(d); }
-            }
-          });
-          upRes.on("end", () => {
-            if (buf.trim()) {
-              const d = parseDelta(reqSpec.format, buf.trim());
-              if (d) { full += d; if (onDelta) onDelta(d); }
-            }
-            resolve();
-          });
-          upRes.on("error", reject);
-        });
-        return { ok: true, text: full, model: modelId };
-      } catch (err) {
-        account.errors = (Number(account.errors) || 0) + 1;
-        account.lastError = err && err.message ? err.message : String(err);
-        lastErr = account.lastError;
-        store.save();
-      }
-    }
-    db.stats.errReq += 1;
-    store.addLog({ status: 502, model: String(body.model || db.activeModel), provider: "api", account: "-", ms: Date.now() - t0, error: lastErr });
-    throw new Error(lastErr);
   }
 
-  async function testAccount(id) {
-    const db = store.get();
-    const acc = db.accounts.find((a) => a.id === id);
-    if (!acc) throw new Error("Không tìm thấy API key");
-    const prov = getProvider(acc.provider);
-    const model = prov.testModel || "gpt-4o-mini";
-    const reqSpec = buildUpstreamRequest(acc, model, { stream: false, max_tokens: 12, messages: [{ role: "user", content: "OK" }] });
-    const upRes = await sendRaw(reqSpec);
-    const txt = await readBody(upRes);
-    if (upRes.statusCode >= 400) {
-      acc.lastError = "HTTP " + upRes.statusCode + ": " + txt.slice(0, 100);
-      store.save();
-      throw new Error(acc.lastError);
-    }
-    acc.lastError = "";
-    store.save();
-    return { ok: true, model };
-  }
-
-  function listCatalogWithStatus() {
-    const db = store.get();
-    const activeProvs = new Set(db.accounts.filter((a) => a.enabled !== false).map((a) => a.provider));
-    return CATALOG.map((m) => Object.assign({}, m, { ready: activeProvs.has(m.provider) }));
-  }
-
-  return { executeCompletion, testAccount, listCatalogWithStatus };
+  return { syncConnection, runChat };
 }
 
 module.exports = { createClient };
