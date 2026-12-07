@@ -18,8 +18,9 @@
     const ms = window.__rbMoreState;
 
     if (tab === "appearance") {
-      const curTh = (() => { try { return cfg?.getTheme?.() || thMod?.h?.getThemeSetting?.() || thMod?.f?.DARK || "dark"; } catch { return "dark"; } })();
-      const isDark = curTh === thMod?.f?.DARK || String(curTh).toLowerCase().includes("dark");
+      const tsObj = (() => { try { return thMod?.h?.getThemeSetting?.() || {}; } catch { return {}; } })();
+      const opt = tsObj.theme_setting ?? thMod?.f?.DARK ?? "dark";
+      const isDark = (tsObj.theme ?? opt) === (thMod?.e?.DARK ?? "dark");
       const avBg = cfg ? !!cfg.useChatBg(uid) : false;
       const card = (id, label, imgSrc, sel) =>
         '<button type="button" class="rb-st-pcard' + (sel ? " on" : "") + '" data-th="' + id + '">' +
@@ -29,9 +30,9 @@
       const html =
         '<div class="rb-st-sec"><div class="rb-st-lbl">Cài đặt giao diện <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:#0a84ff;color:#fff;margin-left:4px">Beta</span></div>' +
           '<div class="rb-st-pcards">' +
-            card("LIGHT", "Sáng", "assets/light.971f4ed6a350aa2d52743a7cda9f94f1.png", String(curTh).toLowerCase() === "light" || curTh === thMod?.f?.LIGHT) +
-            card("DARK", "Tối", "assets/dark.06d9ce7a4e9445589529b655f61a11d8.png", isDark) +
-            card("SYSTEM", "Hệ Thống", "assets/system.01a73b355a7f74fef2358233cea385ea.png", String(curTh).toLowerCase() === "system" || curTh === thMod?.f?.SYSTEM) +
+            card("LIGHT", "Sáng", "assets/light.971f4ed6a350aa2d52743a7cda9f94f1.png", opt === thMod?.f?.LIGHT || String(opt).toLowerCase() === "light") +
+            card("DARK", "Tối", "assets/dark.06d9ce7a4e9445589529b655f61a11d8.png", opt === thMod?.f?.DARK || String(opt).toLowerCase() === "dark") +
+            card("SYSTEM", "Hệ Thống", "assets/system.01a73b355a7f74fef2358233cea385ea.png", opt === thMod?.f?.SYSTEM || String(opt).toLowerCase() === "system") +
           '</div></div>' +
         '<div class="rb-st-sec"><div class="rb-st-lbl">Hình nền chat</div><div class="rb-st-box">' +
           '<div class="rb-st-row" data-avbg style="' + (isDark ? "opacity:.45;cursor:not-allowed" : "") + '">' +
@@ -84,7 +85,8 @@
           const on = b.dataset.nt === "1";
           if (!ntMod) return flash("Chưa kết nối được cài đặt thông báo.", true);
           try {
-            ntMod.setEnable?.(uid, on);
+            ntMod.setEnabled(uid, on ? 1 : 0);
+            try { cfg?.setSound?.(uid, on ? 1 : 0); } catch {}
             if (on && ntMod.getPermissionNotifyLevel?.() !== "granted") ntMod.requestPermissionNotify?.(() => draw());
             draw(on ? "Đã bật thông báo tin nhắn." : "Đã tắt thông báo tin nhắn.");
           } catch { flash("Không cập nhật được thông báo.", true); }

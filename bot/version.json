@@ -1,11 +1,11 @@
 {
-  "version": "25.2.2-glass.69",
+  "version": "25.2.2-glass.70",
   "author": "ruaxbonz",
   "buildDate": "2026-12-07",
   "repo": "VIETNAMIDS/zalo-bonz",
   "branch": "main",
   "changelog": [
-    "Sửa triệt để lỗi cache 5 phút của raw.githubusercontent.com bằng cách đọc thẳng SHA commit mới nhất từ commits/main.atom để tự động thông báo có bản mới ngay lập tức (60s/lần)"
+    "Sửa đúng hàm bật/tắt Thông báo (ntMod.setEnabled) và đọc đúng trường theme_setting trong tab Giao diện"
   ],
   "files": [
     "version.json",
